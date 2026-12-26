@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
-import { getLineupBonds } from '../state/gameState.ts';
+import { getLineupBonds, pendingIdleAmount } from '../state/gameState.ts';
 import { DEFAULT_STAGE_BG, resolveStageBg, stageBgUrl } from './stageBg.ts';
 
 interface JuyitangTabProps {
@@ -93,7 +93,10 @@ export default function JuyitangTab({
   const effectiveIdleStage = Math.max(1, state.maxStage);
   const ratePerMin = idleIncome(effectiveIdleStage, 1, config);
   const pendingIdle = offlineSettle(state.lastTickTs, now, effectiveIdleStage, config);
+  const pendingSilver = Math.floor(pendingIdleAmount(state, now, config));
   const bondInfo = getLineupBonds(state, config, heroes);
+  const autoPushStage = Math.min(stages.length, state.maxStage + 1);
+  const allCleared = state.maxStage >= stages.length;
 
   return (
     <section className="tab-panel juyitang-panel">
@@ -265,15 +268,25 @@ export default function JuyitangTab({
               上次结算：{formatTime(state.lastTickTs)} · 已累积约{' '}
               {Math.floor(pendingIdle.effectiveMinutes)} 分
             </div>
+            <div className="muted-small">
+              离线自动闯关：
+              {allCleared
+                ? '已通关全部关卡，离线只挂机'
+                : `离线时自动挑战第 ${autoPushStage} 关，失败自动重试`}
+            </div>
+            <div className="idle-pending-line">
+              待领取：<strong>{pendingSilver.toLocaleString()}</strong> 两
+              <span className="muted-small">（点领取才入账，离线也照常累积）</span>
+            </div>
           </div>
           <button
             type="button"
             className="btn-secondary"
-            disabled={pendingIdle.silver <= 0}
+            disabled={pendingSilver <= 0}
             onClick={onManualCollectIdle}
           >
-            {pendingIdle.silver > 0
-              ? `领取 +${pendingIdle.silver} 两`
+            {pendingSilver > 0
+              ? `领取 +${pendingSilver.toLocaleString()} 两`
               : '积攒中...'}
           </button>
         </div>

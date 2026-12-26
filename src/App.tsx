@@ -3,14 +3,16 @@ import type { OfflineSettleResult } from './engine/types.ts';
 import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
   challengeStage,
-  collectIdle,
+  claimPendingIdle,
   createNewGame,
   DEFAULT_CONFIG,
   DEFAULT_HEROES,
   DEFAULT_STAGES,
   getLineupBonds,
   levelUpHero,
+  pendingIdleAmount,
   pullGacha,
+  settleOffline,
   starUpHero,
   teamPower,
   toggleLineup,
@@ -37,10 +39,17 @@ function initGame(): {
       initialOffline: null,
     };
   }
-  const { nextState, settle } = collectIdle(loaded, now, undefined, DEFAULT_CONFIG);
+  const { nextState, settle } = settleOffline(
+    loaded,
+    now,
+    Math.random,
+    DEFAULT_CONFIG,
+    DEFAULT_HEROES,
+    DEFAULT_STAGES,
+  );
   return {
     initialState: nextState,
-    initialOffline: settle.silver > 0 ? settle : null,
+    initialOffline: settle.silver > 0 || settle.push ? settle : null,
   };
 }
 
@@ -72,18 +81,20 @@ export default function App() {
     save(state);
   }, [state]);
 
-  // Settle offline idle income whenever the tab becomes visible again
+  // 回到前台时结算：离线自动闯关 + 挂机累积（收益进待领取池，不自动入账）
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState !== 'visible') return;
-      const { nextState, settle } = collectIdle(
+      const { nextState, settle } = settleOffline(
         stateRef.current,
         Date.now(),
-        undefined,
+        Math.random,
         DEFAULT_CONFIG,
+        DEFAULT_HEROES,
+        DEFAULT_STAGES,
       );
-      if (settle.silver > 0) {
-        setState(nextState);
+      setState(nextState);
+      if (settle.silver > 0 || settle.push) {
         setOfflineSettle(settle);
       }
     };
@@ -110,7 +121,6 @@ export default function App() {
       DEFAULT_CONFIG,
       DEFAULT_HEROES,
       DEFAULT_STAGES,
-      Date.now(),
     );
     battleSeqRef.current += 1;
     setBattleState({ id: battleSeqRef.current, session });
@@ -121,17 +131,25 @@ export default function App() {
     setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
   }, []);
 
+  // 点「领取」才把待领挂机银两入账
   const handleManualCollectIdle = useCallback(() => {
-    const { nextState, settle } = collectIdle(
+    const { nextState, claimed } = claimPendingIdle(
       stateRef.current,
       Date.now(),
-      undefined,
       DEFAULT_CONFIG,
     );
-    if (settle.silver > 0) {
-      setState(nextState);
-      setOfflineSettle(settle);
-    }
+    if (claimed > 0) setState(nextState);
+  }, []);
+
+  // 离线弹窗「收入囊中」：领取全部待领银两并关闭弹窗
+  const handleClaimOffline = useCallback(() => {
+    const { nextState, claimed } = claimPendingIdle(
+      stateRef.current,
+      Date.now(),
+      DEFAULT_CONFIG,
+    );
+    if (claimed > 0) setState(nextState);
+    setOfflineSettle(null);
   }, []);
 
   const handleLevelUp = useCallback((heroId: string) => {
@@ -248,6 +266,9 @@ export default function App() {
           <OfflineModal
             settle={offlineSettle}
             capHours={DEFAULT_CONFIG.offlineCapHours}
+            totalStages={DEFAULT_STAGES.length}
+            pendingSilver={Math.floor(pendingIdleAmount(state, Date.now(), DEFAULT_CONFIG))}
+            onClaim={handleClaimOffline}
             onClose={() => setOfflineSettle(null)}
           />
         )}

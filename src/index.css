@@ -2164,6 +2164,83 @@ button:disabled {
   margin-bottom: 12px;
 }
 
+.offline-report {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.offline-report-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--crimson-text);
+  letter-spacing: 0.04em;
+}
+
+.offline-report-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.offline-report-row strong {
+  color: var(--ink-title);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.offline-report-note {
+  font-size: 0.76rem;
+  color: var(--gold-text);
+}
+
+.offline-pending {
+  font-size: 0.88rem;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.offline-pending strong {
+  color: var(--gold-text);
+  font-size: 1.05rem;
+}
+
+.offline-pending-hint {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.offline-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.idle-pending-line {
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.idle-pending-line strong {
+  color: var(--gold-text);
+  font-size: 1rem;
+}
+
+.idle-pending-line .muted-small {
+  margin-left: 4px;
+}
+
 /* 图鉴：108 将石碣名录 */
 .codex-summary {
   display: flex;

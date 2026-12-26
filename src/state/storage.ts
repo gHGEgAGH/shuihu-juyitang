@@ -81,6 +81,15 @@ function isValidPlayerState(value: unknown): value is PlayerState {
   if (typeof v.lastTickTs !== 'number' || !Number.isFinite(v.lastTickTs)) {
     return false;
   }
+  // pendingIdle 为后加字段：老存档缺省视为 0，存在时必须是非负有限数
+  if (
+    v.pendingIdle !== undefined &&
+    (typeof v.pendingIdle !== 'number' ||
+      !Number.isFinite(v.pendingIdle) ||
+      v.pendingIdle < 0)
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -92,7 +101,11 @@ export function load(storage?: StorageLike): PlayerState | null {
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isValidPlayerState(parsed)) return null;
-    return parsed;
+    // 老存档迁移：补 pendingIdle 默认值
+    return {
+      ...parsed,
+      pendingIdle: typeof parsed.pendingIdle === 'number' ? parsed.pendingIdle : 0,
+    };
   } catch {
     return null;
   }

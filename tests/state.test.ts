@@ -7,12 +7,15 @@ import { calcPower, levelStats } from '../src/engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 import {
   challengeStage,
+  claimPendingIdle,
   collectIdle,
   createNewGame,
   INITIAL_SILVER,
   levelUpCost,
   levelUpHero,
+  pendingIdleAmount,
   pullGacha,
+  settleOffline,
   STARTER_HERO_IDS,
   starUpHero,
   teamPower,
@@ -226,14 +229,15 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
 test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, and leaves input state unmutated', () => {
   const s0 = createNewGame(1000);
   const now1 = 5000;
-  const firstRun = challengeStage(s0, 1, mulberry32(101), config, heroes, stages, now1);
+  const firstRun = challengeStage(s0, 1, mulberry32(101), config, heroes, stages);
 
   assert.equal(firstRun.result.winner, 'ally');
   assert.equal(firstRun.isFirstClear, true);
   assert.equal(firstRun.rewardSilver, 30);
   assert.equal(firstRun.nextState.maxStage, 1);
   assert.equal(firstRun.nextState.silver, INITIAL_SILVER + 30);
-  assert.equal(firstRun.nextState.lastTickTs, now1);
+  // 挑战不再重置挂机计时锚点（回归：以前会被清零）
+  assert.equal(firstRun.nextState.lastTickTs, s0.lastTickTs);
   // Original state must not be mutated
   assert.equal(s0.maxStage, 0);
   assert.equal(s0.silver, INITIAL_SILVER);
@@ -248,14 +252,13 @@ test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, a
     config,
     heroes,
     stages,
-    now2,
   );
   assert.equal(repeatRun.result.winner, 'ally');
   assert.equal(repeatRun.isFirstClear, false);
   assert.equal(repeatRun.rewardSilver, 10);
   assert.equal(repeatRun.nextState.maxStage, 1);
   assert.equal(repeatRun.nextState.silver, INITIAL_SILVER + 40);
-  assert.equal(repeatRun.nextState.lastTickTs, now2);
+  assert.equal(repeatRun.nextState.lastTickTs, s0.lastTickTs);
 });
 
 test('challengeStage defeat grants 0 silver and does not advance maxStage', () => {
@@ -265,17 +268,17 @@ test('challengeStage defeat grants 0 silver and does not advance maxStage', () =
     maxStage: 19,
   };
   const now = 8000;
-  const lossRun = challengeStage(s, 20, mulberry32(2020), config, heroes, stages, now);
+  const lossRun = challengeStage(s, 20, mulberry32(2020), config, heroes, stages);
 
   assert.equal(lossRun.result.winner, 'enemy');
   assert.equal(lossRun.isFirstClear, false);
   assert.equal(lossRun.rewardSilver, 0);
   assert.equal(lossRun.nextState.silver, s.silver);
   assert.equal(lossRun.nextState.maxStage, 19);
-  assert.equal(lossRun.nextState.lastTickTs, now);
+  assert.equal(lossRun.nextState.lastTickTs, s.lastTickTs);
 });
 
-test('collectIdle uses stage >= 1 when maxStage=0 and has no offline cap', () => {
+test('collectIdle uses stage >= 1 when maxStage=0, has no offline cap, and accrues into pendingIdle (not silver)', () => {
   const t0 = 1_700_000_000_000;
   const s0 = createNewGame(t0); // maxStage = 0 -> treated as stage 1
 
@@ -286,7 +289,9 @@ test('collectIdle uses stage >= 1 when maxStage=0 and has no offline cap', () =>
   assert.equal(settled.settle.capped, false);
   assert.equal(settled.settle.effectiveMinutes, 720);
   assert.equal(settled.settle.silver, 288);
-  assert.equal(settled.nextState.silver, INITIAL_SILVER + 288);
+  // 收益进待领取池，silver 不自动增加
+  assert.equal(settled.nextState.silver, INITIAL_SILVER);
+  assert.equal(settled.nextState.pendingIdle, 288);
   assert.equal(settled.nextState.lastTickTs, t12h);
 
   // Higher maxStage (e.g. stage 10) over 2 hours = 120 min -> 10 * 120 * 0.4 = 480 silver
@@ -295,7 +300,80 @@ test('collectIdle uses stage >= 1 when maxStage=0 and has no offline cap', () =>
   const settled10 = collectIdle(s10, t2h, undefined, config);
   assert.equal(settled10.settle.capped, false);
   assert.equal(settled10.settle.silver, 480);
-  assert.equal(settled10.nextState.silver, INITIAL_SILVER + 480);
+  assert.equal(settled10.nextState.silver, INITIAL_SILVER);
+  assert.equal(settled10.nextState.pendingIdle, 480);
+});
+
+test('pendingIdleAmount includes live accrual and claimPendingIdle credits silver only when claimed', () => {
+  const t0 = 1_700_000_000_000;
+  const s0 = { ...createNewGame(t0), maxStage: 10 };
+
+  // 0 elapsed -> 0 pending
+  assert.equal(pendingIdleAmount(s0, t0, config), 0);
+
+  // 30 min live -> 10 * 30 * 0.4 = 120
+  const t30m = t0 + 30 * 60 * 1000;
+  assert.equal(pendingIdleAmount(s0, t30m, config), 120);
+  // 仅仅查看不会改动存档
+  assert.equal(s0.silver, INITIAL_SILVER);
+  assert.equal(s0.pendingIdle, 0);
+
+  const claimed = claimPendingIdle(s0, t30m, config);
+  assert.equal(claimed.claimed, 120);
+  assert.equal(claimed.nextState.silver, INITIAL_SILVER + 120);
+  assert.equal(claimed.nextState.pendingIdle, 0);
+  assert.equal(claimed.nextState.lastTickTs, t30m);
+
+  // 没有可领时：claimed=0，不误动 silver/lastTickTs
+  const again = claimPendingIdle(claimed.nextState, t30m, config);
+  assert.equal(again.claimed, 0);
+  assert.equal(again.nextState.silver, INITIAL_SILVER + 120);
+  // 分段累积不丢小数：不足 1 两的零头留在 pendingIdle 里继续累积
+  const tiny = claimPendingIdle(claimed.nextState, t30m + 5 * 1000, config);
+  assert.equal(tiny.claimed, 0);
+  assert.ok(tiny.nextState.pendingIdle > 0);
+});
+
+test('settleOffline auto-pushes stages with real battles and parks all gains into pendingIdle until claimed', () => {
+  const t0 = 1_700_000_000_000;
+  const s0 = createNewGame(t0);
+  const t2h = t0 + 2 * 3600 * 1000;
+
+  const { nextState, settle } = settleOffline(
+    s0,
+    t2h,
+    mulberry32(20261226),
+    config,
+    heroes,
+    stages,
+  );
+
+  assert.ok(settle.push, 'should have run offline auto battles');
+  const push = settle.push!;
+  assert.equal(push.startStage, 0);
+  assert.equal(push.battles, push.wins + push.losses);
+  assert.equal(push.wins, push.clearedStages.length);
+  // 不跳关：新通关关卡从 maxStage+1 起连续递增
+  push.clearedStages.forEach((stageId, idx) => {
+    assert.equal(stageId, push.startStage + idx + 1);
+  });
+  assert.equal(push.endStage, push.startStage + push.clearedStages.length);
+  assert.equal(nextState.maxStage, push.endStage);
+  assert.equal(
+    push.battleSilver,
+    push.clearedStages.reduce((acc, id) => acc + 30 * id, 0),
+  );
+  // 收益全部进待领取池，silver 不自动入账
+  assert.equal(nextState.silver, INITIAL_SILVER);
+  assert.ok(nextState.pendingIdle >= settle.silver);
+  assert.ok(nextState.pendingIdle < settle.silver + 1);
+  assert.equal(settle.silver, Math.floor(settle.idleSilver + settle.battleSilver));
+  assert.equal(nextState.lastTickTs, t2h);
+
+  // 点领取才入账
+  const claimed = claimPendingIdle(nextState, t2h, config);
+  assert.equal(claimed.claimed, Math.floor(nextState.pendingIdle));
+  assert.equal(claimed.nextState.silver, INITIAL_SILVER + claimed.claimed);
 });
 
 test('teamPower sums member powers and applies faction bondBonus', () => {
@@ -355,4 +433,23 @@ test('storage save/load round-trips PlayerState, validates version/JSON, handles
   assert.equal(save(s0, brokenStorage), false);
   assert.equal(load(brokenStorage), null);
   assert.equal(reset(brokenStorage), false);
+});
+
+
+test('load() migrates legacy saves without pendingIdle to 0 and rejects invalid pendingIdle', () => {
+  const mem = createMemoryStorage();
+  const s0 = createNewGame(1_700_000_000_000);
+  const legacy: Record<string, unknown> = { ...s0 };
+  delete legacy.pendingIdle;
+  mem.setItem(SAVE_KEY, JSON.stringify(legacy));
+
+  const loaded = load(mem);
+  assert.ok(loaded);
+  assert.equal(loaded!.pendingIdle, 0);
+  assert.equal(loaded!.silver, s0.silver);
+
+  mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, pendingIdle: -5 }));
+  assert.equal(load(mem), null);
+  mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, pendingIdle: 'oops' }));
+  assert.equal(load(mem), null);
 });

@@ -20,6 +20,7 @@ import type {
 } from '../src/engine/types.ts';
 import {
   challengeStage,
+  claimPendingIdle,
   collectIdle,
   createNewGame,
   levelUpCost,
@@ -478,7 +479,6 @@ export function runBalanceSimulation(
       config,
       heroes,
       stages,
-      currentTs,
     );
     state = challenge.nextState;
 
@@ -499,7 +499,6 @@ export function runBalanceSimulation(
           config,
           heroes,
           stages,
-          currentTs,
         );
         state = challenge.nextState;
         if (challenge.result.winner === 'ally') {
@@ -518,7 +517,8 @@ export function runBalanceSimulation(
         const expectedRate = idleIncome(effectiveStage, 1, config);
         void expectedRate;
         const settled = collectIdle(state, currentTs, undefined, config);
-        state = settled.nextState;
+        // collectIdle 只累积到待领池，这里立刻领取入账（模拟手动领取）
+        state = claimPendingIdle(settled.nextState, currentTs, config).nextState;
 
         const spent = spendSilver(state, config, heroes, gachaRng, options);
         state = spent.nextState;
@@ -533,7 +533,6 @@ export function runBalanceSimulation(
             config,
             heroes,
             stages,
-            currentTs,
           );
           state = challenge.nextState;
           if (challenge.result.winner === 'ally') {

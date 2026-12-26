@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { BATTLE_LOG_STEP_MS } from '../engine/offline.ts';
 import type { BattleLogEntry, BattleSide, BattleUnitSummary } from '../engine/types.ts';
 import type { ChallengeStageResult, PlayerState } from '../state/gameState.ts';
 import {
@@ -40,7 +41,8 @@ interface FloatPopup {
   kind: 'dmg' | 'heal' | 'shield' | 'buff' | 'stun';
 }
 
-const LOG_STEP_MS = 380;
+// 与离线自动闯关共用同一「正常速度」常量（engine/offline.ts）
+const LOG_STEP_MS = BATTLE_LOG_STEP_MS;
 const REWARD_ROLL_MS = 520;
 const STANDEE_BREATHE_CYCLE_MS = 2100;
 

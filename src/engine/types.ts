@@ -188,11 +188,36 @@ export interface GachaPullResult {
   silverCost: number;
 }
 
+/** 离线自动闯关战报 */
+export interface OfflineAutoPushReport {
+  /** 离线开始时的已通关数 */
+  startStage: number;
+  /** 离线结束时的已通关数 */
+  endStage: number;
+  /** 模拟战斗总场次 */
+  battles: number;
+  wins: number;
+  losses: number;
+  /** 本次新通关的关卡序号（升序） */
+  clearedStages: number[];
+  /** 战斗首通战利品（银两） */
+  battleSilver: number;
+  /** 停止自动闯关的原因 */
+  stoppedReason: 'time' | 'stuck' | 'all_cleared' | 'battle_cap';
+}
+
 export interface OfflineSettleResult {
   elapsedMinutes: number;
   effectiveMinutes: number;
   capped: boolean;
+  /** 总收益（挂机 + 战斗）= idleSilver + battleSilver */
   silver: number;
+  /** 挂机收益（银两） */
+  idleSilver: number;
+  /** 自动闯关战利品（银两） */
+  battleSilver: number;
+  /** 离线自动闯关战报；离线时长不足以打完一场或未上阵时为 null */
+  push: OfflineAutoPushReport | null;
 }
 
 export interface TeamMemberSpec {

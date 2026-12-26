@@ -15,7 +15,7 @@
 
 ## 玩法
 
-- **聚义堂（推图 + 挂机）**：3 章 30 关（祝家庄 / 高唐州 / 曾头市），每 10 关一个 Boss；按关卡产出挂机银两，离线收益不封顶，上线自动结算。
+- **聚义堂（推图 + 挂机）**：3 章 30 关（祝家庄 / 高唐州 / 曾头市），每 10 关一个 Boss；按关卡产出挂机银两，离线收益不封顶；离线时按正常战斗速度自动闯关（赢了才进下一关，输了原地重试），线上/离线收益都进「待领取」池，点领取才入账。
 - **好汉**：48 名可养成好汉（36 天罡 SSR + 12 地煞 SR），5 个阵营（聚义 / 马军 / 水军 / 智谋 / 步战），上阵 2 / 3 / 5 人触发羁绊加成；升级 + 升星（排座次 1–5 星）提升战力。
 - **石碣天书（抽卡）**：单抽 100 银两，SSR 2% / SR 18% / R 80%；十连保底 SR；60 抽大保底 SSR；抽卡页带 12 节点保底星轨与最近获得记录。
 - **图鉴**：108 将图鉴（天罡 / 地煞 / 喽啰），已拥有的点亮，含详情弹窗。
@@ -24,7 +24,7 @@
 ## 技术要点
 
 - **数据驱动**：好汉、关卡、数值参数全部收在 `src/data/*.json`，改表即生效。
-- **纯函数引擎**：`src/engine/battle.ts`（5v5 自动回合）、`src/engine/progress.ts`（升级 / 升星 / 挂机 / 抽卡）与 UI 解耦，可直接单测。
+- **纯函数引擎**：`src/engine/battle.ts`（5v5 自动回合）、`src/engine/progress.ts`（升级 / 升星 / 挂机 / 抽卡）、`src/engine/offline.ts`（离线时间轴模拟：自动闯关 + 挂机）与 UI 解耦，可直接单测。
 - **可复现数值平衡**：`npm run sim` 跑参考玩家演进模拟，验证 30 关通关曲线、挂机时长与 Boss 胜率。
 - **纯内联 SVG 视觉**：底部导航「朱印篆字」图标、R 喽啰「小卒剪影」占位卡均为零图片体积的内联 SVG 组件。
 - **轻量动效**：CSS 伪动态（卡面呼吸 / 扫光 / 受击抖动 / 飘字 / 数字滚动），全部支持 `prefers-reduced-motion` 降级。
@@ -50,7 +50,7 @@
 npm install
 npm run dev      # 本地开发 http://localhost:5173
 npm run build    # 类型检查 + 生产构建（dist/）
-npm test         # 单元测试（node:test via tsx，51 条用例）
+npm test         # 单元测试（node:test via tsx，63 条用例）
 npm run sim      # 数值平衡模拟（参考玩家演进，输出 30 关通关与挂机数据）
 ```
 
@@ -59,13 +59,13 @@ npm run sim      # 数值平衡模拟（参考玩家演进，输出 30 关通关
 ```
 src/
   data/          heroes.json / stages.json / config.json / codex.json
-  engine/        battle.ts（战斗引擎）+ progress.ts（成长/抽卡/挂机）+ types.ts
+  engine/        battle.ts（战斗引擎）+ progress.ts（成长/抽卡/挂机）+ offline.ts（离线自动闯关）+ types.ts
   state/         gameState.ts / storage.ts（localStorage 存档）
   ui/            JuyitangTab / BattleView / GachaTab / HeroesTab / CodexTab /
                  StarUpModal / TopBar / BottomNav / OfflineModal /
                  NavSealIcon / MinionArt / gachaMeta / battleLayout / motion / stageBg ...
   index.css      松烟墨绿武侠主题（:root design tokens）+ 抽卡夜色主题 + 动效
-tests/           11 个测试文件（战斗 / 成长 / 抽卡元数据 / 布局 / 动效等）
+tests/           12 个测试文件（战斗 / 成长 / 离线闯关 / 抽卡元数据 / 布局 / 动效等）
 scripts/         balanceSim.ts（数值模拟）
 docs/            design/（设计样张）、screenshots/（README 截图）
 public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图）
@@ -85,5 +85,5 @@ public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图
 
 ## 当前状态
 
-可玩闭环已完成并上线：推图战斗、升级升星、挂机离线结算、抽卡保底、108 图鉴、场景与动效、朱印导航与喽啰占位卡。
+可玩闭环已完成并上线：推图战斗、升级升星、挂机离线结算（离线自动闯关 + 待领取）、抽卡保底、108 图鉴、场景与动效、朱印导航与喽啰占位卡。
 待办：录屏演示；Q 版立绘 / 动态 2D 等美术增强暂缓。

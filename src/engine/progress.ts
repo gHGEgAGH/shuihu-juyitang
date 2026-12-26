@@ -234,6 +234,9 @@ export function offlineSettle(
     effectiveMinutes,
     capped,
     silver,
+    idleSilver: silver,
+    battleSilver: 0,
+    push: null,
   };
 }
 

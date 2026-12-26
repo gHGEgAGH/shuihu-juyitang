@@ -2,14 +2,15 @@ import configRaw from '../data/config.json' with { type: 'json' };
 import heroesRaw from '../data/heroes.json' with { type: 'json' };
 import stagesRaw from '../data/stages.json' with { type: 'json' };
 import { simulateBattle } from '../engine/battle.ts';
+import { simulateOffline } from '../engine/offline.ts';
 import {
   bondBonus,
   buildAllyTeam,
   buildStageEnemies,
   calcPower,
   gachaPull,
+  idleIncome,
   levelStats,
-  offlineSettle,
   starUp,
   starUpCost,
 } from '../engine/progress.ts';
@@ -59,7 +60,10 @@ export interface PlayerState {
   lineup: string[];
   roster: Record<string, RosterHero>;
   gacha: GachaState;
+  /** 上次挂机结算锚点（离线/在线挂机都从这里起算，挑战/升级不再清零） */
   lastTickTs: number;
+  /** 待领取挂机银两（含离线自动闯关战利品），点「领取」才计入 silver */
+  pendingIdle: number;
 }
 
 export interface LevelUpHeroResult {
@@ -112,6 +116,12 @@ export interface CollectIdleResult {
   settle: OfflineSettleResult;
 }
 
+export interface ClaimIdleResult {
+  nextState: PlayerState;
+  /** 本次实际入账的银两（整数） */
+  claimed: number;
+}
+
 export interface FactionBondDetail {
   faction: Faction;
   count: number;
@@ -134,6 +144,7 @@ export function createNewGame(now: number = Date.now()): PlayerState {
       totalPulls: 0,
     },
     lastTickTs: now,
+    pendingIdle: 0,
   };
 }
 
@@ -389,7 +400,6 @@ export function challengeStage(
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
   stages: ReadonlyArray<StageDef> = DEFAULT_STAGES,
-  now: number = Date.now(),
 ): ChallengeStageResult {
   const stage = stages.find((s) => s.id === stageId);
   if (!stage) {
@@ -426,11 +436,11 @@ export function challengeStage(
     ? Math.min(stages.length, state.maxStage + 1)
     : state.maxStage;
 
+  // 注意：挑战不再重置 lastTickTs，挂机计时不因手动战斗被清零
   const nextState: PlayerState = {
     ...state,
     silver: state.silver + rewardSilver,
     maxStage: nextMaxStage,
-    lastTickTs: now,
   };
 
   return {
@@ -505,6 +515,35 @@ export function getLineupBonds(
   };
 }
 
+/** 把 lastTickTs → now 的挂机时间折算成银两（按 offlineCapHours 封顶，0 表示不封顶） */
+function accrueIdleSilver(
+  state: PlayerState,
+  now: number,
+  config: GameConfig,
+): { minutes: number; effectiveMinutes: number; capped: boolean; silver: number } {
+  const elapsedMinutes = Math.max(0, now - state.lastTickTs) / 60000;
+  const unlimited = config.offlineCapHours <= 0;
+  const capMinutes = unlimited ? Infinity : config.offlineCapHours * 60;
+  const effectiveMinutes = Math.min(elapsedMinutes, capMinutes);
+  const capped = !unlimited && elapsedMinutes > capMinutes;
+  const silver = idleIncome(Math.max(1, state.maxStage), effectiveMinutes, config);
+  return { minutes: elapsedMinutes, effectiveMinutes, capped, silver };
+}
+
+/** 当前可领取的挂机银两 = 已存待领 + 从 lastTickTs 起在线实时累积的部分（不修改存档） */
+export function pendingIdleAmount(
+  state: PlayerState,
+  now: number,
+  config: GameConfig = DEFAULT_CONFIG,
+): number {
+  const { silver } = accrueIdleSilver(state, now, config);
+  return state.pendingIdle + silver;
+}
+
+/**
+ * 纯挂机结算（只算挂机收益、不模拟战斗，供数值模拟脚本/测试使用）：
+ * 把 lastTickTs → now 的挂机银两累积进 pendingIdle（待领取），不直接入账。
+ */
 export function collectIdle(
   state: PlayerState,
   now: number,
@@ -512,21 +551,75 @@ export function collectIdle(
   config: GameConfig = DEFAULT_CONFIG,
 ): CollectIdleResult {
   void rng;
-  const effectiveStage = Math.max(1, state.maxStage);
-  const settle = offlineSettle(state.lastTickTs, now, effectiveStage, config);
-  if (settle.silver <= 0) {
-    return {
-      nextState: state,
-      settle,
-    };
-  }
+  const acc = accrueIdleSilver(state, now, config);
   const nextState: PlayerState = {
     ...state,
-    silver: state.silver + settle.silver,
-    lastTickTs: now,
+    pendingIdle: state.pendingIdle + acc.silver,
+    lastTickTs: Math.max(state.lastTickTs, now),
   };
   return {
     nextState,
-    settle,
+    settle: {
+      elapsedMinutes: acc.minutes,
+      effectiveMinutes: acc.effectiveMinutes,
+      capped: acc.capped,
+      silver: Math.floor(acc.silver),
+      idleSilver: Math.floor(acc.silver),
+      battleSilver: 0,
+      push: null,
+    },
   };
+}
+
+/**
+ * 离线/回前台结算：
+ * - 离线期间自动闯关（真实战斗模拟，赢了才进下一关，输了重复挑战直到时间耗尽或卡关）；
+ * - 全程按所在关卡速率累积挂机银两；
+ * - 全部收益进 pendingIdle（待领取），点领取才入账。
+ */
+export function settleOffline(
+  state: PlayerState,
+  now: number,
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  stages: ReadonlyArray<StageDef> = DEFAULT_STAGES,
+): CollectIdleResult {
+  const outcome = simulateOffline(state, now, config, heroes, stages, rng);
+  const total = outcome.idleSilver + outcome.battleSilver;
+  const nextState: PlayerState = {
+    ...state,
+    maxStage: outcome.maxStage,
+    pendingIdle: state.pendingIdle + total,
+    lastTickTs: Math.max(state.lastTickTs, now),
+  };
+  return {
+    nextState,
+    settle: {
+      elapsedMinutes: outcome.elapsedMinutes,
+      effectiveMinutes: outcome.effectiveMinutes,
+      capped: outcome.capped,
+      silver: Math.floor(total),
+      idleSilver: Math.floor(outcome.idleSilver),
+      battleSilver: outcome.battleSilver,
+      push: outcome.push,
+    },
+  };
+}
+
+/** 领取待领挂机银两：入账到 silver，保留小数余量继续累积并重置计时锚点 */
+export function claimPendingIdle(
+  state: PlayerState,
+  now: number,
+  config: GameConfig = DEFAULT_CONFIG,
+): ClaimIdleResult {
+  const pool = pendingIdleAmount(state, now, config);
+  const claimed = Math.floor(pool);
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver + claimed,
+    pendingIdle: Math.max(0, pool - claimed),
+    lastTickTs: Math.max(state.lastTickTs, now),
+  };
+  return { nextState, claimed };
 }
