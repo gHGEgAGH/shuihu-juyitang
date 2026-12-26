@@ -6,6 +6,7 @@ import CodexDetailModal, {
   type CodexEntry,
   type CodexStatus,
 } from './CodexDetailModal.tsx';
+import { assetUrl } from './heroArt.ts';
 import { computeIdleFloatDelay } from './motion.ts';
 
 type FilterMode = 'all' | 'tiangang' | 'disha' | 'owned';
@@ -212,7 +213,7 @@ export default function CodexTab({
                 >
                   {entry.art ? (
                     <img
-                      src={entry.art}
+                      src={assetUrl(entry.art)}
                       alt={`${entry.nickname}·${entry.name}`}
                       className="codex-art-img"
                       loading="lazy"

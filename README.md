@@ -2,6 +2,8 @@
 
 水浒题材的纯前端单机放置卡牌网页游戏。浏览器打开即玩，React + TypeScript + Vite，localStorage 存档，无后端依赖。
 
+**在线体验**：https://ghgegagh.github.io/shuihu-juyitang/
+
 > 挂机攒银两 → 石碣天书抽卡 → 好汉升级 / 升星（排座次）→ 战力跳涨 → 推图闯关 → 挂机收益更高 → 点亮 108 将图鉴
 
 <p>
@@ -75,7 +77,13 @@ public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图
 - **场景底图**：3 张战斗场景底图经 Real-ESRGAN 4x 超分后压成 1280 宽 webp。
 - 其余图标、印章、剪影、动效均为本项目自绘 CSS / 内联 SVG，无外链字体与图片。
 
+## 部署
+
+- **GitHub Pages**：`main` 分支源码 → `npm run build` → 构建产物推到 `gh-pages` 分支（仓库已启用 Pages，地址见上）。
+  `vite.config.ts` 用 `base: './'` 相对路径，构建产物既能放域名根目录，也能放 GitHub Pages 子路径（`/shuihu-juyitang/`）。
+- 任意静态托管（Render Static Site 等）：Build Command `npm run build`，Publish Directory `dist` 即可。
+
 ## 当前状态
 
-可玩闭环已完成：推图战斗、升级升星、挂机离线结算、抽卡保底、108 图鉴、场景与动效、朱印导航与喽啰占位卡。
-待办：在线部署链接、录屏演示；Q 版立绘 / 动态 2D 等美术增强暂缓。
+可玩闭环已完成并上线：推图战斗、升级升星、挂机离线结算、抽卡保底、108 图鉴、场景与动效、朱印导航与喽啰占位卡。
+待办：录屏演示；Q 版立绘 / 动态 2D 等美术增强暂缓。

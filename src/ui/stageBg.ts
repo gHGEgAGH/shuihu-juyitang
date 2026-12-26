@@ -10,7 +10,9 @@ export const STAGE_BG_SET: ReadonlySet<string> = new Set(STAGE_BG_NAMES);
 
 export const DEFAULT_STAGE_BG: StageBgName = '山门擂台';
 
-const STAGE_BG_BASE = '/art/bg';
+const ENV_BASE: string =
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+const STAGE_BG_BASE = `${ENV_BASE}art/bg`;
 
 export function isValidStageBg(bg: string): bg is StageBgName {
   return STAGE_BG_SET.has(bg);

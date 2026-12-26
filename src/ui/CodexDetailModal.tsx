@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties } from 'react';
 import type { Faction, HeroDef, Skill } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import { computeIdleFloatDelay } from './motion.ts';
+import { assetUrl } from './heroArt.ts';
 
 type RosterHeroState = PlayerState['roster'][string];
 
@@ -136,7 +137,7 @@ export default function CodexDetailModal({
           >
             {entry.art ? (
               <img
-                src={entry.art}
+                src={assetUrl(entry.art)}
                 alt={`${entry.nickname}·${entry.name}`}
                 className="codex-art-img"
               />
