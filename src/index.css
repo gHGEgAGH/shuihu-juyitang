@@ -71,6 +71,17 @@
   --seal-active-inner: rgba(255, 232, 164, 0.8);
   --seal-active-char: #fff6de;
 
+  /* 大招抠图立绘全屏演出（B2 · 松烟墨绿金线暗夜） */
+  --ult-bg-center: rgba(22, 36, 30, 0.72);
+  --ult-bg-center-enemy: rgba(42, 20, 22, 0.74);
+  --ult-bg-mid: rgba(10, 17, 15, 0.82);
+  --ult-bg-edge: rgba(5, 10, 9, 0.88);
+  --ult-gold: #ecc872;
+  --ult-gold-line: rgba(201, 162, 74, 0.42);
+  --ult-star-gold: #ffd86a;
+  --ult-ripple: rgba(236, 200, 114, 0.44);
+  --ult-ripple-enemy: rgba(236, 112, 92, 0.48);
+
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Songti SC", system-ui, sans-serif;
   color: var(--ink);
   background-color: var(--bg-outer);
@@ -8658,5 +8669,400 @@ button:disabled {
       rgba(110, 228, 255, 0.18) 70%,
       rgba(193, 146, 255, 0.16) 100%
     );
+  }
+}
+
+/* ===== 大招抠图立绘全屏演出（B2 方案） ===== */
+.ult-cutin {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  background: radial-gradient(
+    96% 58% at 50% 38%,
+    var(--ult-bg-center) 0%,
+    var(--ult-bg-mid) 56%,
+    var(--ult-bg-edge) 100%
+  );
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: ult-backdrop-in 180ms ease-out both;
+}
+
+.ult-cutin--enemy {
+  background: radial-gradient(
+    96% 58% at 50% 38%,
+    var(--ult-bg-center-enemy) 0%,
+    var(--ult-bg-mid) 56%,
+    var(--ult-bg-edge) 100%
+  );
+}
+
+.ult-cutin-stage {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px 36px;
+}
+
+.ult-cutin-stage::before,
+.ult-cutin-stage::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ult-gold-line) 24%,
+    var(--ult-gold) 50%,
+    var(--ult-gold-line) 76%,
+    transparent 100%
+  );
+  opacity: 0.65;
+}
+
+.ult-cutin-stage::before {
+  top: 22px;
+}
+
+.ult-cutin-stage::after {
+  bottom: 22px;
+}
+
+.ult-cutin-stars-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 14% 16%, rgba(255, 248, 224, 0.92), transparent),
+    radial-gradient(1.4px 1.4px at 78% 12%, rgba(207, 234, 222, 0.85), transparent),
+    radial-gradient(1.8px 1.8px at 32% 28%, rgba(255, 232, 168, 0.88), transparent),
+    radial-gradient(1.3px 1.3px at 64% 34%, rgba(255, 230, 168, 0.82), transparent),
+    radial-gradient(1.5px 1.5px at 86% 48%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.3px 1.3px at 10% 54%, rgba(182, 226, 204, 0.78), transparent),
+    radial-gradient(1.6px 1.6px at 46% 64%, rgba(255, 246, 214, 0.84), transparent),
+    radial-gradient(1.3px 1.3px at 22% 76%, rgba(168, 228, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 72% 82%, rgba(255, 236, 178, 0.82), transparent);
+  opacity: 0.78;
+}
+
+.ult-cutin-ripple {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  border: 1.5px solid var(--aura-1, var(--ult-ripple));
+  pointer-events: none;
+  z-index: 1;
+  transform: translate(-50%, -50%) scale(0.55);
+  animation: ult-ripple-expand 1.35s ease-out infinite;
+}
+
+.ult-cutin--enemy .ult-cutin-ripple {
+  border-color: var(--aura-1, var(--ult-ripple-enemy));
+}
+
+.ult-cutin-ripple--2 {
+  animation-delay: 0.55s;
+}
+
+.ult-cutin-center {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  z-index: 2;
+}
+
+.ult-cutin--text-only .ult-cutin-center {
+  min-height: 0;
+  height: 0;
+}
+
+.ult-cutin-aura-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+  animation: ult-aura-in 260ms ease-out both;
+}
+
+.ult-cutin-hero-aura {
+  --aura-halo-size: 260px;
+  --aura-ring-size: 210px;
+  --aura-ring2-size: 278px;
+  --aura-wheel-scale: 0.96;
+}
+
+.ult-cutin-fallback-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(236, 200, 114, 0.32) 0%,
+    rgba(201, 162, 74, 0.14) 48%,
+    transparent 74%
+  );
+  filter: blur(18px);
+}
+
+.ult-cutin--enemy .ult-cutin-fallback-glow {
+  background: radial-gradient(
+    circle,
+    rgba(236, 112, 92, 0.34) 0%,
+    rgba(189, 63, 47, 0.16) 48%,
+    transparent 74%
+  );
+}
+
+.ult-cutin-figure {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: ult-figure-rise 340ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.ult-cutin-figure-img {
+  display: block;
+  max-height: min(56vh, 460px);
+  max-width: min(86vw, 400px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 16px 24px rgba(0, 0, 0, 0.82))
+    drop-shadow(0 0 18px var(--aura-1, rgba(236, 200, 114, 0.45)));
+  animation: ult-figure-float 2.8s ease-in-out 260ms infinite;
+}
+
+.ult-cutin-caption {
+  position: relative;
+  z-index: 3;
+  margin-top: -24px;
+  padding: 14px 20px 10px;
+  text-align: center;
+  background: radial-gradient(
+    ellipse 76% 64% at 50% 54%,
+    rgba(6, 12, 10, 0.68) 0%,
+    rgba(6, 12, 10, 0.28) 60%,
+    transparent 100%
+  );
+  animation: ult-caption-in 280ms ease-out 70ms both;
+}
+
+.ult-cutin--text-only .ult-cutin-caption {
+  margin-top: 0;
+}
+
+.ult-cutin-star-row {
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+  color: var(--ult-star-gold);
+  text-shadow:
+    0 0 12px var(--aura-1, rgba(255, 216, 106, 0.72)),
+    0 2px 4px rgba(5, 8, 7, 0.92);
+}
+
+.ult-cutin-star-row--holo {
+  background: linear-gradient(
+    90deg,
+    #ff7ab8 0%,
+    #ffd86a 22%,
+    #7ef2b0 44%,
+    #6fd6ff 64%,
+    #b79cff 84%,
+    #ff7ab8 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(175, 224, 255, 0.7));
+  animation: ult-rainbow-flow 2.8s linear infinite;
+}
+
+.ult-cutin-skill-name {
+  font-family: "KaiTi", "STKaiti", "Songti SC", "楷体", serif;
+  font-size: clamp(2.1rem, 11vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 8px;
+  padding-left: 8px;
+  background: linear-gradient(180deg, #fff8e2 0%, #f1cc76 52%, #c99636 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 18px var(--aura-1, rgba(236, 200, 114, 0.72)))
+    drop-shadow(0 3px 4px rgba(4, 8, 7, 0.96));
+  animation: ult-skill-slam 360ms cubic-bezier(0.2, 0.9, 0.2, 1) 60ms both;
+}
+
+.ult-cutin-skill-name--holo {
+  background: linear-gradient(
+    90deg,
+    #ff7ab8 0%,
+    #ffd86a 22%,
+    #7ef2b0 44%,
+    #6fd6ff 64%,
+    #b79cff 84%,
+    #ff7ab8 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 18px rgba(140, 200, 255, 0.85))
+    drop-shadow(0 3px 4px rgba(6, 8, 22, 0.96));
+  animation:
+    ult-rainbow-flow 3.2s linear infinite,
+    ult-skill-slam 360ms cubic-bezier(0.2, 0.9, 0.2, 1) 60ms both;
+}
+
+@keyframes ult-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ult-aura-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes ult-figure-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(44px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ult-figure-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ult-ripple-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.55);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.68);
+    opacity: 0;
+  }
+}
+
+@keyframes ult-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ult-skill-slam {
+  0% {
+    opacity: 0.25;
+    transform: scale(1.18);
+    letter-spacing: 14px;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    letter-spacing: 8px;
+  }
+}
+
+@keyframes ult-rainbow-flow {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ult-cutin,
+  .ult-cutin-aura-wrap,
+  .ult-cutin-figure,
+  .ult-cutin-figure-img,
+  .ult-cutin-ripple,
+  .ult-cutin-caption,
+  .ult-cutin-star-row--holo,
+  .ult-cutin-skill-name,
+  .ult-cutin-skill-name--holo {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ult-cutin-ripple {
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .ult-cutin-figure,
+  .ult-cutin-figure-img,
+  .ult-cutin-caption,
+  .ult-cutin-skill-name {
+    opacity: 1;
+    transform: none;
   }
 }

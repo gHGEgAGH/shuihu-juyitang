@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
+import type { BattleLogEntry, HeroDef } from '../src/engine/types.ts';
+import {
+  cutoutUrl,
+  findHeroIdByName,
+  hasHeroCutout,
+  isUltLogEntry,
+  resolveUltCutinDuration,
+  ULT_CUTIN_DURATION_MS,
+  ULT_CUTIN_REDUCED_DURATION_MS,
+  ultCaption,
+  ultDedupeKey,
+} from '../src/ui/cutout.ts';
+
+const heroes = heroesRaw as HeroDef[];
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.resolve(__dirname, '..');
+
+test('cutoutUrl encodes hero names with BASE_URL prefix and handles blank input', () => {
+  assert.equal(
+    cutoutUrl('武松'),
+    `/art/cutout/${encodeURIComponent('武松')}.webp`,
+  );
+  assert.equal(
+    cutoutUrl(' 鲁智深 '),
+    `/art/cutout/${encodeURIComponent('鲁智深')}.webp`,
+  );
+  assert.equal(cutoutUrl(''), '');
+  assert.equal(cutoutUrl('   '), '');
+});
+
+test('all 48 heroes resolve to existing cutout webp files and unknown names return false', () => {
+  assert.equal(heroes.length, 48);
+  for (const hero of heroes) {
+    assert.equal(hasHeroCutout(hero.name), true, `expected cutout for ${hero.name}`);
+    assert.equal(findHeroIdByName(hero.name), hero.id);
+    const url = cutoutUrl(hero.name);
+    const decodedRel = decodeURIComponent(url.replace(/^\//, ''));
+    const fullPath = path.join(projectRoot, 'public', decodedRel);
+    assert.equal(
+      fs.existsSync(fullPath),
+      true,
+      `missing cutout file for ${hero.name}: ${fullPath}`,
+    );
+  }
+  assert.equal(hasHeroCutout('山贼喽啰'), false);
+  assert.equal(hasHeroCutout(''), false);
+  assert.equal(findHeroIdByName('山贼喽啰'), null);
+});
+
+test('ultCaption returns strictly star and skillName without descriptions or numbers', () => {
+  const cap6 = ultCaption(6, '倒拔垂杨柳');
+  assert.deepEqual(cap6, {
+    star: 6,
+    starsText: '★★★★★★',
+    skillName: '倒拔垂杨柳',
+  });
+  assert.deepEqual(Object.keys(cap6).sort(), ['skillName', 'star', 'starsText']);
+
+  const capTrim = ultCaption(3, '  及时雨  ');
+  assert.deepEqual(capTrim, {
+    star: 3,
+    starsText: '★★★',
+    skillName: '及时雨',
+  });
+
+  // Clamping & invalid star fallback
+  assert.equal(ultCaption(0, '豹子头').starsText, '★');
+  assert.equal(ultCaption(-2, '豹子头').star, 1);
+  assert.equal(ultCaption(Number.NaN, '豹子头').star, 1);
+  assert.equal(ultCaption(9, '豹子头', 6).starsText, '★★★★★★');
+});
+
+test('isUltLogEntry, ultDedupeKey, and resolveUltCutinDuration match battle log contract', () => {
+  const skillEntry: BattleLogEntry = {
+    round: 3,
+    actorId: 'ally-0-hero-13',
+    actorName: '鲁智深',
+    actorSide: 'ally',
+    action: 'skill',
+    skillName: '倒拔垂杨柳',
+    skillType: '群攻',
+    targets: ['stage-1-enemy-0-hero-40'],
+    damage: 420,
+    detail: '鲁智深 施放【倒拔垂杨柳】群攻，共造成 420 点伤害',
+  };
+  const basicEntry: BattleLogEntry = {
+    round: 1,
+    actorId: 'ally-0-hero-13',
+    actorName: '鲁智深',
+    actorSide: 'ally',
+    action: 'basic',
+    targets: ['stage-1-enemy-0-hero-40'],
+    damage: 150,
+    detail: '鲁智深 普攻 宣赞，造成 150 点伤害',
+  };
+  const counterEntry: BattleLogEntry = {
+    round: 2,
+    actorId: 'stage-1-enemy-0-hero-40',
+    actorName: '宣赞',
+    actorSide: 'enemy',
+    action: 'counter',
+    targets: ['ally-0-hero-13'],
+    damage: 80,
+    detail: '宣赞 反击 鲁智深 造成 80 点伤害',
+  };
+
+  assert.equal(isUltLogEntry(skillEntry), true);
+  assert.equal(isUltLogEntry(basicEntry), false);
+  assert.equal(isUltLogEntry(counterEntry), false);
+  assert.equal(isUltLogEntry(null), false);
+  assert.equal(
+    ultDedupeKey(skillEntry),
+    'ally-0-hero-13::倒拔垂杨柳',
+  );
+  assert.equal(resolveUltCutinDuration(false), ULT_CUTIN_DURATION_MS);
+  assert.equal(resolveUltCutinDuration(true), ULT_CUTIN_REDUCED_DURATION_MS);
+  assert.ok(ULT_CUTIN_DURATION_MS >= 900 && ULT_CUTIN_DURATION_MS <= 1100);
+  assert.equal(ULT_CUTIN_REDUCED_DURATION_MS, 300);
+});

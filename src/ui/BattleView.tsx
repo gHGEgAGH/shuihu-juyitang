@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { BATTLE_LOG_STEP_MS } from '../engine/offline.ts';
 import type {
   BattleLogEntry,
@@ -23,11 +30,13 @@ import {
   TOP_BAND,
   toViewportWidthPercent,
 } from './battleLayout.ts';
+import { isUltLogEntry, ultDedupeKey } from './cutout.ts';
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
 import { heroAuraProps, isHoloStar } from './heroAura.ts';
 import { computeIdleFloatDelay, useAnimatedNumber } from './motion.ts';
 import { resolveStageBg } from './stageBg.ts';
+import UltCutin from './UltCutin.tsx';
 
 interface BattleViewProps {
   session: ChallengeStageResult;
@@ -659,6 +668,16 @@ function SettlementPanel({
   );
 }
 
+interface ActiveUltCutin {
+  stepIndex: number;
+  actorId: string;
+  actorName: string;
+  actorSide: BattleSide;
+  heroId: string | null;
+  star: number;
+  skillName: string;
+}
+
 export default function BattleView({
   session,
   totalStages,
@@ -671,8 +690,14 @@ export default function BattleView({
   const [stepsPlayed, setStepsPlayed] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
+  const [activeUlt, setActiveUlt] = useState<ActiveUltCutin | null>(null);
+  const activeUltRef = useRef<ActiveUltCutin | null>(null);
+  const playedUltStepsRef = useRef<Set<number>>(new Set());
+  const lastUltKeyRef = useRef<string | null>(null);
   const committedRef = useRef(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
+
+  activeUltRef.current = activeUlt;
 
   const stageBgName = resolveStageBg(session.stage as { bg?: string });
   const bands = battleBands(stageBgName);
@@ -680,14 +705,73 @@ export default function BattleView({
   const totalLogs = session.result.log.length;
   const finished = skipped || stepsPlayed >= totalLogs;
 
-  // Step through battle log every 380ms
+  const unitMetaById = useMemo(() => {
+    const map = new Map<string, { heroId: string | null; star: number }>();
+    for (const u of session.allyUnits) {
+      const heroId = extractHeroId(u.id);
+      const star = heroId ? (session.nextState.roster[heroId]?.star ?? 1) : 1;
+      map.set(u.id, { heroId, star });
+    }
+    for (let idx = 0; idx < session.enemyUnits.length; idx++) {
+      const u = session.enemyUnits[idx];
+      const enemySpec = session.stage.enemies[idx] as
+        | { heroId?: string; star?: number }
+        | undefined;
+      const heroId = enemySpec?.heroId ?? extractHeroId(u.id);
+      const star =
+        typeof enemySpec?.star === 'number' &&
+        Number.isFinite(enemySpec.star) &&
+        enemySpec.star >= 1
+          ? enemySpec.star
+          : 1;
+      map.set(u.id, { heroId, star });
+    }
+    return map;
+  }, [session]);
+
+  const handleDismissUlt = useCallback(() => {
+    const current = activeUltRef.current;
+    if (!current) return;
+    activeUltRef.current = null;
+    setActiveUlt(null);
+    setStepsPlayed((prev) =>
+      prev <= current.stepIndex ? Math.min(totalLogs, current.stepIndex + 1) : prev,
+    );
+  }, [totalLogs]);
+
+  // Step through battle log every 380ms; pause while full-screen ult cutin plays
   useEffect(() => {
-    if (finished) return;
+    if (finished || activeUlt !== null) return;
     const timer = window.setTimeout(() => {
+      const nextIndex = stepsPlayed;
+      const nextEntry = session.result.log[nextIndex];
+      if (
+        isUltLogEntry(nextEntry) &&
+        !playedUltStepsRef.current.has(nextIndex)
+      ) {
+        const key = ultDedupeKey(nextEntry);
+        if (lastUltKeyRef.current !== key) {
+          playedUltStepsRef.current.add(nextIndex);
+          lastUltKeyRef.current = key;
+          const meta = unitMetaById.get(nextEntry.actorId);
+          const nextUlt: ActiveUltCutin = {
+            stepIndex: nextIndex,
+            actorId: nextEntry.actorId,
+            actorName: nextEntry.actorName,
+            actorSide: nextEntry.actorSide,
+            heroId: meta?.heroId ?? null,
+            star: meta?.star ?? 1,
+            skillName: nextEntry.skillName,
+          };
+          activeUltRef.current = nextUlt;
+          setActiveUlt(nextUlt);
+          return;
+        }
+      }
       setStepsPlayed((prev) => Math.min(totalLogs, prev + 1));
     }, LOG_STEP_MS);
     return () => window.clearTimeout(timer);
-  }, [stepsPlayed, finished, totalLogs]);
+  }, [stepsPlayed, finished, activeUlt, session, totalLogs, unitMetaById]);
 
   // Commit battle outcome once playback completes
   useEffect(() => {
@@ -719,36 +803,41 @@ export default function BattleView({
   const hasNextStage = won && session.stage.id < totalStages;
 
   return (
-    <div className="battle-overlay" role="dialog" aria-modal="true" aria-label="战斗播报">
-      <div className="battle-shell">
-        <div className="battle-bg-layer" aria-hidden="true">
-          {!bgFailed && bands.top && (
-            <div
-              className="battle-bg-blur"
-              style={{ backgroundImage: `url("${bands.top}")` }}
-            />
-          )}
-          <div className="battle-bg-scrim" />
-        </div>
+    <>
+      <div className="battle-overlay" role="dialog" aria-modal="true" aria-label="战斗播报">
+        <div className="battle-shell">
+          <div className="battle-bg-layer" aria-hidden="true">
+            {!bgFailed && bands.top && (
+              <div
+                className="battle-bg-blur"
+                style={{ backgroundImage: `url("${bands.top}")` }}
+              />
+            )}
+            <div className="battle-bg-scrim" />
+          </div>
 
-        <div className="battle-shell-content">
-          {/* 顶栏 HUD */}
-          <header className="battle-top">
-            <div className="battle-top-row">
-              <div className="battle-top-tags">
-                <span className="chapter-tag">{session.stage.chapter}</span>
-                <span className="battle-scene-pill">{stageBgName}</span>
-              </div>
-              <div className="battle-top-right">
-                {!finished && (
-                  <button
-                    type="button"
-                    className="btn-secondary skip-btn"
-                    onClick={() => setSkipped(true)}
-                  >
-                    跳过 ⏩
-                  </button>
-                )}
+          <div className="battle-shell-content">
+            {/* 顶栏 HUD */}
+            <header className="battle-top">
+              <div className="battle-top-row">
+                <div className="battle-top-tags">
+                  <span className="chapter-tag">{session.stage.chapter}</span>
+                  <span className="battle-scene-pill">{stageBgName}</span>
+                </div>
+                <div className="battle-top-right">
+                  {!finished && (
+                    <button
+                      type="button"
+                      className="btn-secondary skip-btn"
+                      onClick={() => {
+                        activeUltRef.current = null;
+                        setActiveUlt(null);
+                        setSkipped(true);
+                      }}
+                    >
+                      跳过 ⏩
+                    </button>
+                  )}
                 <span className="round-pill">
                   第 {currentRound} / {session.result.rounds} 回合
                 </span>
@@ -839,5 +928,19 @@ export default function BattleView({
         )}
       </div>
     </div>
+
+      {!finished && activeUlt && (
+        <UltCutin
+          key={activeUlt.stepIndex}
+          actorName={activeUlt.actorName}
+          heroId={activeUlt.heroId}
+          actorSide={activeUlt.actorSide}
+          star={activeUlt.star}
+          skillName={activeUlt.skillName}
+          config={config}
+          onDone={handleDismissUlt}
+        />
+      )}
+    </>
   );
 }
