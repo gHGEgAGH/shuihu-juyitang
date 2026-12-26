@@ -39,8 +39,8 @@ test('computeStaggerDelay caps ten-pull stagger and favicon asset exists', () =>
   assert.equal(computeStaggerDelay(9, 10, 55, 500), 495);
   assert.ok(computeStaggerDelay(9, 10, 80, 450) <= 450);
 
-  const faviconPath = path.join(projectRoot, 'public', 'favicon.svg');
-  assert.equal(fs.existsSync(faviconPath), true);
+  const iconPath = path.join(projectRoot, 'public', 'art', 'shuihu_card', '卢俊义.webp');
+  assert.equal(fs.existsSync(iconPath), true);
   const indexHtml = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
-  assert.match(indexHtml, /<link[^>]+rel="icon"[^>]+href="\/favicon\.svg"/);
+  assert.match(indexHtml, /<link[^>]+rel="icon"[^>]+href="\.\/art\/shuihu_card\/卢俊义\.webp"/);
 });

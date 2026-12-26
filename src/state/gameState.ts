@@ -13,6 +13,9 @@ import {
   getStageChapterNumber,
   rollEquipDef,
 } from '../engine/equipment.ts';
+import {
+  autoArrangeLineup,
+} from '../engine/formation.ts';
 import { simulateOffline } from '../engine/offline.ts';
 import {
   ascendCostOf,
@@ -167,10 +170,30 @@ export interface ToggleLineupResult {
   error?: string;
 }
 
+export interface ReplaceLineupHeroOptions {
+  /** 是否连带互换装备（默认 false 保持兼容，阵容编辑器默认开启） */
+  swapEquip?: boolean;
+}
+
 export interface ReplaceLineupHeroResult {
   ok: boolean;
   nextState: PlayerState;
   swappedLevels?: { inLevel: number; outLevel: number };
+  swappedAscends?: { inAscend: number; outAscend: number };
+  swappedEquip?: boolean;
+  error?: string;
+}
+
+export interface SwapLineupSlotsResult {
+  ok: boolean;
+  nextState: PlayerState;
+  error?: string;
+}
+
+export interface SetLineupOrderResult {
+  ok: boolean;
+  nextState: PlayerState;
+  changed: boolean;
   error?: string;
 }
 
@@ -225,11 +248,17 @@ export interface FactionBondDetail {
   bonus: number;
 }
 
-export function createNewGame(now: number = Date.now()): PlayerState {
+export function createNewGame(
+  now: number = Date.now(),
+  starterHeroIds: ReadonlyArray<string> = STARTER_HERO_IDS,
+  starterLevel: number = 1,
+): PlayerState {
+  const ids = starterHeroIds.length > 0 ? starterHeroIds.slice(0, MAX_LINEUP_SIZE) : [...STARTER_HERO_IDS];
+  const initLv = Math.max(1, Math.min(10, Math.floor(starterLevel)));
   const roster: Record<string, RosterHero> = {};
-  for (const id of STARTER_HERO_IDS) {
+  for (const id of ids) {
     roster[id] = {
-      level: 1,
+      level: initLv,
       star: 1,
       duplicates: 0,
       ascend: 0,
@@ -241,7 +270,7 @@ export function createNewGame(now: number = Date.now()): PlayerState {
     silver: INITIAL_SILVER,
     tokens: 0,
     maxStage: 0,
-    lineup: [...STARTER_HERO_IDS],
+    lineup: [...ids],
     roster,
     equipment: [],
     nextEquipUid: 1,
@@ -759,6 +788,7 @@ export function replaceLineupHero(
   state: PlayerState,
   inHeroId: string,
   outHeroId: string,
+  options?: ReplaceLineupHeroOptions,
 ): ReplaceLineupHeroResult {
   if (inHeroId === outHeroId) {
     return {
@@ -808,6 +838,16 @@ export function replaceLineupHero(
 
   const inLevel = outEntry.level;
   const outLevel = inEntry.level;
+  const inAscend = outEntry.ascend ?? 0;
+  const outAscend = inEntry.ascend ?? 0;
+  const doSwapEquip = Boolean(options?.swapEquip);
+
+  const inEquip = doSwapEquip
+    ? { ...(outEntry.equip ?? createEmptyEquipRefs()) }
+    : inEntry.equip;
+  const outEquip = doSwapEquip
+    ? { ...(inEntry.equip ?? createEmptyEquipRefs()) }
+    : outEntry.equip;
 
   const nextState: PlayerState = {
     ...state,
@@ -817,10 +857,14 @@ export function replaceLineupHero(
       [inHeroId]: {
         ...inEntry,
         level: inLevel,
+        ascend: inAscend,
+        equip: inEquip,
       },
       [outHeroId]: {
         ...outEntry,
         level: outLevel,
+        ascend: outAscend,
+        equip: outEquip,
       },
     },
   };
@@ -829,7 +873,108 @@ export function replaceLineupHero(
     ok: true,
     nextState,
     swappedLevels: { inLevel, outLevel },
+    swappedAscends: { inAscend, outAscend },
+    swappedEquip: doSwapEquip,
   };
+}
+
+export function swapLineupSlots(
+  state: PlayerState,
+  indexA: number,
+  indexB: number,
+): SwapLineupSlotsResult {
+  if (
+    !Number.isInteger(indexA) ||
+    !Number.isInteger(indexB) ||
+    indexA < 0 ||
+    indexB < 0 ||
+    indexA >= state.lineup.length ||
+    indexB >= state.lineup.length
+  ) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '阵位索引越界',
+    };
+  }
+  if (indexA === indexB) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '请选择不同的两个阵位',
+    };
+  }
+  const nextLineup = [...state.lineup];
+  const tmp = nextLineup[indexA];
+  nextLineup[indexA] = nextLineup[indexB];
+  nextLineup[indexB] = tmp;
+
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      lineup: nextLineup,
+    },
+  };
+}
+
+export function setLineupOrder(
+  state: PlayerState,
+  nextOrder: ReadonlyArray<string>,
+): SetLineupOrderResult {
+  if (nextOrder.length !== state.lineup.length) {
+    return {
+      ok: false,
+      nextState: state,
+      changed: false,
+      error: '阵容人数不一致',
+    };
+  }
+  const curSet = new Set(state.lineup);
+  const nextSet = new Set(nextOrder);
+  if (curSet.size !== nextSet.size) {
+    return {
+      ok: false,
+      nextState: state,
+      changed: false,
+      error: '阵容包含重复好汉',
+    };
+  }
+  for (const id of nextOrder) {
+    if (!curSet.has(id)) {
+      return {
+        ok: false,
+        nextState: state,
+        changed: false,
+        error: '只能重排当前已上阵好汉',
+      };
+    }
+  }
+  const changed = nextOrder.some((id, idx) => id !== state.lineup[idx]);
+  if (!changed) {
+    return {
+      ok: true,
+      nextState: state,
+      changed: false,
+    };
+  }
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      lineup: [...nextOrder],
+    },
+    changed: true,
+  };
+}
+
+export function autoArrangeLineupState(
+  state: PlayerState,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): SetLineupOrderResult {
+  const heroMap = new Map(heroes.map((h) => [h.id, h]));
+  const arranged = autoArrangeLineup(state.lineup, heroMap, state.roster);
+  return setLineupOrder(state, arranged);
 }
 
 export function pullGacha(

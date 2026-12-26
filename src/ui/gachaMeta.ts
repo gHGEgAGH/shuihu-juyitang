@@ -174,10 +174,11 @@ function getDefaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | null {
 export function loadRecentPulls(
   storage: Pick<Storage, 'getItem'> | null = getDefaultStorage(),
   max: number = MAX_RECENT_PULLS,
+  storageKey: string = GACHA_RECENT_STORAGE_KEY,
 ): RecentGachaHero[] {
   if (!storage) return [];
   try {
-    const raw = storage.getItem(GACHA_RECENT_STORAGE_KEY);
+    const raw = storage.getItem(storageKey);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -205,11 +206,12 @@ export function saveRecentPulls(
   list: ReadonlyArray<RecentGachaHero>,
   storage: Pick<Storage, 'setItem'> | null = getDefaultStorage(),
   max: number = MAX_RECENT_PULLS,
+  storageKey: string = GACHA_RECENT_STORAGE_KEY,
 ): boolean {
   if (!storage) return false;
   try {
     storage.setItem(
-      GACHA_RECENT_STORAGE_KEY,
+      storageKey,
       JSON.stringify(list.slice(0, Math.max(0, max))),
     );
     return true;

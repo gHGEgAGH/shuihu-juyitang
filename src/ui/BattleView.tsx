@@ -27,8 +27,10 @@ import {
   ENEMY_HP_BAR_WIDTH,
   ENEMY_STANDEE_WIDTH,
   slotCenterX,
+  slotDepthLayout,
   TOP_BAND,
   toViewportWidthPercent,
+  type SlotDepthLayout,
 } from './battleLayout.ts';
 import { isUltLogEntry, ultDedupeKey } from './cutout.ts';
 import { heroArtUrl } from './heroArt.ts';
@@ -295,6 +297,7 @@ function StandeeUnit({
   centerX,
   standeeWidth,
   feetBottomPx,
+  depth,
   isActive,
   isActing,
   isHit,
@@ -309,6 +312,7 @@ function StandeeUnit({
   centerX: number;
   standeeWidth: number;
   feetBottomPx: number;
+  depth: SlotDepthLayout;
   isActive: boolean;
   isActing: boolean;
   isHit: boolean;
@@ -335,7 +339,9 @@ function StandeeUnit({
   const slotStyle = {
     left: `${toViewportWidthPercent(centerX)}%`,
     width: `${toViewportWidthPercent(standeeWidth)}%`,
-    bottom: `${feetBottomPx}px`,
+    bottom: `${feetBottomPx + depth.feetOffsetY}px`,
+    zIndex: isActing ? 20 : isActive ? 15 : depth.zIndex,
+    '--depth-scale': depth.scale,
     ...(aura ? aura.style : {}),
   } as CSSProperties;
 
@@ -381,7 +387,7 @@ function StandeeUnit({
 
   return (
     <div
-      className={`standee-slot standee-slot-${side} ${
+      className={`standee-slot standee-slot-${side} standee-row-${depth.row} ${
         aura ? 'standee-slot-aura' : ''
       } ${isHolo ? 'standee-slot--holo' : ''} ${
         isActing ? 'standee-slot-acting' : ''
@@ -431,11 +437,13 @@ function StandeeHpPlate({
   side,
   centerX,
   hpBarWidth,
+  depth,
 }: {
   unit: UnitPlaybackState;
   side: BattleSide;
   centerX: number;
   hpBarWidth: number;
+  depth: SlotDepthLayout;
 }) {
   const hpPct = unit.maxHp > 0 ? Math.max(0, Math.min(100, (unit.hp / unit.maxHp) * 100)) : 0;
 
@@ -453,6 +461,9 @@ function StandeeHpPlate({
         />
       </div>
       <div className="unit-name-row">
+        <span className={`unit-row-tag unit-row-tag-${depth.row}`}>
+          {depth.rowLabel}
+        </span>
         <span className="unit-name">{unit.name}</span>
         {unit.stunned && <span title="眩晕">💫</span>}
       </div>
@@ -534,6 +545,7 @@ function BattleSceneBand({
             centerX={slotCenterX(side, idx, units.length)}
             standeeWidth={standeeWidth}
             feetBottomPx={feetBottomPx}
+            depth={slotDepthLayout(side, idx)}
             isActive={activeActorId === u.id}
             isActing={actingActorId === u.id}
             isHit={hitTargetIds.has(u.id)}
@@ -553,6 +565,7 @@ function BattleSceneBand({
             side={side}
             centerX={slotCenterX(side, idx, units.length)}
             hpBarWidth={hpBarWidth}
+            depth={slotDepthLayout(side, idx)}
           />
         ))}
       </div>

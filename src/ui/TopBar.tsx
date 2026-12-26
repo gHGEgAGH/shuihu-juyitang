@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { heroArtUrl } from './heroArt.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
 
 interface TopBarProps {
@@ -7,6 +8,9 @@ interface TopBarProps {
   bondBonusPct: number;
   maxStage: number;
   totalStages: number;
+  accountName?: string;
+  accountFaction?: string;
+  onSwitchAccount?: () => void;
 }
 
 interface MetricTrend {
@@ -30,6 +34,9 @@ export default function TopBar({
   bondBonusPct,
   maxStage,
   totalStages,
+  accountName,
+  accountFaction,
+  onSwitchAccount,
 }: TopBarProps) {
   const currentStage = Math.min(totalStages, maxStage + 1);
   const allCleared = maxStage >= totalStages;
@@ -45,6 +52,8 @@ export default function TopBar({
   const [powerDelta, setPowerDelta] = useState<MetricDelta | null>(null);
   const [silverTrend, setSilverTrend] = useState<MetricTrend | null>(null);
   const [silverDelta, setSilverDelta] = useState<MetricDelta | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatarSrc = heroArtUrl('卢俊义');
 
   useEffect(() => {
     const prev = prevPowerRef.current;
@@ -112,9 +121,36 @@ export default function TopBar({
   return (
     <header className="top-bar">
       <div className="top-bar-brand">
-        <span className="seal-badge">梁山</span>
-        <div>
-          <h1 className="app-title">水浒·聚义堂</h1>
+        {!avatarFailed && avatarSrc ? (
+          <div className="topbar-avatar-frame" aria-label="水浒·聚义堂">
+            <img
+              src={avatarSrc}
+              alt="卢俊义"
+              className="topbar-avatar-img"
+              onError={() => setAvatarFailed(true)}
+            />
+          </div>
+        ) : (
+          <span className="seal-badge">梁山</span>
+        )}
+        <div className="top-bar-title-col">
+          <div className="top-bar-title-row">
+            <h1 className="app-title">水浒·聚义堂</h1>
+            {accountName && onSwitchAccount && (
+              <button
+                type="button"
+                className="account-switch-pill"
+                onClick={onSwitchAccount}
+                title="返回寨主名录切换账号"
+              >
+                <span className="account-switch-name">
+                  {accountFaction ? `${accountFaction}·` : ''}
+                  {accountName}
+                </span>
+                <span className="account-switch-tag">切号</span>
+              </button>
+            )}
+          </div>
           <div className="stage-pill">
             {allCleared
               ? `已全通 ${totalStages}/${totalStages} 关`

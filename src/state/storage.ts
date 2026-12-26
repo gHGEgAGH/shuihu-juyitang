@@ -182,12 +182,8 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   return true;
 }
 
-export function load(storage?: StorageLike): PlayerState | null {
-  const store = storage ?? getDefaultStorage();
-  if (!store) return null;
+export function parsePlayerStateJson(raw: string): PlayerState | null {
   try {
-    const raw = store.getItem(SAVE_KEY);
-    if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isValidPlayerState(parsed)) return null;
 
@@ -229,24 +225,52 @@ export function load(storage?: StorageLike): PlayerState | null {
   }
 }
 
-export function save(state: PlayerState, storage?: StorageLike): boolean {
+export function loadByKey(key: string, storage?: StorageLike): PlayerState | null {
+  const store = storage ?? getDefaultStorage();
+  if (!store) return null;
+  try {
+    const raw = store.getItem(key);
+    if (!raw) return null;
+    return parsePlayerStateJson(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function saveByKey(
+  key: string,
+  state: PlayerState,
+  storage?: StorageLike,
+): boolean {
   const store = storage ?? getDefaultStorage();
   if (!store) return false;
   try {
-    store.setItem(SAVE_KEY, JSON.stringify(state));
+    store.setItem(key, JSON.stringify(state));
     return true;
   } catch {
     return false;
   }
 }
 
-export function reset(storage?: StorageLike): boolean {
+export function resetByKey(key: string, storage?: StorageLike): boolean {
   const store = storage ?? getDefaultStorage();
   if (!store) return false;
   try {
-    store.removeItem(SAVE_KEY);
+    store.removeItem(key);
     return true;
   } catch {
     return false;
   }
+}
+
+export function load(storage?: StorageLike): PlayerState | null {
+  return loadByKey(SAVE_KEY, storage);
+}
+
+export function save(state: PlayerState, storage?: StorageLike): boolean {
+  return saveByKey(SAVE_KEY, state, storage);
+}
+
+export function reset(storage?: StorageLike): boolean {
+  return resetByKey(SAVE_KEY, storage);
 }

@@ -118,7 +118,7 @@ export default function ReplaceLineupModal({
         </div>
 
         <p className="replace-modal-subtitle">
-          新上阵的 <strong>{inHero.name}</strong> 将继承被换下好汉的等级，被换下的回到自己原等级
+          新上阵的 <strong>{inHero.name}</strong> 将无损继承被换下好汉的等级与阶数，被换下的回到自己原等级与阶数
         </p>
 
         <div className="replace-hero-list">

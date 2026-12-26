@@ -1,4 +1,35 @@
+import { isFrontRowIndex } from '../engine/formation.ts';
 import { stageBgUrl, type StageBgName } from './stageBg.ts';
+
+export interface SlotDepthLayout {
+  readonly row: 'front' | 'back';
+  readonly rowLabel: '前' | '后';
+  /** 相对默认 feetBottomPx 的纵深偏移（px）：正值向上、负值向下 */
+  readonly feetOffsetY: number;
+  /** 透视缩放：前排略大、后排略小 */
+  readonly scale: number;
+  readonly zIndex: number;
+}
+
+/**
+ * 计算战斗立牌前后排纵深错位：
+ * - 敌方在上方场景带：前排（0–1号位）靠下贴近交锋中线，后排（2–4号位）靠上退居后阵；
+ * - 我方在下方场景带：前排（0–1号位）靠上突前迎敌，后排（2–4号位）靠下稳居后阵。
+ */
+export function slotDepthLayout(
+  side: 'enemy' | 'ally',
+  index: number,
+): SlotDepthLayout {
+  const front = isFrontRowIndex(index);
+  if (side === 'enemy') {
+    return front
+      ? { row: 'front', rowLabel: '前', feetOffsetY: -4, scale: 1.04, zIndex: 6 }
+      : { row: 'back', rowLabel: '后', feetOffsetY: 14, scale: 0.92, zIndex: 3 };
+  }
+  return front
+    ? { row: 'front', rowLabel: '前', feetOffsetY: 16, scale: 1.04, zIndex: 5 }
+    : { row: 'back', rowLabel: '后', feetOffsetY: -2, scale: 0.94, zIndex: 4 };
+}
 
 export interface BandRect {
   readonly top: number;

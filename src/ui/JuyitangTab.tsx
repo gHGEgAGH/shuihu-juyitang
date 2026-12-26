@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FORMATION_SLOTS } from '../engine/formation.ts';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
@@ -15,6 +16,7 @@ interface JuyitangTabProps {
   onSelectStage: (stageId: number) => void;
   onChallenge: (stageId: number) => void;
   onManualCollectIdle: () => void;
+  onOpenFormation: (slotIdx?: number) => void;
 }
 
 const SAMPLE_FORMATIONS: ReadonlyArray<{
@@ -70,6 +72,7 @@ export default function JuyitangTab({
   onSelectStage,
   onChallenge,
   onManualCollectIdle,
+  onOpenFormation,
 }: JuyitangTabProps) {
   const [now, setNow] = useState(() => Date.now());
   const [showFormations, setShowFormations] = useState(false);
@@ -216,6 +219,15 @@ export default function JuyitangTab({
       <div className="paper-card lineup-summary-card">
         <div className="card-title-row">
           <h3>出战阵容（{state.lineup.length} / 5）</h3>
+          <button
+            type="button"
+            className="btn-secondary formation-entry-btn"
+            onClick={() => onOpenFormation(0)}
+          >
+            🧭 排兵布阵
+          </button>
+        </div>
+        <div className="lineup-bond-subrow">
           {bondInfo.details.length > 0 ? (
             <div className="bond-list">
               {bondInfo.details.map((b) => (
@@ -227,21 +239,31 @@ export default function JuyitangTab({
           ) : (
             <span className="muted-small">同阵营 2/3/5 人激活羁绊</span>
           )}
+          <span className="muted-small">1–2前排抗伤 · 3–5后排输出辅助</span>
         </div>
         <div className="lineup-strip">
           {Array.from({ length: 5 }).map((_, idx) => {
             const heroId = state.lineup[idx];
             const hero = heroId ? heroMap.get(heroId) : null;
             const entry = heroId ? state.roster[heroId] : null;
+            const slotMeta = FORMATION_SLOTS[idx];
             const isHolo = Boolean(hero && entry && isHoloStar(entry.star, config));
             return (
-              <div
+              <button
                 key={idx}
-                className={`lineup-slot ${hero ? 'lineup-slot-filled' : ''} ${
+                type="button"
+                className={`lineup-slot lineup-slot-clickable ${
+                  hero ? 'lineup-slot-filled' : ''
+                } ${slotMeta.row === 'front' ? 'lineup-slot-front' : 'lineup-slot-back'} ${
                   isHolo ? 'holo-card lineup-slot--holo' : ''
                 }`}
                 style={isHolo && hero ? heroAuraVars(hero.id) : undefined}
+                onClick={() => onOpenFormation(idx)}
+                title={`点击调整 ${slotMeta.label}（${slotMeta.rowLabel}）`}
               >
+                <span className={`slot-row-pill slot-row-${slotMeta.row}`}>
+                  {slotMeta.shortLabel}
+                </span>
                 {hero && entry ? (
                   <>
                     <span className="slot-name">{hero.name}</span>
@@ -255,7 +277,7 @@ export default function JuyitangTab({
                 ) : (
                   <span className="slot-empty">空位</span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>

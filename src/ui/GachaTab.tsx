@@ -178,6 +178,7 @@ function formatExchangeFeedback(res: ExchangeMinionsResult): {
 interface GachaTabProps {
   state: PlayerState;
   config: GameConfig;
+  recentStorageKey?: string;
   onPull: (count: 1 | 10) => PullGachaActionResult;
   onExchangeRandomSr: () => ExchangeMinionsResult;
   onExchangePick: (heroId: string) => ExchangeMinionsResult;
@@ -186,6 +187,7 @@ interface GachaTabProps {
 export default function GachaTab({
   state,
   config,
+  recentStorageKey,
   onPull,
   onExchangeRandomSr,
   onExchangePick,
@@ -198,8 +200,12 @@ export default function GachaTab({
   const [showSsrFlash, setShowSsrFlash] = useState(false);
   const [ratesExpanded, setRatesExpanded] = useState(false);
   const [recentPulls, setRecentPulls] = useState<RecentGachaHero[]>(() =>
-    loadRecentPulls(),
+    loadRecentPulls(undefined, undefined, recentStorageKey),
   );
+
+  useEffect(() => {
+    setRecentPulls(loadRecentPulls(undefined, undefined, recentStorageKey));
+  }, [recentStorageKey]);
   const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
   const [exchangeFeedback, setExchangeFeedback] = useState<{
     ok: boolean;
@@ -270,7 +276,7 @@ export default function GachaTab({
     if (res.items.some((item) => item.hero !== null)) {
       setRecentPulls((prev) => {
         const next = mergeRecentPulls(prev, res.items);
-        saveRecentPulls(next);
+        saveRecentPulls(next, undefined, undefined, recentStorageKey);
         return next;
       });
     }

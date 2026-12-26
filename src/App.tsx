@@ -1,8 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { EquipSlot, OfflineSettleResult } from './engine/types.ts';
+import type { EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
+import {
+  accountGachaRecentKey,
+  createAccount,
+  deleteAccount,
+  ensureAccountRegistry,
+  importAccountCode,
+  loadAccountState,
+  renameAccount,
+  resetAccountSave,
+  saveAccountState,
+  touchAccountActive,
+  type AccountProfile,
+  type AccountRegistry,
+} from './state/accounts.ts';
 import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
   ascendHero,
+  autoArrangeLineupState,
   challengeStage,
   claimPendingIdle,
   createNewGame,
@@ -22,81 +37,142 @@ import {
   replaceLineupHero,
   settleOffline,
   starUpHero,
+  swapLineupSlots,
   teamPower,
   toggleLineup,
   unequipItem,
 } from './state/gameState.ts';
-import { load, reset, save } from './state/storage.ts';
 import BattleView from './ui/BattleView.tsx';
 import BottomNav, { type TabId } from './ui/BottomNav.tsx';
 import CodexTab from './ui/CodexTab.tsx';
+import FormationModal from './ui/FormationModal.tsx';
 import GachaTab from './ui/GachaTab.tsx';
 import HeroesTab from './ui/HeroesTab.tsx';
 import JuyitangTab from './ui/JuyitangTab.tsx';
+import LoginScreen from './ui/LoginScreen.tsx';
 import OfflineModal from './ui/OfflineModal.tsx';
 import TopBar from './ui/TopBar.tsx';
 
-function initGame(): {
-  initialState: PlayerState;
-  initialOffline: OfflineSettleResult | null;
-} {
-  const now = Date.now();
-  const loaded = load();
-  if (!loaded) {
-    return {
-      initialState: createNewGame(now),
-      initialOffline: null,
-    };
-  }
-  const { nextState, settle } = settleOffline(
-    loaded,
-    now,
-    Math.random,
-    DEFAULT_CONFIG,
-    DEFAULT_HEROES,
-    DEFAULT_STAGES,
-  );
-  return {
-    initialState: nextState,
-    initialOffline: settle.silver > 0 || settle.push ? settle : null,
-  };
-}
-
 export default function App() {
-  const initRef = useRef<ReturnType<typeof initGame> | null>(null);
-  if (initRef.current === null) {
-    initRef.current = initGame();
-  }
-
-  const [state, setState] = useState<PlayerState>(initRef.current.initialState);
-  const [offlineSettle, setOfflineSettle] = useState<OfflineSettleResult | null>(
-    initRef.current.initialOffline,
+  const [registry, setRegistry] = useState<AccountRegistry>(() =>
+    ensureAccountRegistry(Date.now()),
   );
+  const [activeAccount, setActiveAccount] = useState<AccountProfile | null>(null);
+  const [state, setState] = useState<PlayerState>(() => createNewGame(Date.now()));
+  const [offlineSettle, setOfflineSettle] = useState<OfflineSettleResult | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('juyitang');
-  const [selectedStageId, setSelectedStageId] = useState<number>(() =>
-    Math.min(DEFAULT_STAGES.length, initRef.current!.initialState.maxStage + 1),
-  );
+  const [selectedStageId, setSelectedStageId] = useState<number>(1);
   const [battleState, setBattleState] = useState<{
     id: number;
     session: ChallengeStageResult;
   } | null>(null);
+  const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
   const battleSeqRef = useRef(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const activeAccountRef = useRef(activeAccount);
+  activeAccountRef.current = activeAccount;
 
-  // Auto-save on every state change
-  useEffect(() => {
-    save(state);
-  }, [state]);
+  // 进入指定寨主账号：读取该账号独立存档 + 立即结算离线上次至今的自动闯关与挂机收益
+  const enterAccount = useCallback((account: AccountProfile) => {
+    const now = Date.now();
+    const loaded = loadAccountState(account, now);
+    const { nextState, settle } = settleOffline(
+      loaded,
+      now,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_STAGES,
+    );
+    saveAccountState(account.id, nextState);
+    setRegistry((prev) => touchAccountActive(prev, account.id, now));
+    setActiveAccount(account);
+    setState(nextState);
+    setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
+    setActiveTab('juyitang');
+    setBattleState(null);
+    setFormationModalSlot(null);
+    setOfflineSettle(settle.silver > 0 || settle.push ? settle : null);
+  }, []);
 
-  // 回到前台时结算：离线自动闯关 + 挂机累积（收益进待领取池，不自动入账）
+  // 切换账号：保存当前进度并退回登录门户（此后该账号自动开始累计离线时间）
+  const handleSwitchAccount = useCallback(() => {
+    const cur = activeAccountRef.current;
+    if (cur) {
+      saveAccountState(cur.id, stateRef.current);
+      setRegistry((prev) => touchAccountActive(prev, cur.id, Date.now()));
+    }
+    setActiveAccount(null);
+    setBattleState(null);
+    setOfflineSettle(null);
+    setFormationModalSlot(null);
+  }, []);
+
+  const handleCreateAccount = useCallback(
+    (input: { name: string; faction: Faction; pin?: string }) => {
+      const now = Date.now();
+      const res = createAccount(registry, input, now);
+      if (!res.ok || !res.account || !res.state) {
+        return { ok: false, error: res.error };
+      }
+      setRegistry(res.registry);
+      setActiveAccount(res.account);
+      setState(res.state);
+      setSelectedStageId(1);
+      setActiveTab('juyitang');
+      setBattleState(null);
+      setFormationModalSlot(null);
+      setOfflineSettle(null);
+      return { ok: true };
+    },
+    [registry],
+  );
+
+  const handleRenameAccount = useCallback(
+    (accountId: string, newName: string) => {
+      const res = renameAccount(registry, accountId, newName);
+      if (res.ok) setRegistry(res.registry);
+      return { ok: res.ok, error: res.error };
+    },
+    [registry],
+  );
+
+  const handleDeleteAccount = useCallback(
+    (accountId: string) => {
+      const nextReg = deleteAccount(registry, accountId);
+      setRegistry(nextReg);
+    },
+    [registry],
+  );
+
+  const handleImportCode = useCallback(
+    (code: string) => {
+      const res = importAccountCode(code, registry, Date.now());
+      if (res.ok) setRegistry(res.registry);
+      return { ok: res.ok, error: res.error };
+    },
+    [registry],
+  );
+
+  // 已登录时，任何状态变动自动写入当前账号独立存档
   useEffect(() => {
+    if (!activeAccount) return;
+    saveAccountState(activeAccount.id, state);
+  }, [activeAccount, state]);
+
+  // 回到前台时结算当前账号：离线自动闯关 + 挂机累积
+  useEffect(() => {
+    if (!activeAccount) return;
     const handleVisibility = () => {
       if (document.visibilityState !== 'visible') return;
+      const curAcc = activeAccountRef.current;
+      if (!curAcc) return;
+      const now = Date.now();
       const { nextState, settle } = settleOffline(
         stateRef.current,
-        Date.now(),
+        now,
         Math.random,
         DEFAULT_CONFIG,
         DEFAULT_HEROES,
@@ -109,14 +185,17 @@ export default function App() {
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, []);
+  }, [activeAccount]);
 
   const power = useMemo(
     () => teamPower(state, DEFAULT_CONFIG, DEFAULT_HEROES),
     [state],
   );
   const bondBonusPct = useMemo(
-    () => Math.round(getLineupBonds(state, DEFAULT_CONFIG, DEFAULT_HEROES).totalBonus * 100),
+    () =>
+      Math.round(
+        getLineupBonds(state, DEFAULT_CONFIG, DEFAULT_HEROES).totalBonus * 100,
+      ),
     [state],
   );
 
@@ -140,7 +219,6 @@ export default function App() {
     setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
   }, []);
 
-  // 点「领取」才把待领挂机银两入账
   const handleManualCollectIdle = useCallback(() => {
     const { nextState, claimed } = claimPendingIdle(
       stateRef.current,
@@ -150,7 +228,6 @@ export default function App() {
     if (claimed > 0) setState(nextState);
   }, []);
 
-  // 离线弹窗「收入囊中」：领取全部待领银两并关闭弹窗
   const handleClaimOffline = useCallback(() => {
     const { nextState, claimed } = claimPendingIdle(
       stateRef.current,
@@ -223,14 +300,33 @@ export default function App() {
     return { ok: res.ok, error: res.error };
   }, []);
 
-  const handleReplaceLineup = useCallback((inHeroId: string, outHeroId: string) => {
-    const res = replaceLineupHero(stateRef.current, inHeroId, outHeroId);
+  const handleReplaceLineup = useCallback(
+    (inHeroId: string, outHeroId: string, swapEquip = false) => {
+      const res = replaceLineupHero(stateRef.current, inHeroId, outHeroId, {
+        swapEquip,
+      });
+      if (res.ok) setState(res.nextState);
+      return {
+        ok: res.ok,
+        swappedLevels: res.swappedLevels,
+        swappedAscends: res.swappedAscends,
+        swappedEquip: res.swappedEquip,
+        error: res.error,
+      };
+    },
+    [],
+  );
+
+  const handleSwapLineupSlots = useCallback((indexA: number, indexB: number) => {
+    const res = swapLineupSlots(stateRef.current, indexA, indexB);
     if (res.ok) setState(res.nextState);
-    return {
-      ok: res.ok,
-      swappedLevels: res.swappedLevels,
-      error: res.error,
-    };
+    return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handleAutoArrangeLineup = useCallback(() => {
+    const res = autoArrangeLineupState(stateRef.current, DEFAULT_HEROES);
+    if (res.ok && res.changed) setState(res.nextState);
+    return { ok: res.ok, changed: res.changed, error: res.error };
   }, []);
 
   const handlePullGacha = useCallback((count: 1 | 10) => {
@@ -267,15 +363,34 @@ export default function App() {
     return res;
   }, []);
 
+  // 只重置当前登录寨主的存档（保留所选开局流派），绝不影响其他账号
   const handleResetSave = useCallback(() => {
-    reset();
-    const fresh = createNewGame(Date.now());
+    const cur = activeAccountRef.current;
+    if (!cur) return;
+    const fresh = resetAccountSave(cur, Date.now());
     setState(fresh);
     setSelectedStageId(1);
     setBattleState(null);
     setOfflineSettle(null);
     setActiveTab('juyitang');
   }, []);
+
+  // 未登录时展示「百八星宿 · 分寨开荒」登录门户页
+  if (!activeAccount) {
+    return (
+      <LoginScreen
+        registry={registry}
+        config={DEFAULT_CONFIG}
+        heroes={DEFAULT_HEROES}
+        totalStages={DEFAULT_STAGES.length}
+        onEnterAccount={enterAccount}
+        onCreateAccount={handleCreateAccount}
+        onRenameAccount={handleRenameAccount}
+        onDeleteAccount={handleDeleteAccount}
+        onImportCode={handleImportCode}
+      />
+    );
+  }
 
   return (
     <div className="viewport-bg">
@@ -286,6 +401,9 @@ export default function App() {
           bondBonusPct={bondBonusPct}
           maxStage={state.maxStage}
           totalStages={DEFAULT_STAGES.length}
+          accountName={activeAccount.name}
+          accountFaction={activeAccount.faction}
+          onSwitchAccount={handleSwitchAccount}
         />
 
         <main className="app-main">
@@ -299,6 +417,7 @@ export default function App() {
               onSelectStage={setSelectedStageId}
               onChallenge={handleStartBattle}
               onManualCollectIdle={handleManualCollectIdle}
+              onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
             />
           )}
 
@@ -323,6 +442,7 @@ export default function App() {
             <GachaTab
               state={state}
               config={DEFAULT_CONFIG}
+              recentStorageKey={accountGachaRecentKey(activeAccount.id)}
               onPull={handlePullGacha}
               onExchangeRandomSr={handleExchangeMinionsRandomSr}
               onExchangePick={handleExchangeMinionsPick}
@@ -361,9 +481,26 @@ export default function App() {
             settle={offlineSettle}
             capHours={DEFAULT_CONFIG.offlineCapHours}
             totalStages={DEFAULT_STAGES.length}
-            pendingSilver={Math.floor(pendingIdleAmount(state, Date.now(), DEFAULT_CONFIG))}
+            pendingSilver={Math.floor(
+              pendingIdleAmount(state, Date.now(), DEFAULT_CONFIG),
+            )}
             onClaim={handleClaimOffline}
             onClose={() => setOfflineSettle(null)}
+          />
+        )}
+
+        {formationModalSlot !== null && (
+          <FormationModal
+            state={state}
+            config={DEFAULT_CONFIG}
+            heroes={DEFAULT_HEROES}
+            initialSlotIndex={formationModalSlot}
+            onSwapSlots={handleSwapLineupSlots}
+            onReplaceHero={handleReplaceLineup}
+            onToggleLineup={handleToggleLineup}
+            onAutoArrange={handleAutoArrangeLineup}
+            onGoToGacha={() => setActiveTab('gacha')}
+            onClose={() => setFormationModalSlot(null)}
           />
         )}
       </div>

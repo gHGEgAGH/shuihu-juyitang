@@ -9066,3 +9066,1253 @@ button:disabled {
     transform: none;
   }
 }
+
+
+/* =========================================================
+   D18: 排兵布阵（阵容编辑 + 前后排纵深战斗展示）
+   ========================================================= */
+
+.formation-entry-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+}
+
+.lineup-bond-subrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.lineup-slot-clickable {
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+  color: inherit;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.lineup-slot-clickable:hover,
+.lineup-slot-clickable:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold-glow);
+  outline: none;
+}
+
+.lineup-slot-front {
+  border-color: rgba(201, 162, 74, 0.45);
+}
+
+.lineup-slot-back {
+  border-color: rgba(108, 199, 154, 0.32);
+}
+
+.slot-row-pill {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+}
+
+.slot-row-front {
+  background: rgba(201, 162, 74, 0.2);
+  color: var(--gold-bright);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+}
+
+.slot-row-back {
+  background: rgba(108, 199, 154, 0.16);
+  color: var(--jade);
+  border: 1px solid rgba(108, 199, 154, 0.38);
+}
+
+/* 排兵布阵弹窗 */
+.formation-modal-card {
+  width: min(440px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.formation-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.formation-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.formation-head-left h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink-title);
+}
+
+.formation-head-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.formation-head-sub strong {
+  color: var(--gold-bright);
+}
+
+.formation-head-bonds {
+  color: var(--jade);
+}
+
+.formation-toast {
+  font-size: 12px;
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.formation-board {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formation-board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.formation-guide-text {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+  flex: 1;
+}
+
+.formation-auto-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.formation-row-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.formation-row-label-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.formation-row-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.formation-row-pill.pill-front {
+  background: rgba(201, 162, 74, 0.16);
+  color: var(--gold-bright);
+  border: 1px solid rgba(201, 162, 74, 0.42);
+}
+
+.formation-row-pill.pill-back {
+  background: rgba(108, 199, 154, 0.14);
+  color: var(--jade);
+  border: 1px solid rgba(108, 199, 154, 0.35);
+}
+
+.formation-row-tip {
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.formation-row-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.formation-row-front {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.formation-row-back {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.formation-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+
+.formation-slot-card:hover {
+  border-color: var(--border-strong);
+}
+
+.formation-slot-selected {
+  border-color: var(--gold-bright) !important;
+  box-shadow: 0 0 0 2px var(--gold-glow), inset 0 0 12px rgba(201, 162, 74, 0.12);
+  background: var(--bg-card-tint);
+}
+
+.formation-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.formation-pos-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.formation-pos-front {
+  background: rgba(201, 162, 74, 0.24);
+  color: var(--gold-bright);
+}
+
+.formation-pos-back {
+  background: rgba(108, 199, 154, 0.2);
+  color: var(--jade);
+}
+
+.formation-role-hint {
+  font-size: 10px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.formation-slot-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.formation-row-back .formation-slot-body {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.formation-art-slot {
+  width: 34px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 5px;
+}
+
+.formation-art-bench {
+  width: 34px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 5px;
+}
+
+.formation-slot-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.formation-slot-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.formation-slot-stats {
+  font-size: 10px;
+  color: var(--gold-text);
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.formation-slot-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+
+.formation-row-back .formation-slot-tags {
+  justify-content: center;
+}
+
+.formation-cat-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.formation-cat-tag.cat-tank {
+  background: rgba(201, 162, 74, 0.2);
+  color: var(--gold-bright);
+}
+
+.formation-cat-tag.cat-dps {
+  background: rgba(236, 112, 92, 0.2);
+  color: var(--crimson-text);
+}
+
+.formation-cat-tag.cat-support {
+  background: rgba(108, 199, 154, 0.2);
+  color: var(--jade);
+}
+
+.formation-faction-mini {
+  font-size: 9px;
+  color: var(--ink-muted);
+}
+
+.formation-slot-empty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  color: var(--ink-muted);
+  gap: 2px;
+}
+
+.formation-empty-plus {
+  font-size: 16px;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.formation-empty-text {
+  font-size: 10px;
+}
+
+.formation-slot-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 1px dashed var(--border);
+}
+
+.formation-slot-desc {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.formation-remove-btn {
+  color: var(--danger-text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 备战名册区 */
+.formation-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  flex: 1;
+}
+
+.formation-bench-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.formation-bench-head h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-title);
+}
+
+.formation-equip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.formation-equip-toggle input {
+  accent-color: var(--gold);
+}
+
+.formation-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.formation-chip {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.formation-chip-sm {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+.formation-chip.active {
+  border-color: var(--gold-bright);
+  background: var(--gold-bg);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.formation-bench-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  padding-right: 2px;
+}
+
+.formation-bench-empty {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+  padding: 18px 8px;
+  background: var(--surface-soft);
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+}
+
+.formation-bench-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.formation-bench-row:hover {
+  border-color: var(--gold);
+  background: var(--bg-card-tint);
+}
+
+.formation-bench-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.formation-bench-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.formation-bench-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.formation-bench-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.formation-bench-skill {
+  color: var(--gold-text);
+}
+
+.formation-pick-cta {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border: 1px solid var(--btn-primary-border);
+  white-space: nowrap;
+}
+
+/* 战斗界面：前后排纵深错位与微标 */
+.standee-slot {
+  transform-origin: center bottom;
+}
+
+.standee-row-front .standee-actor {
+  transform: scale(var(--depth-scale, 1.04));
+  transform-origin: center bottom;
+}
+
+.standee-row-back .standee-actor {
+  transform: scale(var(--depth-scale, 0.93));
+  transform-origin: center bottom;
+  filter: brightness(0.95);
+}
+
+.standee-row-front .standee-shadow {
+  opacity: 0.9;
+}
+
+.standee-row-back .standee-shadow {
+  opacity: 0.62;
+  transform: translateX(-50%) scale(0.88);
+}
+
+.unit-row-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  margin-right: 2px;
+  flex-shrink: 0;
+}
+
+.unit-row-tag-front {
+  background: rgba(201, 162, 74, 0.28);
+  color: var(--gold-bright);
+  border: 1px solid rgba(236, 200, 114, 0.55);
+}
+
+.unit-row-tag-back {
+  background: rgba(108, 199, 154, 0.22);
+  color: var(--jade);
+  border: 1px solid rgba(108, 199, 154, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineup-slot-clickable,
+  .formation-slot-card,
+  .formation-bench-row {
+    transition: none !important;
+  }
+}
+
+/* D18 交互优化：显式换位模式、槽位操作按钮、跳转招募按钮 */
+.formation-slot-swap-target {
+  border-color: var(--jade) !important;
+  border-style: dashed;
+  box-shadow: 0 0 0 1px rgba(108, 199, 154, 0.35);
+}
+
+.formation-slot-swap-target .formation-role-hint {
+  color: var(--jade);
+  font-weight: 700;
+}
+
+.formation-slot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.formation-action-btn {
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.formation-action-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.formation-action-btn.active {
+  border-color: var(--jade);
+  background: var(--jade-bg);
+  color: var(--jade);
+}
+
+.formation-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.formation-action-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.formation-action-danger:hover:not(:disabled) {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}
+
+.formation-gacha-jump-btn {
+  margin-top: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+/* =========================================================
+   全站游戏化防误选与防连点缩放
+   ========================================================= */
+.app-frame,
+.app-frame button,
+.modal-backdrop,
+.battle-overlay,
+.ult-cutin {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.app-frame img,
+.app-frame svg {
+  -webkit-user-drag: none;
+}
+
+.app-frame input,
+.app-frame textarea,
+.selectable-text {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* =========================================================
+   D19: 百八星宿 · 分寨开荒（多账号登录门户 + 顶栏切号）
+   ========================================================= */
+
+.top-bar-title-col {
+  min-width: 0;
+  flex: 1;
+}
+
+.top-bar-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.account-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  background: var(--gold-bg);
+  color: var(--gold-bright);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  max-width: 155px;
+}
+
+.account-switch-pill:hover {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 8px var(--gold-glow);
+}
+
+.account-switch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-switch-tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(201, 162, 74, 0.22);
+  color: var(--ink-title);
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+/* 登录门户页 */
+.login-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.login-hero-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 16px 22px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-body-top);
+}
+
+.login-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+.login-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 16, 13, 0.55) 0%,
+    rgba(17, 26, 21, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.login-banner-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.login-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #c4382c 0%, #8a1d16 100%);
+  border: 1.5px solid var(--gold-bright);
+  color: #fff6de;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 16px rgba(196, 56, 44, 0.4);
+}
+
+.login-title {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: var(--ink-title);
+}
+
+.login-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gold-text);
+  letter-spacing: 1px;
+}
+
+.login-main {
+  padding: 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.login-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-section-hint {
+  margin: -4px 0 0;
+}
+
+.login-mini-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+/* 寨主令牌卡片 */
+.account-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.account-card {
+  position: relative;
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--acc-accent, var(--gold));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.account-card-last {
+  border-color: rgba(201, 162, 74, 0.55);
+  background: linear-gradient(
+    135deg,
+    rgba(31, 42, 31, 0.92) 0%,
+    rgba(22, 36, 28, 0.96) 100%
+  );
+  box-shadow: 0 2px 12px rgba(201, 162, 74, 0.14);
+}
+
+.account-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.account-faction-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--acc-accent, var(--gold-bright));
+  border: 1px solid var(--acc-accent, var(--gold));
+}
+
+.account-name {
+  font-size: 15px;
+  color: var(--ink-title);
+}
+
+.account-lock-icon {
+  font-size: 12px;
+}
+
+.account-last-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(201, 162, 74, 0.22);
+  color: var(--gold-bright);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+}
+
+.account-enter-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.account-card-stats strong {
+  color: var(--ink);
+}
+
+.account-offline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(10, 16, 13, 0.45);
+  border: 1px solid rgba(79, 114, 89, 0.35);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.account-pending-gold {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.account-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.account-del-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-danger-link {
+  color: var(--danger-text);
+}
+
+/* 新立山头表单 */
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.login-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.login-input,
+.login-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-title);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.login-input:focus,
+.login-textarea:focus {
+  outline: none;
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px var(--gold-glow);
+}
+
+.login-dice-btn {
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.faction-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.faction-preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  border-left: 3.5px solid var(--preset-accent, var(--gold));
+  background: var(--surface-soft);
+  color: var(--ink);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.faction-preset-card.active {
+  border-color: var(--gold-bright);
+  background: var(--bg-card-tint);
+  box-shadow: 0 0 0 1px var(--gold-glow);
+}
+
+.faction-preset-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-title);
+}
+
+.faction-preset-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--preset-accent, var(--gold-bright));
+  border: 1px solid var(--preset-accent, var(--gold));
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.faction-preset-heroes {
+  font-size: 11px;
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.faction-preset-desc {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.login-submit-btn {
+  margin-top: 2px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.login-footer-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.login-import-toggle {
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+.login-import-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-mini-modal {
+  width: min(360px, 92vw);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-mini-modal h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-title);
+}
+
+.login-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 登录页背景：林冲淡化立绘氛围层（透而不抢，保证前景文字可读） */
+.login-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.login-character-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.login-character-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 72% 48% at 62% 38%,
+      rgba(147, 197, 253, 0.14) 0%,
+      rgba(108, 199, 154, 0.08) 42%,
+      transparent 75%
+    );
+}
+
+.login-character-img {
+  position: absolute;
+  left: 50%;
+  top: 290px;
+  width: 84%;
+  max-width: 368px;
+  height: auto;
+  border-radius: 16px;
+  object-fit: cover;
+  opacity: 0.25;
+  transform: translateX(-50%);
+  filter: saturate(0.84) contrast(1.06) drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55));
+  mask-image: radial-gradient(
+    ellipse 88% 82% at 50% 48%,
+    rgba(0, 0, 0, 0.96) 36%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 88% 82% at 50% 48%,
+    rgba(0, 0, 0, 0.96) 36%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  animation: login-hero-breathe 7.5s ease-in-out infinite;
+}
+
+/* 卢俊义卡牌游戏头像（登录页 + 顶栏） */
+.login-avatar-frame {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 4px 16px rgba(201, 162, 74, 0.42), inset 0 0 0 1px rgba(255, 246, 222, 0.35);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.login-avatar-img,
+.topbar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.topbar-avatar-frame {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--gold-bright);
+  box-shadow: 0 2px 10px rgba(201, 162, 74, 0.32);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.login-character-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 16, 13, 0.18) 0%,
+    rgba(13, 21, 17, 0.36) 52%,
+    rgba(11, 18, 14, 0.78) 100%
+  );
+}
+
+.login-hero-banner,
+.login-main {
+  position: relative;
+  z-index: 1;
+}
+
+.login-frame .login-section,
+.login-frame .login-import-box {
+  background: rgba(24, 36, 29, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@keyframes login-hero-breathe {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-6px) scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-character-img {
+    animation: none !important;
+  }
+}

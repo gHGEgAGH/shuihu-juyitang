@@ -13,6 +13,7 @@ import {
   HUD_BAND,
   LOG_BAND,
   slotCenterX,
+  slotDepthLayout,
   SPOTLIGHT_BAND,
   TOP_BAND,
   toViewportWidthPercent,
@@ -116,4 +117,26 @@ test('dual scene bands do not overlap and stay ordered around spotlight and log 
   assert.ok(BOT_BAND.feetY > BOT_BAND.top && BOT_BAND.feetY < BOT_BAND.bottom);
   assert.ok(TOP_BAND.featherTop > 0 && TOP_BAND.featherBottom > 0);
   assert.ok(BOT_BAND.featherTop > 0 && BOT_BAND.featherBottom > 0);
+});
+
+test('slotDepthLayout separates front row (0-1) and back row (2-4) toward the center battle zone', () => {
+  const enemyFront = slotDepthLayout('enemy', 0);
+  const enemyFront2 = slotDepthLayout('enemy', 1);
+  const enemyBack = slotDepthLayout('enemy', 2);
+  assert.equal(enemyFront.row, 'front');
+  assert.equal(enemyFront2.row, 'front');
+  assert.equal(enemyBack.row, 'back');
+  assert.equal(enemyFront.rowLabel, '前');
+  assert.equal(enemyBack.rowLabel, '后');
+  // 敌方在上方：前排更靠下（feetOffsetY 更小），后排更靠上（feetOffsetY 更大）
+  assert.ok(enemyFront.feetOffsetY < enemyBack.feetOffsetY);
+  assert.ok(enemyFront.scale > enemyBack.scale);
+
+  const allyFront = slotDepthLayout('ally', 0);
+  const allyBack = slotDepthLayout('ally', 3);
+  assert.equal(allyFront.row, 'front');
+  assert.equal(allyBack.row, 'back');
+  // 我方在下方：前排更靠上突前（feetOffsetY 更大），后排更靠下（feetOffsetY 更小）
+  assert.ok(allyFront.feetOffsetY > allyBack.feetOffsetY);
+  assert.ok(allyFront.scale > allyBack.scale);
 });
