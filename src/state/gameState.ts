@@ -40,7 +40,8 @@ export const STARTER_HERO_IDS = [
   'hero-36', // 燕青
 ] as const;
 
-export const INITIAL_SILVER = 500;
+/** 测试期初始银两（原 500）：方便直接体验抽卡/升星/推图 */
+export const INITIAL_SILVER = 100000;
 export const MAX_LINEUP_SIZE = 5;
 
 export interface RosterHero {

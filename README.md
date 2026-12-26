@@ -64,7 +64,7 @@ src/
   ui/            JuyitangTab / BattleView / GachaTab / HeroesTab / CodexTab /
                  StarUpModal / TopBar / BottomNav / OfflineModal /
                  NavSealIcon / MinionArt / gachaMeta / battleLayout / motion / stageBg ...
-  index.css      宣纸风基础样式 + 抽卡夜色主题 + 动效
+  index.css      松烟墨绿武侠主题（:root design tokens）+ 抽卡夜色主题 + 动效
 tests/           11 个测试文件（战斗 / 成长 / 抽卡元数据 / 布局 / 动效等）
 scripts/         balanceSim.ts（数值模拟）
 docs/            design/（设计样张）、screenshots/（README 截图）

@@ -9,6 +9,7 @@ import {
   challengeStage,
   collectIdle,
   createNewGame,
+  INITIAL_SILVER,
   levelUpCost,
   levelUpHero,
   pullGacha,
@@ -50,12 +51,12 @@ function createMemoryStorage(): StorageLike & { store: Map<string, string> } {
   };
 }
 
-test('createNewGame initializes 500 silver, 5 starter heroes, stage 0, and gacha counters', () => {
+test('createNewGame initializes INITIAL_SILVER silver, 5 starter heroes, stage 0, and gacha counters', () => {
   const now = 1_700_000_000_000;
   const state = createNewGame(now);
 
   assert.equal(state.version, 1);
-  assert.equal(state.silver, 500);
+  assert.equal(state.silver, INITIAL_SILVER);
   assert.equal(state.maxStage, 0);
   assert.deepEqual(state.lineup, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   assert.equal(Object.keys(state.roster).length, 5);
@@ -74,17 +75,17 @@ test('levelUpHero deducts 20*curLevel silver, enforces levelCap, and rejects inv
   const up1 = levelUpHero(s0, 'hero-14', config);
   assert.equal(up1.ok, true);
   assert.equal(up1.cost, 20);
-  assert.equal(up1.nextState.silver, 480);
+  assert.equal(up1.nextState.silver, INITIAL_SILVER - 20);
   assert.equal(up1.nextState.roster['hero-14'].level, 2);
   // Original state untouched
-  assert.equal(s0.silver, 500);
+  assert.equal(s0.silver, INITIAL_SILVER);
   assert.equal(s0.roster['hero-14'].level, 1);
 
   // Unknown hero -> fails without deducting silver
   const badHero = levelUpHero(up1.nextState, 'hero-999', config);
   assert.equal(badHero.ok, false);
   assert.ok(badHero.error);
-  assert.equal(badHero.nextState.silver, 480);
+  assert.equal(badHero.nextState.silver, INITIAL_SILVER - 20);
 
   // Insufficient silver -> fails without deducting silver
   const broke = { ...up1.nextState, silver: 10 };
@@ -115,7 +116,7 @@ test('starUpHero promotes hero using engine starUp and rejects missing duplicate
   const failNoDup = starUpHero(s0, 'hero-14', config);
   assert.equal(failNoDup.ok, false);
   assert.ok(failNoDup.error);
-  assert.equal(failNoDup.nextState.silver, 500);
+  assert.equal(failNoDup.nextState.silver, INITIAL_SILVER);
 
   const ready = {
     ...s0,
@@ -173,7 +174,8 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
   const s0 = createNewGame(1000);
 
   // Insufficient silver for 10-pull (500 < 1000)
-  const failTen = pullGacha(s0, 10, () => 0.5, config, heroes);
+  const poor = { ...s0, silver: 500 };
+  const failTen = pullGacha(poor, 10, () => 0.5, config, heroes);
   assert.equal(failTen.ok, false);
   assert.ok(failTen.error);
   assert.equal(failTen.nextState.silver, 500);
@@ -184,7 +186,7 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
   const pullNew = pullGacha(s0, 1, () => seq1[idx1++] ?? 0.5, config, heroes);
   assert.equal(pullNew.ok, true);
   assert.equal(pullNew.silverCost, 100);
-  assert.equal(pullNew.nextState.silver, 400);
+  assert.equal(pullNew.nextState.silver, INITIAL_SILVER - 100);
   assert.equal(pullNew.nextState.gacha.totalPulls, 1);
   assert.equal(pullNew.nextState.gacha.pityCount, 0);
   assert.equal(pullNew.items[0].hero?.id, 'hero-01');
@@ -206,7 +208,7 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
     heroes,
   );
   assert.equal(pullDup.ok, true);
-  assert.equal(pullDup.nextState.silver, 300);
+  assert.equal(pullDup.nextState.silver, INITIAL_SILVER - 200);
   assert.equal(pullDup.items[0].isDuplicate, true);
   assert.equal(pullDup.nextState.roster['hero-01'].duplicates, 1);
 
@@ -230,11 +232,11 @@ test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, a
   assert.equal(firstRun.isFirstClear, true);
   assert.equal(firstRun.rewardSilver, 30);
   assert.equal(firstRun.nextState.maxStage, 1);
-  assert.equal(firstRun.nextState.silver, 530);
+  assert.equal(firstRun.nextState.silver, INITIAL_SILVER + 30);
   assert.equal(firstRun.nextState.lastTickTs, now1);
   // Original state must not be mutated
   assert.equal(s0.maxStage, 0);
-  assert.equal(s0.silver, 500);
+  assert.equal(s0.silver, INITIAL_SILVER);
   assert.equal(s0.lastTickTs, 1000);
 
   // Repeat stage 1 -> reward is 10 * 1 = 10, maxStage stays 1
@@ -252,7 +254,7 @@ test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, a
   assert.equal(repeatRun.isFirstClear, false);
   assert.equal(repeatRun.rewardSilver, 10);
   assert.equal(repeatRun.nextState.maxStage, 1);
-  assert.equal(repeatRun.nextState.silver, 540);
+  assert.equal(repeatRun.nextState.silver, INITIAL_SILVER + 40);
   assert.equal(repeatRun.nextState.lastTickTs, now2);
 });
 
@@ -284,7 +286,7 @@ test('collectIdle uses stage >= 1 when maxStage=0 and has no offline cap', () =>
   assert.equal(settled.settle.capped, false);
   assert.equal(settled.settle.effectiveMinutes, 720);
   assert.equal(settled.settle.silver, 288);
-  assert.equal(settled.nextState.silver, 788);
+  assert.equal(settled.nextState.silver, INITIAL_SILVER + 288);
   assert.equal(settled.nextState.lastTickTs, t12h);
 
   // Higher maxStage (e.g. stage 10) over 2 hours = 120 min -> 10 * 120 * 0.4 = 480 silver
@@ -293,7 +295,7 @@ test('collectIdle uses stage >= 1 when maxStage=0 and has no offline cap', () =>
   const settled10 = collectIdle(s10, t2h, undefined, config);
   assert.equal(settled10.settle.capped, false);
   assert.equal(settled10.settle.silver, 480);
-  assert.equal(settled10.nextState.silver, 980);
+  assert.equal(settled10.nextState.silver, INITIAL_SILVER + 480);
 });
 
 test('teamPower sums member powers and applies faction bondBonus', () => {

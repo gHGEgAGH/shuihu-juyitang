@@ -435,6 +435,8 @@ export function runBalanceSimulation(
   const startTs = 1_700_000_000_000;
   let currentTs = startTs;
   let state = createNewGame(startTs);
+  // 平衡模拟固定按原始 500 初始银两基线，不受测试期 INITIAL_SILVER 调整影响，保证历史结果可复现
+  state = { ...state, silver: 500 };
   state = syncOptimalLineup(state, heroes, config);
 
   const battleRng = mulberry32(options.seed);
