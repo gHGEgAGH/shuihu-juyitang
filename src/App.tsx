@@ -1,23 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { OfflineSettleResult } from './engine/types.ts';
+import type { EquipSlot, OfflineSettleResult } from './engine/types.ts';
 import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
+  ascendHero,
   challengeStage,
   claimPendingIdle,
   createNewGame,
   DEFAULT_CONFIG,
+  DEFAULT_EQUIPMENT,
   DEFAULT_HEROES,
   DEFAULT_STAGES,
+  enhanceEquip,
+  equipItem,
   exchangeMinionsPick,
   exchangeMinionsRandomSr,
+  gachaEquip,
   getLineupBonds,
   levelUpHero,
   pendingIdleAmount,
   pullGacha,
+  replaceLineupHero,
   settleOffline,
   starUpHero,
   teamPower,
   toggleLineup,
+  unequipItem,
 } from './state/gameState.ts';
 import { load, reset, save } from './state/storage.ts';
 import BattleView from './ui/BattleView.tsx';
@@ -166,10 +173,64 @@ export default function App() {
     return { ok: res.ok, error: res.error };
   }, []);
 
+  const handleAscendHero = useCallback((heroId: string) => {
+    const res = ascendHero(stateRef.current, heroId, DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, cost: res.cost, error: res.error };
+  }, []);
+
+  const handleEquipItem = useCallback((heroId: string, uid: number) => {
+    const res = equipItem(stateRef.current, heroId, uid, DEFAULT_EQUIPMENT);
+    if (res.ok) setState(res.nextState);
+    return {
+      ok: res.ok,
+      previousOwnerId: res.previousOwnerId,
+      error: res.error,
+    };
+  }, []);
+
+  const handleUnequipItem = useCallback((heroId: string, slot: EquipSlot) => {
+    const res = unequipItem(stateRef.current, heroId, slot);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handleEnhanceEquip = useCallback((uid: number) => {
+    const res = enhanceEquip(
+      stateRef.current,
+      uid,
+      DEFAULT_CONFIG,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, cost: res.cost, error: res.error };
+  }, []);
+
+  const handleGachaEquip = useCallback(() => {
+    const res = gachaEquip(
+      stateRef.current,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   const handleToggleLineup = useCallback((heroId: string) => {
     const res = toggleLineup(stateRef.current, heroId);
     if (res.ok) setState(res.nextState);
     return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handleReplaceLineup = useCallback((inHeroId: string, outHeroId: string) => {
+    const res = replaceLineupHero(stateRef.current, inHeroId, outHeroId);
+    if (res.ok) setState(res.nextState);
+    return {
+      ok: res.ok,
+      swappedLevels: res.swappedLevels,
+      error: res.error,
+    };
   }, []);
 
   const handlePullGacha = useCallback((count: 1 | 10) => {
@@ -248,7 +309,13 @@ export default function App() {
               heroes={DEFAULT_HEROES}
               onLevelUp={handleLevelUp}
               onStarUp={handleStarUp}
+              onAscendHero={handleAscendHero}
+              onEquipItem={handleEquipItem}
+              onUnequipItem={handleUnequipItem}
+              onEnhanceEquip={handleEnhanceEquip}
+              onGachaEquip={handleGachaEquip}
               onToggleLineup={handleToggleLineup}
+              onReplaceLineup={handleReplaceLineup}
             />
           )}
 

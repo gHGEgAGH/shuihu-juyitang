@@ -6,11 +6,16 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import type { GameConfig, HeroDef } from '../engine/types.ts';
+import type { GameConfig, HeroDef, Stats } from '../engine/types.ts';
 import type { RosterHero } from '../state/gameState.ts';
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
-import { heroAuraProps, heroAuraTier, heroAuraVars } from './heroAura.ts';
+import {
+  heroAuraProps,
+  heroAuraTier,
+  heroAuraVars,
+  isHoloStar,
+} from './heroAura.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
 import {
   buildStarUpPreview,
@@ -28,6 +33,7 @@ interface StarUpModalProps {
   entry: RosterHero;
   silver: number;
   config: GameConfig;
+  equipBonus?: Partial<Stats>;
   onConfirmStarUp: (
     heroId: string,
     targetStar: number,
@@ -50,11 +56,15 @@ function ModalHeroPortrait({
   size,
   className,
   style,
+  isHolo = false,
+  showHoloSeal = false,
 }: {
   hero: HeroDef;
   size: 'preview' | 'ceremony';
   className?: string;
   style?: CSSProperties;
+  isHolo?: boolean;
+  showHoloSeal?: boolean;
 }) {
   const src = heroArtUrl(hero.name);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -64,8 +74,8 @@ function ModalHeroPortrait({
   return (
     <div
       className={`starup-portrait starup-portrait-${size} hero-art-rarity-${hero.rarity}${
-        className ? ` ${className}` : ''
-      }`}
+        isHolo ? ' holo-frame' : ''
+      }${className ? ` ${className}` : ''}`}
       style={style}
     >
       {showImg ? (
@@ -83,6 +93,9 @@ function ModalHeroPortrait({
           <span className="hero-art-seal starup-portrait-seal">{sealChar}</span>
           <span className="hero-art-star">{hero.starName}</span>
         </div>
+      )}
+      {isHolo && showHoloSeal && (
+        <span className="holo-seal holo-seal--corner">炫彩金卡</span>
       )}
     </div>
   );
@@ -112,6 +125,7 @@ function CeremonyView({
   const aura = heroAuraProps(hero.id, snapshot.toStar, auraConfig);
   const frameTier = aura?.tier ?? heroAuraTier(snapshot.toStar, auraConfig);
   const auraVars = aura?.style ?? heroAuraVars(hero.id);
+  const isTargetHolo = isHoloStar(snapshot.toStar, auraConfig);
 
   return (
     <div
@@ -142,9 +156,14 @@ function CeremonyView({
           config={auraConfig}
           size="ceremony"
         />
-        {frameTier === 6 ? (
+        {frameTier === 6 || isTargetHolo ? (
           <div className="starup-frame-f6" style={auraVars}>
-            <ModalHeroPortrait hero={hero} size="ceremony" />
+            <ModalHeroPortrait
+              hero={hero}
+              size="ceremony"
+              isHolo={isTargetHolo}
+              showHoloSeal={isTargetHolo}
+            />
           </div>
         ) : (
           <ModalHeroPortrait
@@ -228,6 +247,7 @@ export default function StarUpModal({
   entry,
   silver,
   config,
+  equipBonus,
   onConfirmStarUp,
   onClose,
 }: StarUpModalProps) {
@@ -239,8 +259,8 @@ export default function StarUpModal({
   const timerRef = useRef<number | null>(null);
 
   const preview = useMemo(
-    () => buildStarUpPreview(hero, entry, silver, config),
-    [hero, entry, silver, config],
+    () => buildStarUpPreview(hero, entry, silver, config, equipBonus),
+    [hero, entry, silver, config, equipBonus],
   );
 
   const finishCeremony = useCallback(
@@ -367,7 +387,11 @@ export default function StarUpModal({
 
           {/* 好汉身份 + 星位进度 */}
           <div className="starup-hero-banner">
-            <ModalHeroPortrait hero={hero} size="preview" />
+            <ModalHeroPortrait
+              hero={hero}
+              size="preview"
+              isHolo={isHoloStar(entry.star, config)}
+            />
             <div className="starup-hero-meta">
               <div className="detail-badges">
                 <span className={`rarity-tag rarity-${hero.rarity}`}>

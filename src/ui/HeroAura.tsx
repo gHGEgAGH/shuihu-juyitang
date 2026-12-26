@@ -115,6 +115,13 @@ export default function HeroAura({
       ) : null}
       {tierConfig.hasRing ? <s className="hero-aura-ring" /> : null}
       {tierConfig.hasBloom ? <span className="hero-aura-bloom" /> : null}
+      {tierConfig.hasPrismaticFrame ? (
+        <>
+          <span className="hero-aura-prism-conic" />
+          <span className="hero-aura-prism-ring" />
+          <span className="hero-aura-gold-sparks" />
+        </>
+      ) : null}
       {tierConfig.hasWheel ? (
         <>
           <span className="hero-aura-wheel" />
@@ -148,37 +155,55 @@ export default function HeroAura({
           aria-hidden="true"
         >
           <defs>
-            {ribbons.map((_, idx) => (
-              <linearGradient
-                key={idx}
-                id={`aura-rg-${uid}-${idx}`}
-                x1="0"
-                y1="0"
-                x2="1"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  style={{ stopColor: 'var(--aura-1)', stopOpacity: 0 }}
-                />
-                <stop
-                  offset="28%"
-                  style={{ stopColor: 'var(--aura-1)', stopOpacity: 1 }}
-                />
-                <stop
-                  offset="58%"
-                  style={{ stopColor: 'var(--aura-3)', stopOpacity: 1 }}
-                />
-                <stop
-                  offset="86%"
-                  style={{ stopColor: 'var(--aura-2)', stopOpacity: 0.85 }}
-                />
-                <stop
-                  offset="100%"
-                  style={{ stopColor: 'var(--aura-2)', stopOpacity: 0 }}
-                />
-              </linearGradient>
-            ))}
+            {ribbons.map((_, idx) =>
+              tierConfig.hasPrismaticFrame && idx >= 2 ? (
+                <linearGradient
+                  key={idx}
+                  id={`aura-rg-${uid}-${idx}`}
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <stop offset="0%" style={{ stopColor: '#ffe07d', stopOpacity: 0 }} />
+                  <stop offset="22%" style={{ stopColor: '#ff7eb6', stopOpacity: 0.96 }} />
+                  <stop offset="48%" style={{ stopColor: '#ffe48a', stopOpacity: 1 }} />
+                  <stop offset="72%" style={{ stopColor: '#69f0ff', stopOpacity: 0.96 }} />
+                  <stop offset="88%" style={{ stopColor: '#b992ff', stopOpacity: 0.85 }} />
+                  <stop offset="100%" style={{ stopColor: '#ffe07d', stopOpacity: 0 }} />
+                </linearGradient>
+              ) : (
+                <linearGradient
+                  key={idx}
+                  id={`aura-rg-${uid}-${idx}`}
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <stop
+                    offset="0%"
+                    style={{ stopColor: 'var(--aura-1)', stopOpacity: 0 }}
+                  />
+                  <stop
+                    offset="28%"
+                    style={{ stopColor: 'var(--aura-1)', stopOpacity: 1 }}
+                  />
+                  <stop
+                    offset="58%"
+                    style={{ stopColor: 'var(--aura-3)', stopOpacity: 1 }}
+                  />
+                  <stop
+                    offset="86%"
+                    style={{ stopColor: 'var(--aura-2)', stopOpacity: 0.85 }}
+                  />
+                  <stop
+                    offset="100%"
+                    style={{ stopColor: 'var(--aura-2)', stopOpacity: 0 }}
+                  />
+                </linearGradient>
+              ),
+            )}
           </defs>
           {ribbons.map((rb, idx) => {
             const rot = `rotate(${rb.rotate} 170 180)`;

@@ -115,6 +115,8 @@ test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with dupli
     level: 1,
     star: 1,
     duplicates: 1,
+    ascend: 0,
+    equip: { weapon: null, armor: null, mount: null },
   });
   // Original state unmutated
   assert.equal(s0.minions, 25);
@@ -125,7 +127,13 @@ test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with dupli
     ...ex1.nextState,
     roster: {
       ...ex1.nextState.roster,
-      [targetSr.id]: { level: 8, star: 2, duplicates: 1 },
+      [targetSr.id]: {
+        level: 8,
+        star: 2,
+        duplicates: 1,
+        ascend: 0,
+        equip: { weapon: null, armor: null, mount: null },
+      },
     },
   };
   const prevRosterRef = leveled.roster;
@@ -141,6 +149,8 @@ test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with dupli
     level: 8,
     star: 2,
     duplicates: 2,
+    ascend: 0,
+    equip: { weapon: null, armor: null, mount: null },
   });
   // Immutability check
   assert.notEqual(ex2.nextState.roster, prevRosterRef);
@@ -188,6 +198,8 @@ test('exchangeMinionsPick validates minion cost and heroId, and updates roster i
     level: 1,
     star: 1,
     duplicates: 1,
+    ascend: 0,
+    equip: { weapon: null, armor: null, mount: null },
   });
   // Original state unmutated
   assert.equal(sReady.minions, 85);
@@ -204,6 +216,8 @@ test('exchangeMinionsPick validates minion cost and heroId, and updates roster i
     level: prevWusong.level,
     star: prevWusong.star,
     duplicates: prevWusong.duplicates + 1,
+    ascend: prevWusong.ascend,
+    equip: prevWusong.equip,
   });
   // Previous state unmutated
   assert.equal(pickNew.nextState.minions, 45);

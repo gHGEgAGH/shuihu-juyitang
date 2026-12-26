@@ -19,6 +19,7 @@ import {
   type RecentGachaHero,
 } from './gachaMeta.ts';
 import { heroArtUrl } from './heroArt.ts';
+import { isHoloStar } from './heroAura.ts';
 import { MinionCardSvg } from './MinionArt.tsx';
 import {
   computeIdleFloatDelay,
@@ -30,7 +31,17 @@ import { stageBgUrl } from './stageBg.ts';
 const OPENING_DURATION_MS = 720;
 const SSR_FLASH_DURATION_MS = 460;
 
-function PullArt({ item, index }: { item: EnrichedGachaItem; index: number }) {
+function PullArt({
+  item,
+  index,
+  isHolo,
+  isSingle,
+}: {
+  item: EnrichedGachaItem;
+  index: number;
+  isHolo: boolean;
+  isSingle: boolean;
+}) {
   const src = item.hero ? heroArtUrl(item.hero.name) : '';
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImg = Boolean(src) && failedSrc !== src;
@@ -41,12 +52,13 @@ function PullArt({ item, index }: { item: EnrichedGachaItem; index: number }) {
   const floatDelayMs = computeIdleFloatDelay(index, 3600);
   const sheenDelayMs = computeIdleFloatDelay(index, 5200);
   const hasSheen = item.rarity === 'SSR' || item.rarity === 'SR';
+  const hasPityBadge = Boolean(item.isPity || item.isTenPullGuarantee);
 
   return (
     <div
       className={`gacha-cell-pic gacha-cell-pic-${item.rarity} ${
         item.hero ? 'card-art-float' : ''
-      } ${hasSheen ? 'card-art-sheen' : ''}`}
+      } ${hasSheen ? 'card-art-sheen' : ''} ${isHolo ? 'holo-frame' : ''}`}
       style={
         {
           '--float-delay': `${floatDelayMs}ms`,
@@ -71,6 +83,16 @@ function PullArt({ item, index }: { item: EnrichedGachaItem; index: number }) {
         >
           <span className="gacha-cell-fallback-char">{sealChar}</span>
         </div>
+      )}
+
+      {isHolo && (
+        <span
+          className={`holo-seal holo-seal--corner ${
+            hasPityBadge ? 'holo-seal--above-pity' : ''
+          } ${isSingle ? '' : 'holo-seal--compact'}`}
+        >
+          炫彩金卡
+        </span>
       )}
 
       {item.isPity && (
@@ -871,14 +893,27 @@ export default function GachaTab({
                     500,
                   );
                   const isSingle = modalItems.length === 1;
+                  const ownedEntry = item.hero
+                    ? state.roster[item.hero.id]
+                    : undefined;
+                  const heroStar = ownedEntry?.star ?? 1;
+                  const isHolo =
+                    Boolean(ownedEntry) && isHoloStar(heroStar, config);
                   return (
                     <div
                       key={`${pullSeq}-${idx}`}
-                      className={`gacha-cell gacha-cell-${item.rarity} gacha-cell-reveal`}
+                      className={`gacha-cell gacha-cell-${item.rarity} gacha-cell-reveal ${
+                        isHolo ? 'gacha-cell--holo' : ''
+                      }`}
                       style={{ '--reveal-delay': `${delayMs}ms` } as CSSProperties}
                     >
                       <div className="gacha-cell-media">
-                        <PullArt item={item} index={idx} />
+                        <PullArt
+                          item={item}
+                          index={idx}
+                          isHolo={isHolo}
+                          isSingle={isSingle}
+                        />
                         {item.rarity === 'SSR' && (
                           <span className="gacha-cell-seal" aria-label="天罡">
                             罡

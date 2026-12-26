@@ -1,17 +1,29 @@
 import configRaw from '../src/data/config.json' with { type: 'json' };
+import { DEFAULT_EQUIPMENT } from '../src/data/equipment.ts';
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import stagesRaw from '../src/data/stages.json' with { type: 'json' };
 import { simulateBattle } from '../src/engine/battle.ts';
 import {
+  enhanceEquipCost,
+  EQUIP_ENHANCE_MAX,
+  EQUIP_SLOTS,
+  equipBonusOf,
+  equipInstanceBonus,
+} from '../src/engine/equipment.ts';
+import {
+  ascendCostOf,
   bondBonus,
   buildAllyTeam,
   buildStageEnemies,
   calcPower,
   canStarUp,
+  heroFinalStats,
   idleIncome,
-  levelStats,
+  levelCapFor,
 } from '../src/engine/progress.ts';
 import type {
+  EquipDef,
+  EquipInstance,
   Faction,
   GameConfig,
   HeroDef,
@@ -19,10 +31,14 @@ import type {
   TeamMemberSpec,
 } from '../src/engine/types.ts';
 import {
+  ascendHero,
   challengeStage,
   claimPendingIdle,
   collectIdle,
   createNewGame,
+  enhanceEquip,
+  equipItem,
+  gachaEquip,
   levelUpCost,
   levelUpHero,
   MAX_LINEUP_SIZE,
@@ -130,10 +146,26 @@ function pickOptimalLineupIds(
     power: number;
   }
 
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
   const candidates: Candidate[] = ownedIds.map((id) => {
     const hero = heroMap.get(id)!;
     const entry = state.roster[id];
-    const stats = levelStats(hero, entry.level, config, entry.star);
+    const equipBonus = equipBonusOf(
+      entry.equip,
+      state.equipment,
+      DEFAULT_EQUIPMENT,
+      stepBonus,
+    );
+    const stats = heroFinalStats(
+      hero,
+      {
+        level: entry.level,
+        star: entry.star,
+        ascend: entry.ascend ?? 0,
+        equipBonus,
+      },
+      config,
+    );
     return {
       id,
       hero,
@@ -240,13 +272,32 @@ function sortLineupPositions(
   heroMap: Map<string, HeroDef>,
   config: GameConfig,
 ): string[] {
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
   return [...ids].sort((a, b) => {
     const ha = heroMap.get(a)!;
     const hb = heroMap.get(b)!;
     const ea = state.roster[a];
     const eb = state.roster[b];
-    const sa = levelStats(ha, ea.level, config, ea.star);
-    const sb = levelStats(hb, eb.level, config, eb.star);
+    const sa = heroFinalStats(
+      ha,
+      {
+        level: ea.level,
+        star: ea.star,
+        ascend: ea.ascend ?? 0,
+        equipBonus: equipBonusOf(ea.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
+      },
+      config,
+    );
+    const sb = heroFinalStats(
+      hb,
+      {
+        level: eb.level,
+        star: eb.star,
+        ascend: eb.ascend ?? 0,
+        equipBonus: equipBonusOf(eb.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
+      },
+      config,
+    );
     const tankA = sa.hp + sa.def * 6;
     const tankB = sb.hp + sb.def * 6;
     return tankB - tankA || a.localeCompare(b);
@@ -295,12 +346,95 @@ function minLineupLevel(state: PlayerState): number {
   return Math.min(...state.lineup.map((id) => state.roster[id]?.level ?? 1));
 }
 
+function equipScore(
+  inst: EquipInstance,
+  defMap: ReadonlyMap<string, EquipDef>,
+  stepBonus: number,
+): number {
+  const def = defMap.get(inst.defId);
+  if (!def) return 0;
+  const b = equipInstanceBonus(inst, DEFAULT_EQUIPMENT, stepBonus);
+  return def.quality * 100 + (b.atk + b.hp + b.def + b.spd) * 100 + inst.level * 2;
+}
+
+/**
+ * 自动将背包中同槽位品质/加成更高的装备穿给当前上阵最强好汉。
+ */
+function autoEquipBestGear(
+  state: PlayerState,
+  heroes: ReadonlyArray<HeroDef>,
+  config: GameConfig,
+): { nextState: PlayerState; changed: boolean } {
+  if (state.equipment.length === 0 || state.lineup.length === 0) {
+    return { nextState: state, changed: false };
+  }
+  const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
+  const defMap = new Map<string, EquipDef>(DEFAULT_EQUIPMENT.map((d) => [d.id, d]));
+  const instMap = new Map<number, EquipInstance>(
+    state.equipment.map((e) => [e.uid, e]),
+  );
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
+
+  // 按裸身战力（含阶/星/级）降序排列上阵好汉，优先把最好装备给主力输出/最强好汉
+  const rankedLineup = [...state.lineup].sort((a, b) => {
+    const ha = heroMap.get(a);
+    const hb = heroMap.get(b);
+    const ea = state.roster[a];
+    const eb = state.roster[b];
+    if (!ha || !hb || !ea || !eb) return a.localeCompare(b);
+    const pa = calcPower(
+      heroFinalStats(ha, { level: ea.level, star: ea.star, ascend: ea.ascend ?? 0 }, config),
+      config,
+    );
+    const pb = calcPower(
+      heroFinalStats(hb, { level: eb.level, star: eb.star, ascend: eb.ascend ?? 0 }, config),
+      config,
+    );
+    return pb - pa || a.localeCompare(b);
+  });
+
+  let cur = state;
+  let changed = false;
+
+  for (const slot of EQUIP_SLOTS) {
+    const pool = cur.equipment
+      .filter((inst) => defMap.get(inst.defId)?.slot === slot)
+      .sort(
+        (a, b) =>
+          equipScore(b, defMap, stepBonus) - equipScore(a, defMap, stepBonus) ||
+          a.uid - b.uid,
+      );
+
+    for (let i = 0; i < rankedLineup.length && i < pool.length; i++) {
+      const heroId = rankedLineup[i];
+      const desired = pool[i];
+      const currentUid = cur.roster[heroId]?.equip?.[slot] ?? null;
+      if (currentUid === desired.uid) continue;
+
+      const curInst = currentUid != null ? instMap.get(currentUid) : null;
+      const curScore = curInst ? equipScore(curInst, defMap, stepBonus) : -1;
+      const desiredScore = equipScore(desired, defMap, stepBonus);
+      if (desiredScore > curScore) {
+        const res = equipItem(cur, heroId, desired.uid, DEFAULT_EQUIPMENT);
+        if (res.ok) {
+          cur = res.nextState;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return { nextState: cur, changed };
+}
+
 /**
  * 银两消费策略：
+ * 0. 拿到装备自动给当前最强好汉穿上；
  * 1. 先检查上阵主力是否满足升星条件（有同名卡且银两足够），立即升星；
- * 2. 达到抽卡阶段里程碑且满十连费用时，穿插十连抽（获取新卡/同名卡）并重算升星与最强阵容；
- * 3. 持续把主力阵容中等级最低的好汉升级，直至银两不足或满级；
- * 4. 若主力全部满级（Lv.60），剩余银两用于十连抽 + 升星。
+ * 2. 达到当前阶等级上限且军令+银两足够时，立即升阶；
+ * 3. 达到抽卡阶段里程碑且满十连费用时，穿插十连抽；
+ * 4. 持续把主力阵容中未达当前阶上限、等级最低的好汉升级；
+ * 5. 银两富余时去军械库抽装备，并适度强化主力已穿装备。
  */
 function spendSilver(
   state: PlayerState,
@@ -308,15 +442,25 @@ function spendSilver(
   heroes: ReadonlyArray<HeroDef>,
   gachaRng: () => number,
   options: SimOptions,
+  armoryTracker: { pulls: number },
 ): { nextState: PlayerState; upgraded: boolean } {
   let cur = syncOptimalLineup(state, heroes, config);
   let upgraded = false;
+  const eq0 = autoEquipBestGear(cur, heroes, config);
+  if (eq0.changed) {
+    cur = eq0.nextState;
+    upgraded = true;
+  }
+
+  const defMap = new Map<string, EquipDef>(DEFAULT_EQUIPMENT.map((d) => [d.id, d]));
+  const equipGachaCost = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
+  const maxEnhance = config.equipEnhanceMax ?? EQUIP_ENHANCE_MAX;
   let guard = 0;
 
   while (guard++ < 500) {
     let didAction = false;
 
-    // 1. 优先升星主力（以及可能升星后进入主力的高战力好汉）
+    // 1. 优先升星主力
     for (const heroId of cur.lineup) {
       const entry = cur.roster[heroId];
       if (entry && canStarUp(entry.star, entry.duplicates, cur.silver, config)) {
@@ -330,6 +474,7 @@ function spendSilver(
     }
     if (didAction) {
       cur = syncOptimalLineup(cur, heroes, config);
+      cur = autoEquipBestGear(cur, heroes, config).nextState;
       continue;
     }
 
@@ -348,34 +493,71 @@ function spendSilver(
         const pullRes = pullGacha(cur, 10, gachaRng, config, heroes);
         if (pullRes.ok) {
           cur = syncOptimalLineup(pullRes.nextState, heroes, config);
+          cur = autoEquipBestGear(cur, heroes, config).nextState;
           upgraded = true;
           didAction = true;
           continue;
         }
       } else {
-        // 攒银两准备十连抽，暂不把银两零散花在升级上
         break;
       }
     }
 
-    // 3. 把主力中等级最低的好汉拉高一级
+
+    // 3. 升阶优先：等级达到升阶门槛且军令/银两够 → 立即升阶（四维 +8%）
+    const heroMapLocal = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
+    const ascendCandidates = cur.lineup
+      .map((heroId) => ({ heroId, entry: cur.roster[heroId] }))
+      .filter((x): x is { heroId: string; entry: NonNullable<typeof x.entry> } => {
+        if (!x.entry) return false;
+        const curAsc = x.entry.ascend ?? 0;
+        if (curAsc >= config.ascendMax) return false;
+        const reqLevel = config.ascendLevelStep * (curAsc + 1);
+        if (x.entry.level < reqLevel) return false;
+        const cost = ascendCostOf(curAsc, config);
+        return !!cost && cur.tokens >= cost.tokens && cur.silver >= cost.silver;
+      })
+      .sort(
+        (a, b) =>
+          (a.entry.ascend ?? 0) - (b.entry.ascend ?? 0) ||
+          (heroMapLocal.get(b.heroId)?.base.atk ?? 0) -
+            (heroMapLocal.get(a.heroId)?.base.atk ?? 0),
+      );
+    if (ascendCandidates.length > 0) {
+      const target = ascendCandidates[0];
+      const res = ascendHero(cur, target.heroId, config);
+      if (res.ok) {
+        cur = res.nextState;
+        upgraded = true;
+        didAction = true;
+        continue;
+      }
+    }
+
+    // 4. 把主力阵容中等级最低的好汉升级（银两不够则等待）
     if (!allMaxLevel) {
       let lowestId: string | null = null;
       let lowestLv = Infinity;
       for (const heroId of cur.lineup) {
-        const lv = cur.roster[heroId]?.level ?? config.levelCap;
-        if (lv < lowestLv) {
-          lowestLv = lv;
+        const entry = cur.roster[heroId];
+        if (!entry) continue;
+        const cap = levelCapFor(entry.ascend ?? 0, config);
+        if (entry.level < cap && entry.level < lowestLv) {
+          lowestLv = entry.level;
           lowestId = heroId;
         }
       }
-      if (lowestId && lowestLv < config.levelCap && cur.silver >= levelUpCost(lowestLv)) {
-        const upRes = levelUpHero(cur, lowestId, config);
-        if (upRes.ok) {
-          cur = upRes.nextState;
-          upgraded = true;
-          didAction = true;
-          continue;
+      if (lowestId) {
+        if (cur.silver >= levelUpCost(lowestLv)) {
+          const upRes = levelUpHero(cur, lowestId, config);
+          if (upRes.ok) {
+            cur = upRes.nextState;
+            upgraded = true;
+            didAction = true;
+            continue;
+          }
+        } else {
+          break;
         }
       }
     }
@@ -384,6 +566,11 @@ function spendSilver(
   }
 
   cur = syncOptimalLineup(cur, heroes, config);
+  const eqEnd = autoEquipBestGear(cur, heroes, config);
+  if (eqEnd.changed) {
+    cur = eqEnd.nextState;
+    upgraded = true;
+  }
   return { nextState: cur, upgraded };
 }
 
@@ -398,12 +585,15 @@ function evaluateWinRate(
   trials: number,
   seed: number,
 ): { winRate: number; avgRounds: number } {
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
   const members: TeamMemberSpec[] = state.lineup.map((heroId, idx) => {
     const owned = state.roster[heroId];
     return {
       heroId,
       level: owned.level,
       star: owned.star,
+      ascend: owned.ascend ?? 0,
+      equipBonus: equipBonusOf(owned.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
       position: idx,
     };
   });
@@ -442,6 +632,8 @@ export function runBalanceSimulation(
 
   const battleRng = mulberry32(options.seed);
   const gachaRng = mulberry32((options.seed ^ 0x9e3779b9) >>> 0);
+  const dropRng = mulberry32((options.seed ^ 0x517cc1b7) >>> 0);
+  const armoryTracker = { pulls: 0 };
 
   const rows: StageSimRow[] = [];
   let cumIdleMinutes = 0;
@@ -450,7 +642,7 @@ export function runBalanceSimulation(
   for (const stage of stages) {
     // 除第 1 关新号首战外，推进到新关卡前先把已有银两（首通奖/余钱）投入养成
     if (stage.id > 1) {
-      const spent = spendSilver(state, config, heroes, gachaRng, options);
+      const spent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
       state = spent.nextState;
     }
 
@@ -479,6 +671,8 @@ export function runBalanceSimulation(
       config,
       heroes,
       stages,
+      DEFAULT_EQUIPMENT,
+      dropRng,
     );
     state = challenge.nextState;
 
@@ -488,7 +682,7 @@ export function runBalanceSimulation(
       // 打不过：进入「挂机攒银两 -> 升级/升星/抽卡 -> 再战」循环
       // 若身上恰好还有未花银两（例如第 1 关初始 500 两），先花一次再战
       const maxStageIdleMinutes = options.maxStageIdleHours * 60;
-      const preSpent = spendSilver(state, config, heroes, gachaRng, options);
+      const preSpent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
       if (preSpent.upgraded) {
         state = preSpent.nextState;
         attempts += 1;
@@ -499,6 +693,8 @@ export function runBalanceSimulation(
           config,
           heroes,
           stages,
+          DEFAULT_EQUIPMENT,
+          dropRng,
         );
         state = challenge.nextState;
         if (challenge.result.winner === 'ally') {
@@ -520,7 +716,7 @@ export function runBalanceSimulation(
         // collectIdle 只累积到待领池，这里立刻领取入账（模拟手动领取）
         state = claimPendingIdle(settled.nextState, currentTs, config).nextState;
 
-        const spent = spendSilver(state, config, heroes, gachaRng, options);
+        const spent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
         state = spent.nextState;
 
         // 有实际养成提升时再发起挑战，避免无养成 SL 刷胜率
@@ -533,6 +729,8 @@ export function runBalanceSimulation(
             config,
             heroes,
             stages,
+            DEFAULT_EQUIPMENT,
+            dropRng,
           );
           state = challenge.nextState;
           if (challenge.result.winner === 'ally') {

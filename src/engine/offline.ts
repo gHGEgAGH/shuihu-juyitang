@@ -1,8 +1,13 @@
+import { DEFAULT_EQUIPMENT } from '../data/equipment.ts';
 import { simulateBattle } from './battle.ts';
+import { equipBonusOf } from './equipment.ts';
 import { buildAllyTeam, buildStageEnemies, idleIncome } from './progress.ts';
 import type {
+  EquipDef,
+  EquipInstance,
   GameConfig,
   HeroDef,
+  HeroEquipRefs,
   OfflineAutoPushReport,
   StageDef,
   TeamMemberSpec,
@@ -19,7 +24,18 @@ export interface OfflinePushState {
   /** 已通关关卡数，0 表示已解锁第 1 关 */
   maxStage: number;
   lineup: ReadonlyArray<string>;
-  roster: Readonly<Record<string, { level: number; star: number }>>;
+  roster: Readonly<
+    Record<
+      string,
+      {
+        level: number;
+        star: number;
+        ascend?: number;
+        equip?: HeroEquipRefs;
+      }
+    >
+  >;
+  equipment?: ReadonlyArray<EquipInstance>;
   lastTickTs: number;
 }
 
@@ -38,8 +54,10 @@ function buildOfflineAllyTeam(
   state: OfflinePushState,
   config: GameConfig,
   heroes: ReadonlyArray<HeroDef>,
+  equipmentDefs: ReadonlyArray<EquipDef>,
 ) {
   if (state.lineup.length === 0) return null;
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
   const members: TeamMemberSpec[] = [];
   for (let i = 0; i < state.lineup.length; i++) {
     const heroId = state.lineup[i];
@@ -49,6 +67,8 @@ function buildOfflineAllyTeam(
       heroId,
       level: owned.level,
       star: owned.star,
+      ascend: owned.ascend ?? 0,
+      equipBonus: equipBonusOf(owned.equip, state.equipment, equipmentDefs, stepBonus),
       position: i,
     });
   }
@@ -74,6 +94,7 @@ export function simulateOffline(
   heroes: ReadonlyArray<HeroDef>,
   stages: ReadonlyArray<StageDef>,
   rng: () => number = Math.random,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
 ): OfflineOutcome {
   const elapsedMs = Math.max(0, now - state.lastTickTs);
   const elapsedMinutes = elapsedMs / 60000;
@@ -104,7 +125,7 @@ export function simulateOffline(
     idleSilver += idleIncome(Math.max(1, stage), minutes, config);
   };
 
-  const allyUnits = buildOfflineAllyTeam(state, config, heroes);
+  const allyUnits = buildOfflineAllyTeam(state, config, heroes, equipmentDefs);
   if (allyUnits && effectiveMs > 0) {
     while (cursor < effectiveMs) {
       if (stage >= stages.length) {

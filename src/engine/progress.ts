@@ -1,4 +1,5 @@
 import type {
+  AscendCostEntry,
   BattleUnitInput,
   Faction,
   GachaPullItem,
@@ -15,6 +16,13 @@ import type {
   Stats,
   TeamMemberSpec,
 } from './types.ts';
+
+export interface HeroFinalStatsInput {
+  level: number;
+  star?: number;
+  ascend?: number;
+  equipBonus?: Partial<Stats>;
+}
 
 export function calcPower(stats: Stats, config: GameConfig): number {
   const w = config.powerWeights;
@@ -42,6 +50,49 @@ export function levelStats(
     hp: Math.round(hero.base.hp * totalFactor),
     def: Math.round(hero.base.def * totalFactor),
     spd: Math.round(hero.base.spd * totalFactor),
+  };
+}
+
+export function levelCapFor(
+  ascend: number,
+  config: Pick<GameConfig, 'levelCap' | 'ascendMax' | 'ascendLevelStep'>,
+): number {
+  const safeAscend = Math.max(
+    0,
+    Math.min(config.ascendMax, Math.floor(ascend || 0)),
+  );
+  return Math.min(config.levelCap, config.ascendLevelStep * (safeAscend + 1));
+}
+
+export function ascendCostOf(
+  curAscend: number,
+  config: Pick<GameConfig, 'ascendMax' | 'ascendCost'>,
+): AscendCostEntry | null {
+  if (!Number.isInteger(curAscend) || curAscend < 0 || curAscend >= config.ascendMax) {
+    return null;
+  }
+  return config.ascendCost[String(curAscend + 1)] ?? null;
+}
+
+/**
+ * 统一好汉最终属性口径（不含队伍羁绊）：
+ * round(levelStats.stat * (1 + ascendBonus * ascend) * (1 + equipBonus.stat))
+ */
+export function heroFinalStats(
+  hero: Pick<HeroDef, 'base'>,
+  input: HeroFinalStatsInput,
+  config: GameConfig,
+): Stats {
+  const baseStats = levelStats(hero, input.level, config, input.star ?? 1);
+  const maxAscend = config.ascendMax ?? 5;
+  const safeAscend = Math.max(0, Math.min(maxAscend, Math.floor(input.ascend ?? 0)));
+  const ascendMult = 1 + (config.ascendBonus ?? 0) * safeAscend;
+  const eb = input.equipBonus;
+  return {
+    atk: Math.round(baseStats.atk * ascendMult * (1 + (eb?.atk ?? 0))),
+    hp: Math.round(baseStats.hp * ascendMult * (1 + (eb?.hp ?? 0))),
+    def: Math.round(baseStats.def * ascendMult * (1 + (eb?.def ?? 0))),
+    spd: Math.round(baseStats.spd * ascendMult * (1 + (eb?.spd ?? 0))),
   };
 }
 
@@ -294,7 +345,16 @@ export function buildAllyTeam(
   );
 
   return resolved.map(({ spec, hero, idx }) => {
-    const baseStats = levelStats(hero, spec.level, config, spec.star ?? 1);
+    const baseStats = heroFinalStats(
+      hero,
+      {
+        level: spec.level,
+        star: spec.star ?? 1,
+        ascend: spec.ascend ?? 0,
+        equipBonus: spec.equipBonus,
+      },
+      config,
+    );
     const stats = applyBondBonus(baseStats, bonus);
     return {
       id: `ally-${idx}-${hero.id}`,

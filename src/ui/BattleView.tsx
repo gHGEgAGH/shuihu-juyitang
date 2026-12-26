@@ -8,6 +8,7 @@ import type {
 } from '../engine/types.ts';
 import {
   DEFAULT_CONFIG,
+  DEFAULT_EQUIPMENT,
   type ChallengeStageResult,
   type PlayerState,
 } from '../state/gameState.ts';
@@ -24,7 +25,7 @@ import {
 } from './battleLayout.ts';
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
-import { heroAuraProps } from './heroAura.ts';
+import { heroAuraProps, isHoloStar } from './heroAura.ts';
 import { computeIdleFloatDelay, useAnimatedNumber } from './motion.ts';
 import { resolveStageBg } from './stageBg.ts';
 
@@ -311,6 +312,7 @@ function StandeeUnit({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const hasArt = Boolean(src) && failedSrc !== src;
   const aura = unit.heroId ? heroAuraProps(unit.heroId, unit.star, config) : null;
+  const isHolo = Boolean(unit.heroId) && isHoloStar(unit.star, config);
 
   const parity = stepKey % 2 === 0 ? 'a' : 'b';
   const actorAnimClass = isHit
@@ -336,9 +338,9 @@ function StandeeUnit({
     <div
       className={`standee-card standee-card-${side} ${
         aura ? `standee-card-aura hero-art-aura-s${aura.tier}` : ''
-      } ${isActive && unit.alive ? 'standee-card-active' : ''} ${
-        !unit.alive ? 'standee-card-dead' : ''
-      }`}
+      } ${isHolo ? 'holo-frame standee-card--holo' : ''} ${
+        isActive && unit.alive ? 'standee-card-active' : ''
+      } ${!unit.alive ? 'standee-card-dead' : ''}`}
       style={aura?.style}
     >
       {hasArt ? (
@@ -352,6 +354,11 @@ function StandeeUnit({
         <div className="standee-fallback">
           <span className="standee-fallback-name">{unit.name}</span>
         </div>
+      )}
+      {isHolo && unit.alive && (
+        <span className="holo-seal holo-seal--standee" aria-hidden="true">
+          炫彩金卡
+        </span>
       )}
       {isHit && (
         <div
@@ -367,9 +374,11 @@ function StandeeUnit({
     <div
       className={`standee-slot standee-slot-${side} ${
         aura ? 'standee-slot-aura' : ''
-      } ${isActing ? 'standee-slot-acting' : ''} ${
-        isActive && unit.alive ? 'standee-slot-active' : ''
-      } ${!unit.alive ? 'standee-slot-dead' : ''}`}
+      } ${isHolo ? 'standee-slot--holo' : ''} ${
+        isActing ? 'standee-slot-acting' : ''
+      } ${isActive && unit.alive ? 'standee-slot-active' : ''} ${
+        !unit.alive ? 'standee-slot-dead' : ''
+      }`}
       style={slotStyle}
     >
       {popup && (
@@ -563,6 +572,11 @@ function SettlementPanel({
     { startFrom: 0 },
   );
 
+  const dropEquipDef = session.drop?.equip
+    ? DEFAULT_EQUIPMENT.find((d) => d.id === session.drop.equip!.defId) ?? null
+    : null;
+  const dropTokens = session.drop?.tokens ?? 0;
+
   return (
     <div
       className={`settlement-card settlement-enter ${
@@ -595,10 +609,26 @@ function SettlementPanel({
             <span className="reward-silver">
               获得银两：<strong>+{displayReward.toLocaleString()} 两</strong>
             </span>
+            {(dropTokens > 0 || dropEquipDef) && (
+              <div className="settlement-drops">
+                {dropTokens > 0 && (
+                  <span className="settlement-drop-token">
+                    🎖️ 军令 +{dropTokens}
+                  </span>
+                )}
+                {dropEquipDef && (
+                  <span
+                    className={`settlement-drop-equip equip-q${dropEquipDef.quality}`}
+                  >
+                    获得 {dropEquipDef.qualityName}·{dropEquipDef.name}
+                  </span>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <span className="muted-small">
-            未获银两，快去升级好汉、排座次升星或抽卡补强阵容吧！
+            未获银两，快去升级好汉、升阶、穿戴装备或抽卡补强阵容吧！
           </span>
         )}
       </div>

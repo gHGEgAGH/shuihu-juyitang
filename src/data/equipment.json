@@ -1,0 +1,122 @@
+[
+  {
+    "id": "eq-weapon-1",
+    "name": "朴刀",
+    "slot": "weapon",
+    "quality": 1,
+    "qualityName": "凡品",
+    "bonus": { "atk": 0.01 }
+  },
+  {
+    "id": "eq-weapon-2",
+    "name": "雁翎腰刀",
+    "slot": "weapon",
+    "quality": 2,
+    "qualityName": "良品",
+    "bonus": { "atk": 0.02 }
+  },
+  {
+    "id": "eq-weapon-3",
+    "name": "丈八蛇矛",
+    "slot": "weapon",
+    "quality": 3,
+    "qualityName": "精品",
+    "bonus": { "atk": 0.035 }
+  },
+  {
+    "id": "eq-weapon-4",
+    "name": "镔铁禅杖",
+    "slot": "weapon",
+    "quality": 4,
+    "qualityName": "宝品",
+    "bonus": { "atk": 0.055 }
+  },
+  {
+    "id": "eq-weapon-5",
+    "name": "青龙偃月刀",
+    "slot": "weapon",
+    "quality": 5,
+    "qualityName": "传品",
+    "bonus": { "atk": 0.08 }
+  },
+  {
+    "id": "eq-armor-1",
+    "name": "粗布战袄",
+    "slot": "armor",
+    "quality": 1,
+    "qualityName": "凡品",
+    "bonus": { "hp": 0.015, "def": 0.008 }
+  },
+  {
+    "id": "eq-armor-2",
+    "name": "犀皮护心甲",
+    "slot": "armor",
+    "quality": 2,
+    "qualityName": "良品",
+    "bonus": { "hp": 0.025, "def": 0.015 }
+  },
+  {
+    "id": "eq-armor-3",
+    "name": "连环锁子甲",
+    "slot": "armor",
+    "quality": 3,
+    "qualityName": "精品",
+    "bonus": { "hp": 0.045, "def": 0.025 }
+  },
+  {
+    "id": "eq-armor-4",
+    "name": "雁翎山文甲",
+    "slot": "armor",
+    "quality": 4,
+    "qualityName": "宝品",
+    "bonus": { "hp": 0.07, "def": 0.04 }
+  },
+  {
+    "id": "eq-armor-5",
+    "name": "金丝圈金甲",
+    "slot": "armor",
+    "quality": 5,
+    "qualityName": "传品",
+    "bonus": { "hp": 0.10, "def": 0.06 }
+  },
+  {
+    "id": "eq-mount-1",
+    "name": "枣红山马",
+    "slot": "mount",
+    "quality": 1,
+    "qualityName": "凡品",
+    "bonus": { "spd": 0.005 }
+  },
+  {
+    "id": "eq-mount-2",
+    "name": "黄骠战马",
+    "slot": "mount",
+    "quality": 2,
+    "qualityName": "良品",
+    "bonus": { "spd": 0.01 }
+  },
+  {
+    "id": "eq-mount-3",
+    "name": "踢雪乌骓",
+    "slot": "mount",
+    "quality": 3,
+    "qualityName": "精品",
+    "bonus": { "spd": 0.015 }
+  },
+  {
+    "id": "eq-mount-4",
+    "name": "照夜玉狮子",
+    "slot": "mount",
+    "quality": 4,
+    "qualityName": "宝品",
+    "bonus": { "spd": 0.025 }
+  },
+  {
+    "id": "eq-mount-5",
+    "name": "赤炭火龙驹",
+    "slot": "mount",
+    "quality": 5,
+    "qualityName": "传品",
+    "bonus": { "spd": 0.035 }
+  }
+]

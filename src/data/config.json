@@ -7,6 +7,76 @@
   },
   "levelGrowth": 0.06,
   "levelCap": 60,
+  "ascendMax": 5,
+  "ascendBonus": 0.05,
+  "ascendLevelStep": 10,
+  "ascendCost": {
+    "1": {
+      "silver": 500,
+      "tokens": 1
+    },
+    "2": {
+      "silver": 2500,
+      "tokens": 2
+    },
+    "3": {
+      "silver": 7000,
+      "tokens": 3
+    },
+    "4": {
+      "silver": 18000,
+      "tokens": 5
+    },
+    "5": {
+      "silver": 45000,
+      "tokens": 8
+    }
+  },
+  "equipEnhanceMax": 10,
+  "equipEnhanceStepBonus": 0.1,
+  "equipEnhanceBaseCost": 200,
+  "equipGacha": {
+    "cost": 1200,
+    "weights": {
+      "1": 55,
+      "2": 28,
+      "3": 12,
+      "4": 4,
+      "5": 1
+    }
+  },
+  "stageDrop": {
+    "tokenFirstNormal": 1,
+    "tokenFirstBoss": 3,
+    "tokenRepeatNormalChance": 0.3,
+    "tokenRepeatBossChance": 1.0,
+    "equipFirstChance": 0.2,
+    "equipRepeatNormalChance": 0.15,
+    "equipRepeatBossChance": 0.35,
+    "chapterWeights": {
+      "1": {
+        "1": 55,
+        "2": 28,
+        "3": 12,
+        "4": 4,
+        "5": 1
+      },
+      "2": {
+        "1": 46,
+        "2": 30,
+        "3": 16,
+        "4": 6,
+        "5": 2
+      },
+      "3": {
+        "1": 36,
+        "2": 30,
+        "3": 22,
+        "4": 9,
+        "5": 3
+      }
+    }
+  },
   "starMult": 1.25,
   "starMax": 6,
   "rarityMult": {
@@ -14,11 +84,26 @@
     "SR": 0.8,
     "R": 0.65
   },
-  "factions": ["聚义", "马军", "水军", "智谋", "步战"],
+  "factions": [
+    "聚义",
+    "马军",
+    "水军",
+    "智谋",
+    "步战"
+  ],
   "bonds": [
-    { "count": 2, "bonus": 0.05 },
-    { "count": 3, "bonus": 0.1 },
-    { "count": 5, "bonus": 0.2 }
+    {
+      "count": 2,
+      "bonus": 0.05
+    },
+    {
+      "count": 3,
+      "bonus": 0.1
+    },
+    {
+      "count": 5,
+      "bonus": 0.2
+    }
   ],
   "stageGrowth": 1.04,
   "bossMult": 1.5,
@@ -35,11 +120,26 @@
     "hardPity": 60
   },
   "starUpCost": {
-    "2": { "dup": 1, "silver": 500 },
-    "3": { "dup": 2, "silver": 2000 },
-    "4": { "dup": 3, "silver": 6000 },
-    "5": { "dup": 3, "silver": 15000 },
-    "6": { "dup": 5, "silver": 30000 }
+    "2": {
+      "dup": 1,
+      "silver": 500
+    },
+    "3": {
+      "dup": 2,
+      "silver": 2000
+    },
+    "4": {
+      "dup": 3,
+      "silver": 6000
+    },
+    "5": {
+      "dup": 3,
+      "silver": 15000
+    },
+    "6": {
+      "dup": 5,
+      "silver": 30000
+    }
   },
   "maxRounds": 20,
   "rageMax": 100

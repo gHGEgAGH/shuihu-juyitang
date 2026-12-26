@@ -1,28 +1,46 @@
 import configRaw from '../data/config.json' with { type: 'json' };
+import { DEFAULT_EQUIPMENT } from '../data/equipment.ts';
 import heroesRaw from '../data/heroes.json' with { type: 'json' };
 import stagesRaw from '../data/stages.json' with { type: 'json' };
 import { simulateBattle } from '../engine/battle.ts';
+import {
+  createEmptyEquipRefs,
+  enhanceEquipCost,
+  EQUIP_ENHANCE_MAX,
+  EQUIP_SLOTS,
+  equipBonusOf,
+  equipInstanceBonus,
+  getStageChapterNumber,
+  rollEquipDef,
+} from '../engine/equipment.ts';
 import { simulateOffline } from '../engine/offline.ts';
 import {
+  ascendCostOf,
   bondBonus,
   buildAllyTeam,
   buildStageEnemies,
   calcPower,
   gachaPull,
+  heroFinalStats,
   idleIncome,
-  levelStats,
+  levelCapFor,
   starUp,
   starUpCost,
 } from '../engine/progress.ts';
 import type {
+  AscendCostEntry,
   BattleResult,
   BattleUnitInput,
+  EquipDef,
+  EquipInstance,
+  EquipSlot,
   Faction,
   GachaPullItem,
   GachaPullResult,
   GachaState,
   GameConfig,
   HeroDef,
+  HeroEquipRefs,
   OfflineSettleResult,
   StageDef,
   StarUpCostEntry,
@@ -32,6 +50,15 @@ import type {
 export const DEFAULT_CONFIG = configRaw as GameConfig;
 export const DEFAULT_HEROES = heroesRaw as HeroDef[];
 export const DEFAULT_STAGES = stagesRaw as StageDef[];
+export {
+  ascendCostOf,
+  createEmptyEquipRefs,
+  DEFAULT_EQUIPMENT,
+  enhanceEquipCost,
+  equipBonusOf,
+  equipInstanceBonus,
+  levelCapFor,
+};
 
 export const STARTER_HERO_IDS = [
   'hero-13', // 鲁智深
@@ -51,16 +78,24 @@ export interface RosterHero {
   level: number;
   star: number;
   duplicates: number;
+  ascend: number;
+  equip: HeroEquipRefs;
 }
 
 export interface PlayerState {
   version: 1;
   silver: number;
+  /** 军令（升阶消耗，关卡掉落） */
+  tokens: number;
   /** 已通关关卡数，0 表示已解锁第 1 关 */
   maxStage: number;
   /** 上阵好汉 heroId，最多 5 人 */
   lineup: string[];
   roster: Record<string, RosterHero>;
+  /** 装备背包（已装备的也在此列表中） */
+  equipment: EquipInstance[];
+  /** 下一个装备唯一 ID */
+  nextEquipUid: number;
   gacha: GachaState;
   /** 上次挂机结算锚点（离线/在线挂机都从这里起算，挑战/升级不再清零） */
   lastTickTs: number;
@@ -68,6 +103,47 @@ export interface PlayerState {
   pendingIdle: number;
   /** 喽啰累计数（抽到 R 档喽啰自动累计，可用于聚义换将兑换好汉同名碎片） */
   minions: number;
+}
+
+export interface AscendHeroResult {
+  ok: boolean;
+  nextState: PlayerState;
+  cost: AscendCostEntry | null;
+  error?: string;
+}
+
+export interface EquipItemResult {
+  ok: boolean;
+  nextState: PlayerState;
+  previousOwnerId?: string | null;
+  error?: string;
+}
+
+export interface UnequipItemResult {
+  ok: boolean;
+  nextState: PlayerState;
+  error?: string;
+}
+
+export interface EnhanceEquipResult {
+  ok: boolean;
+  nextState: PlayerState;
+  cost: number;
+  error?: string;
+}
+
+export interface GachaEquipResult {
+  ok: boolean;
+  nextState: PlayerState;
+  equip: EquipInstance | null;
+  equipDef: EquipDef | null;
+  cost: number;
+  error?: string;
+}
+
+export interface ChallengeStageDrop {
+  tokens: number;
+  equip: EquipInstance | null;
 }
 
 export interface LevelUpHeroResult {
@@ -88,6 +164,13 @@ export interface ToggleLineupResult {
   ok: boolean;
   nextState: PlayerState;
   inLineup: boolean;
+  error?: string;
+}
+
+export interface ReplaceLineupHeroResult {
+  ok: boolean;
+  nextState: PlayerState;
+  swappedLevels?: { inLevel: number; outLevel: number };
   error?: string;
 }
 
@@ -119,6 +202,7 @@ export interface ChallengeStageResult {
   nextState: PlayerState;
   rewardSilver: number;
   isFirstClear: boolean;
+  drop: ChallengeStageDrop;
   stage: StageDef;
   allyUnits: BattleUnitInput[];
   enemyUnits: BattleUnitInput[];
@@ -144,14 +228,23 @@ export interface FactionBondDetail {
 export function createNewGame(now: number = Date.now()): PlayerState {
   const roster: Record<string, RosterHero> = {};
   for (const id of STARTER_HERO_IDS) {
-    roster[id] = { level: 1, star: 1, duplicates: 0 };
+    roster[id] = {
+      level: 1,
+      star: 1,
+      duplicates: 0,
+      ascend: 0,
+      equip: createEmptyEquipRefs(),
+    };
   }
   return {
     version: 1,
     silver: INITIAL_SILVER,
+    tokens: 0,
     maxStage: 0,
     lineup: [...STARTER_HERO_IDS],
     roster,
+    equipment: [],
+    nextEquipUid: 1,
     gacha: {
       pityCount: 0,
       totalPulls: 0,
@@ -188,12 +281,13 @@ export function levelUpHero(
       error: '好汉等级异常',
     };
   }
-  if (entry.level >= config.levelCap) {
+  const cap = levelCapFor(entry.ascend ?? 0, config);
+  if (entry.level >= cap) {
     return {
       ok: false,
       nextState: state,
       cost: 0,
-      error: `已达等级上限（Lv.${config.levelCap}）`,
+      error: `已达当前阶等级上限（Lv.${cap}），升阶后可继续升级`,
     };
   }
   const cost = levelUpCost(entry.level);
@@ -289,6 +383,333 @@ export function starUpHero(
   };
 }
 
+export function ascendHero(
+  state: PlayerState,
+  heroId: string,
+  config: GameConfig = DEFAULT_CONFIG,
+): AscendHeroResult {
+  const entry = state.roster[heroId];
+  if (!entry) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: null,
+      error: '未拥有该好汉',
+    };
+  }
+  const curAscend = entry.ascend ?? 0;
+  if (curAscend >= config.ascendMax) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: null,
+      error: '已达最高阶',
+    };
+  }
+  const cost = ascendCostOf(curAscend, config);
+  if (!cost) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: null,
+      error: '已达最高阶',
+    };
+  }
+  const reqLevel = config.ascendLevelStep * (curAscend + 1);
+  if (entry.level < reqLevel) {
+    return {
+      ok: false,
+      nextState: state,
+      cost,
+      error: `需等级 Lv.${reqLevel}`,
+    };
+  }
+  if (state.tokens < cost.tokens) {
+    return {
+      ok: false,
+      nextState: state,
+      cost,
+      error: `军令不足，还差 ${cost.tokens - state.tokens}`,
+    };
+  }
+  if (state.silver < cost.silver) {
+    return {
+      ok: false,
+      nextState: state,
+      cost,
+      error: `银两不足，还差 ${cost.silver - state.silver}`,
+    };
+  }
+
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver - cost.silver,
+    tokens: state.tokens - cost.tokens,
+    roster: {
+      ...state.roster,
+      [heroId]: {
+        ...entry,
+        ascend: curAscend + 1,
+      },
+    },
+  };
+
+  return {
+    ok: true,
+    nextState,
+    cost,
+  };
+}
+
+export function equipItem(
+  state: PlayerState,
+  heroId: string,
+  uid: number,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): EquipItemResult {
+  const target = state.roster[heroId];
+  if (!target) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '未拥有该好汉',
+    };
+  }
+  const inst = state.equipment.find((e) => e.uid === uid);
+  if (!inst) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '装备不存在',
+    };
+  }
+  const def = equipmentDefs.find((d) => d.id === inst.defId);
+  if (!def) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '装备配置异常',
+    };
+  }
+
+  const slot = def.slot;
+  const targetEquip = target.equip ?? createEmptyEquipRefs();
+  if (targetEquip[slot] === uid) {
+    return {
+      ok: true,
+      nextState: state,
+      previousOwnerId: heroId,
+    };
+  }
+
+  let previousOwnerId: string | null = null;
+  const nextRoster: Record<string, RosterHero> = { ...state.roster };
+
+  for (const [otherId, otherEntry] of Object.entries(state.roster)) {
+    if (otherId === heroId) continue;
+    const otherEquip = otherEntry.equip;
+    if (!otherEquip) continue;
+    let clearedSlot: EquipSlot | null = null;
+    for (const s of EQUIP_SLOTS) {
+      if (otherEquip[s] === uid) {
+        clearedSlot = s;
+        break;
+      }
+    }
+    if (clearedSlot) {
+      previousOwnerId = otherId;
+      nextRoster[otherId] = {
+        ...otherEntry,
+        equip: {
+          ...otherEquip,
+          [clearedSlot]: null,
+        },
+      };
+    }
+  }
+
+  nextRoster[heroId] = {
+    ...target,
+    equip: {
+      ...targetEquip,
+      [slot]: uid,
+    },
+  };
+
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      roster: nextRoster,
+    },
+    previousOwnerId,
+  };
+}
+
+export function unequipItem(
+  state: PlayerState,
+  heroId: string,
+  slot: EquipSlot,
+): UnequipItemResult {
+  const target = state.roster[heroId];
+  if (!target) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '未拥有该好汉',
+    };
+  }
+  if (!EQUIP_SLOTS.includes(slot)) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '无效装备槽位',
+    };
+  }
+  const curEquip = target.equip ?? createEmptyEquipRefs();
+  if (curEquip[slot] === null) {
+    return {
+      ok: true,
+      nextState: state,
+    };
+  }
+  const nextState: PlayerState = {
+    ...state,
+    roster: {
+      ...state.roster,
+      [heroId]: {
+        ...target,
+        equip: {
+          ...curEquip,
+          [slot]: null,
+        },
+      },
+    },
+  };
+  return {
+    ok: true,
+    nextState,
+  };
+}
+
+export function enhanceEquip(
+  state: PlayerState,
+  uid: number,
+  config: GameConfig = DEFAULT_CONFIG,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): EnhanceEquipResult {
+  const idx = state.equipment.findIndex((e) => e.uid === uid);
+  if (idx === -1) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: 0,
+      error: '装备不存在',
+    };
+  }
+  const inst = state.equipment[idx];
+  const def = equipmentDefs.find((d) => d.id === inst.defId);
+  if (!def) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: 0,
+      error: '装备配置异常',
+    };
+  }
+  const maxLv = config.equipEnhanceMax ?? EQUIP_ENHANCE_MAX;
+  if (inst.level >= maxLv) {
+    return {
+      ok: false,
+      nextState: state,
+      cost: 0,
+      error: `已达最高强化等级（+${maxLv}）`,
+    };
+  }
+  const cost = enhanceEquipCost(def.quality, inst.level, config);
+  if (state.silver < cost) {
+    return {
+      ok: false,
+      nextState: state,
+      cost,
+      error: `银两不足，还差 ${cost - state.silver}`,
+    };
+  }
+
+  const nextEquipment = state.equipment.map((item, i) =>
+    i === idx ? { ...item, level: item.level + 1 } : item,
+  );
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver - cost,
+    equipment: nextEquipment,
+  };
+
+  return {
+    ok: true,
+    nextState,
+    cost,
+  };
+}
+
+export function gachaEquip(
+  state: PlayerState,
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): GachaEquipResult {
+  const cost = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
+  if (state.silver < cost) {
+    return {
+      ok: false,
+      nextState: state,
+      equip: null,
+      equipDef: null,
+      cost,
+      error: '银两不足',
+    };
+  }
+  const weights = config.equipGacha?.weights ?? {
+    '1': 55,
+    '2': 28,
+    '3': 12,
+    '4': 4,
+    '5': 1,
+  };
+  const def = rollEquipDef(weights, rng, equipmentDefs);
+  if (!def) {
+    return {
+      ok: false,
+      nextState: state,
+      equip: null,
+      equipDef: null,
+      cost,
+      error: '暂无可抽取装备',
+    };
+  }
+
+  const equip: EquipInstance = {
+    uid: state.nextEquipUid,
+    defId: def.id,
+    level: 0,
+  };
+
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver - cost,
+    equipment: [...state.equipment, equip],
+    nextEquipUid: state.nextEquipUid + 1,
+  };
+
+  return {
+    ok: true,
+    nextState,
+    equip,
+    equipDef: def,
+    cost,
+  };
+}
+
 export function toggleLineup(
   state: PlayerState,
   heroId: string,
@@ -334,6 +755,83 @@ export function toggleLineup(
   };
 }
 
+export function replaceLineupHero(
+  state: PlayerState,
+  inHeroId: string,
+  outHeroId: string,
+): ReplaceLineupHeroResult {
+  if (inHeroId === outHeroId) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '不能用同一位好汉替换自己',
+    };
+  }
+
+  const inEntry = state.roster[inHeroId];
+  if (!inEntry) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '未拥有该好汉，无法替换上阵',
+    };
+  }
+
+  const outIdx = state.lineup.indexOf(outHeroId);
+  if (outIdx === -1) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '目标好汉不在当前阵容中',
+    };
+  }
+
+  if (state.lineup.includes(inHeroId)) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '该好汉已在当前阵容中',
+    };
+  }
+
+  const outEntry = state.roster[outHeroId];
+  if (!outEntry) {
+    return {
+      ok: false,
+      nextState: state,
+      error: '目标好汉不在名册中',
+    };
+  }
+
+  const nextLineup = [...state.lineup];
+  nextLineup[outIdx] = inHeroId;
+
+  const inLevel = outEntry.level;
+  const outLevel = inEntry.level;
+
+  const nextState: PlayerState = {
+    ...state,
+    lineup: nextLineup,
+    roster: {
+      ...state.roster,
+      [inHeroId]: {
+        ...inEntry,
+        level: inLevel,
+      },
+      [outHeroId]: {
+        ...outEntry,
+        level: outLevel,
+      },
+    },
+  };
+
+  return {
+    ok: true,
+    nextState,
+    swappedLevels: { inLevel, outLevel },
+  };
+}
+
 export function pullGacha(
   state: PlayerState,
   count: 1 | 10,
@@ -376,6 +874,8 @@ export function pullGacha(
           level: 1,
           star: 1,
           duplicates: 0,
+          ascend: 0,
+          equip: createEmptyEquipRefs(),
         };
         items.push({
           ...item,
@@ -426,6 +926,8 @@ function grantHeroFragment(
         level: 1,
         star: 1,
         duplicates: 1,
+        ascend: 0,
+        equip: createEmptyEquipRefs(),
       };
 
   const nextState: PlayerState = {
@@ -516,6 +1018,12 @@ export function exchangeMinionsPick(
   return grantHeroFragment(state, hero, MINION_COST_PICK);
 }
 
+const DEFAULT_CHAPTER_WEIGHTS: Readonly<Record<string, Record<string, number>>> = {
+  '1': { '1': 55, '2': 28, '3': 12, '4': 4, '5': 1 },
+  '2': { '1': 46, '2': 30, '3': 16, '4': 6, '5': 2 },
+  '3': { '1': 36, '2': 30, '3': 22, '4': 9, '5': 3 },
+};
+
 export function challengeStage(
   state: PlayerState,
   stageId: number,
@@ -523,6 +1031,8 @@ export function challengeStage(
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
   stages: ReadonlyArray<StageDef> = DEFAULT_STAGES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  dropRng: () => number = rng,
 ): ChallengeStageResult {
   const stage = stages.find((s) => s.id === stageId);
   if (!stage) {
@@ -535,6 +1045,7 @@ export function challengeStage(
     throw new Error('请至少上阵一位好汉后再发起挑战');
   }
 
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
   const members: TeamMemberSpec[] = state.lineup.map((heroId, idx) => {
     const owned = state.roster[heroId];
     if (!owned) {
@@ -544,6 +1055,8 @@ export function challengeStage(
       heroId,
       level: owned.level,
       star: owned.star,
+      ascend: owned.ascend ?? 0,
+      equipBonus: equipBonusOf(owned.equip, state.equipment, equipmentDefs, stepBonus),
       position: idx,
     };
   });
@@ -559,11 +1072,58 @@ export function challengeStage(
     ? Math.min(stages.length, state.maxStage + 1)
     : state.maxStage;
 
+  let dropTokens = 0;
+  let dropEquip: EquipInstance | null = null;
+  let nextEquipment = state.equipment;
+  let nextEquipUid = state.nextEquipUid;
+
+  if (won) {
+    const dropCfg = config.stageDrop;
+    if (isFirstClear) {
+      dropTokens = stage.isBoss
+        ? (dropCfg?.tokenFirstBoss ?? 3)
+        : (dropCfg?.tokenFirstNormal ?? 1);
+    } else {
+      const tokenChance = stage.isBoss
+        ? (dropCfg?.tokenRepeatBossChance ?? 1.0)
+        : (dropCfg?.tokenRepeatNormalChance ?? 0.3);
+      if (tokenChance >= 1 || (tokenChance > 0 && dropRng() < tokenChance)) {
+        dropTokens = 1;
+      }
+    }
+
+    const equipChance = isFirstClear
+      ? (dropCfg?.equipFirstChance ?? 1.0)
+      : stage.isBoss
+        ? (dropCfg?.equipRepeatBossChance ?? 0.5)
+        : (dropCfg?.equipRepeatNormalChance ?? 0.25);
+    if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
+      const chapterKey = String(getStageChapterNumber(stageId));
+      const weights =
+        dropCfg?.chapterWeights?.[chapterKey] ??
+        DEFAULT_CHAPTER_WEIGHTS[chapterKey] ??
+        DEFAULT_CHAPTER_WEIGHTS['1'];
+      const rolledDef = rollEquipDef(weights, dropRng, equipmentDefs);
+      if (rolledDef) {
+        dropEquip = {
+          uid: nextEquipUid,
+          defId: rolledDef.id,
+          level: 0,
+        };
+        nextEquipment = [...state.equipment, dropEquip];
+        nextEquipUid += 1;
+      }
+    }
+  }
+
   // 注意：挑战不再重置 lastTickTs，挂机计时不因手动战斗被清零
   const nextState: PlayerState = {
     ...state,
     silver: state.silver + rewardSilver,
+    tokens: state.tokens + dropTokens,
     maxStage: nextMaxStage,
+    equipment: nextEquipment,
+    nextEquipUid,
   };
 
   return {
@@ -571,6 +1131,10 @@ export function challengeStage(
     nextState,
     rewardSilver,
     isFirstClear,
+    drop: {
+      tokens: dropTokens,
+      equip: dropEquip,
+    },
     stage,
     allyUnits,
     enemyUnits,
@@ -579,16 +1143,18 @@ export function challengeStage(
 
 /**
  * 计算当前上阵队伍总战力。
- * 口径：先对每位上阵好汉按当前 level/star 计算 levelStats 并调用 calcPower 求单人战力，
+ * 口径：先对每位上阵好汉按当前 level/star/ascend/equip 计算 heroFinalStats 并调用 calcPower 求单人战力，
  * 将所有上阵好汉单人战力求和后，再统一叠加上阵阵营的 bondBonus 加成（总和 × (1 + bondBonus)）并四舍五入。
  */
 export function teamPower(
   state: PlayerState,
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
 ): number {
   if (state.lineup.length === 0) return 0;
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
 
   const activeHeroes: HeroDef[] = [];
   let rawSum = 0;
@@ -598,7 +1164,17 @@ export function teamPower(
     const entry = state.roster[heroId];
     if (!hero || !entry) continue;
     activeHeroes.push(hero);
-    const stats = levelStats(hero, entry.level, config, entry.star);
+    const equipBonus = equipBonusOf(entry.equip, state.equipment, equipmentDefs, stepBonus);
+    const stats = heroFinalStats(
+      hero,
+      {
+        level: entry.level,
+        star: entry.star,
+        ascend: entry.ascend ?? 0,
+        equipBonus,
+      },
+      config,
+    );
     rawSum += calcPower(stats, config);
   }
 
@@ -707,8 +1283,17 @@ export function settleOffline(
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
   stages: ReadonlyArray<StageDef> = DEFAULT_STAGES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
 ): CollectIdleResult {
-  const outcome = simulateOffline(state, now, config, heroes, stages, rng);
+  const outcome = simulateOffline(
+    state,
+    now,
+    config,
+    heroes,
+    stages,
+    rng,
+    equipmentDefs,
+  );
   const total = outcome.idleSilver + outcome.battleSilver;
   const nextState: PlayerState = {
     ...state,

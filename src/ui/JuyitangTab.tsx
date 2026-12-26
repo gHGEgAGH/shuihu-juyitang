@@ -3,6 +3,7 @@ import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import { getLineupBonds, pendingIdleAmount } from '../state/gameState.ts';
+import { heroAuraVars, isHoloStar } from './heroAura.ts';
 import { DEFAULT_STAGE_BG, resolveStageBg, stageBgUrl } from './stageBg.ts';
 
 interface JuyitangTabProps {
@@ -232,10 +233,14 @@ export default function JuyitangTab({
             const heroId = state.lineup[idx];
             const hero = heroId ? heroMap.get(heroId) : null;
             const entry = heroId ? state.roster[heroId] : null;
+            const isHolo = Boolean(hero && entry && isHoloStar(entry.star, config));
             return (
               <div
                 key={idx}
-                className={`lineup-slot ${hero ? 'lineup-slot-filled' : ''}`}
+                className={`lineup-slot ${hero ? 'lineup-slot-filled' : ''} ${
+                  isHolo ? 'holo-card lineup-slot--holo' : ''
+                }`}
+                style={isHolo && hero ? heroAuraVars(hero.id) : undefined}
               >
                 {hero && entry ? (
                   <>
@@ -243,6 +248,9 @@ export default function JuyitangTab({
                     <span className="slot-sub">
                       Lv.{entry.level} · {entry.star}★
                     </span>
+                    {isHolo && (
+                      <span className="holo-seal holo-seal--mini">炫彩金卡</span>
+                    )}
                   </>
                 ) : (
                   <span className="slot-empty">空位</span>

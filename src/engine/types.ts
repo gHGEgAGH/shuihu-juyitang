@@ -68,10 +68,72 @@ export interface StarUpCostEntry {
   silver: number;
 }
 
+export type EquipSlot = 'weapon' | 'armor' | 'mount';
+export type EquipQuality = 1 | 2 | 3 | 4 | 5;
+
+export interface EquipBonus {
+  atk?: number;
+  hp?: number;
+  def?: number;
+  spd?: number;
+}
+
+export interface EquipDef {
+  id: string;
+  name: string;
+  slot: EquipSlot;
+  quality: EquipQuality;
+  qualityName: string;
+  bonus: EquipBonus;
+}
+
+export interface EquipInstance {
+  uid: number;
+  defId: string;
+  level: number;
+}
+
+export interface HeroEquipRefs {
+  weapon: number | null;
+  armor: number | null;
+  mount: number | null;
+}
+
+export interface AscendCostEntry {
+  silver: number;
+  tokens: number;
+}
+
+export interface EquipGachaConfig {
+  cost: number;
+  weights: Record<string, number>;
+}
+
+export interface StageDropConfig {
+  tokenFirstNormal: number;
+  tokenFirstBoss: number;
+  tokenRepeatNormalChance: number;
+  tokenRepeatBossChance: number;
+  equipFirstChance: number;
+  equipRepeatNormalChance: number;
+  equipRepeatBossChance: number;
+  chapterWeights: Record<string, Record<string, number>>;
+}
+
 export interface GameConfig {
   powerWeights: Stats;
   levelGrowth: number;
   levelCap: number;
+  ascendMax: number;
+  ascendBonus: number;
+  ascendLevelStep: number;
+  ascendCost: Record<string, AscendCostEntry>;
+  equipEnhanceMax?: number;
+  equipEnhanceStepBonus?: number;
+  equipEnhanceBaseCost?: number;
+  equipGachaCost?: number;
+  equipGacha: EquipGachaConfig;
+  stageDrop?: StageDropConfig;
   starMult: number;
   starMax: number;
   rarityMult: Record<Rarity, number>;
@@ -224,5 +286,7 @@ export interface TeamMemberSpec {
   heroId: string;
   level: number;
   star?: number;
+  ascend?: number;
+  equipBonus?: Partial<Stats>;
   position?: number;
 }

@@ -3517,6 +3517,7 @@ button:disabled {
 .standee-hit-flash {
   position: absolute;
   inset: 0;
+  z-index: 5;
   pointer-events: none;
   background: radial-gradient(
     circle,
@@ -3575,7 +3576,7 @@ button:disabled {
   left: 0;
   right: 0;
   pointer-events: none;
-  z-index: 4;
+  z-index: 10;
 }
 
 .battle-hp-row-enemy {
@@ -3665,7 +3666,7 @@ button:disabled {
 /* 中间：播报条 + 战报滚动区 */
 .battle-mid-panel {
   position: relative;
-  z-index: 1;
+  z-index: 4;
   flex: 1;
   min-height: 176px;
   display: flex;
@@ -5315,8 +5316,9 @@ button:disabled {
   border-radius: 14px;
   overflow: hidden;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.55),
-    0 0 26px var(--aura-1),
+    0 0 0 1px rgba(255, 236, 176, 0.85),
+    0 0 18px rgba(244, 211, 120, 0.65),
+    0 0 28px var(--aura-1),
     0 0 58px -6px var(--aura-3),
     0 0 116px -16px var(--aura-3);
 }
@@ -5327,15 +5329,17 @@ button:disabled {
   inset: -75%;
   background: conic-gradient(
     from 0deg,
+    #ffe282,
+    #ff7eb6,
     var(--aura-1),
-    var(--aura-3),
+    #ffd56b,
+    #6ef2c4,
+    #6fd6ff,
     var(--aura-2),
-    var(--aura-1),
-    var(--aura-3),
-    var(--aura-2),
-    var(--aura-1)
+    #bf8eff,
+    #ffe282
   );
-  animation: hero-aura-spin 5.5s linear infinite;
+  animation: hero-aura-spin 4.8s linear infinite;
 }
 
 .starup-frame-f6 > .starup-portrait-ceremony {
@@ -6791,6 +6795,9 @@ button:disabled {
 .hero-aura > b,
 .hero-aura > .hero-aura-ring,
 .hero-aura-bloom,
+.hero-aura-prism-conic,
+.hero-aura-prism-ring,
+.hero-aura-gold-sparks,
 .hero-aura-wheel,
 .hero-aura-wheel2,
 .hero-aura-wheel3 {
@@ -7469,5 +7476,1187 @@ button:disabled {
   .hero-aura--wave > b,
   .hero-aura--rain > b {
     display: none !important;
+  }
+
+  .replace-modal-card,
+  .top-toast {
+    animation: none !important;
+  }
+}
+
+/* 替换上阵弹窗 & 顶部 Toast */
+.replace-modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: modal-pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.replace-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.replace-modal-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replace-modal-head-left h2 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-title);
+}
+
+.replace-modal-subtitle {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  background: var(--gold-bg);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.replace-modal-subtitle strong {
+  color: var(--gold-bright);
+}
+
+.replace-hero-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.replace-hero-row {
+  width: 100%;
+  text-align: left;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 80ms ease;
+}
+
+.replace-hero-row:hover,
+.replace-hero-row:focus-visible {
+  border-color: var(--gold);
+  background: var(--bg-card-tint);
+  outline: none;
+}
+
+.replace-hero-row.rarity-border-SSR {
+  border-left: 4px solid var(--gold);
+}
+
+.replace-hero-row.rarity-border-SR {
+  border-left: 4px solid var(--purple);
+}
+
+.replace-hero-row:active {
+  transform: scale(0.99);
+}
+
+.replace-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.replace-hero-thumb {
+  width: 38px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+}
+
+.replace-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.replace-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.replace-hero-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink-title);
+}
+
+.replace-hero-lv {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--gold-text);
+  background: var(--gold-bg);
+  border: 1px solid rgba(201, 162, 74, 0.55);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.replace-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  flex-wrap: wrap;
+}
+
+.replace-hero-power {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.replace-row-btn {
+  flex-shrink: 0;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border: 1px solid var(--btn-primary-border);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.replace-modal-footer {
+  display: flex;
+}
+
+.top-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  width: calc(100% - 28px);
+  max-width: 444px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  animation: top-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.top-toast-ok {
+  background: linear-gradient(180deg, #1b3123 0%, #122419 100%);
+  color: var(--gold-bright);
+  border: 1.5px solid var(--gold);
+}
+
+.top-toast-err {
+  background: linear-gradient(180deg, #321815 0%, #23110f 100%);
+  color: var(--danger-text);
+  border: 1.5px solid var(--danger-border);
+}
+
+@keyframes top-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+
+/* ===== 升阶 & 装备 & 军械库（松烟墨绿金线主题） ===== */
+.roster-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.detail-top-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.token-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+  border: 1px solid rgba(201, 162, 74, 0.5);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.armory-trigger-btn {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  border-radius: 6px;
+}
+
+.ascend-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--chip-bg);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.ascend-tag-lit {
+  background: rgba(201, 162, 74, 0.16);
+  color: var(--gold-bright);
+  border-color: var(--gold);
+}
+
+.ascend-mini {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: rgba(201, 162, 74, 0.16);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+/* 装备品质色：凡1/良2/精3/宝4/传5 */
+.equip-q1 {
+  color: #b7c4b4;
+  border-color: rgba(168, 185, 165, 0.45);
+  background: rgba(168, 185, 165, 0.12);
+}
+
+.equip-q2 {
+  color: #6cc79a;
+  border-color: rgba(108, 199, 154, 0.5);
+  background: rgba(108, 199, 154, 0.12);
+}
+
+.equip-q3 {
+  color: #70baf0;
+  border-color: rgba(112, 186, 240, 0.55);
+  background: rgba(112, 186, 240, 0.14);
+}
+
+.equip-q4 {
+  color: #b999f0;
+  border-color: rgba(167, 140, 224, 0.6);
+  background: rgba(167, 140, 224, 0.16);
+}
+
+.equip-q5 {
+  color: #f3cf78;
+  border-color: rgba(236, 200, 114, 0.72);
+  background: rgba(236, 200, 114, 0.18);
+}
+
+.equip-text-q1 { color: #d5dfd2; }
+.equip-text-q2 { color: #7ad8a9; }
+.equip-text-q3 { color: #82c6f7; }
+.equip-text-q4 { color: #c7acf5; }
+.equip-text-q5 { color: #f6d57e; }
+
+.equip-border-q1 { border-color: rgba(168, 185, 165, 0.42); }
+.equip-border-q2 { border-color: rgba(108, 199, 154, 0.52); }
+.equip-border-q3 { border-color: rgba(112, 186, 240, 0.58); }
+.equip-border-q4 { border-color: rgba(167, 140, 224, 0.65); }
+.equip-border-q5 {
+  border-color: rgba(236, 200, 114, 0.8);
+  box-shadow: 0 0 12px rgba(236, 200, 114, 0.16);
+}
+
+/* 装备区（3 槽位） */
+.equip-section {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.equip-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.equip-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.equip-slot-card {
+  text-align: left;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 82px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.equip-slot-card:hover {
+  background: var(--bg-card-tint);
+}
+
+.equip-slot-empty {
+  border-style: dashed;
+}
+
+.equip-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.equip-slot-label {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.equip-slot-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.equip-slot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.equip-q-dot {
+  align-self: flex-start;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.equip-slot-bonus {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.equip-slot-none {
+  margin-top: auto;
+  margin-bottom: auto;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.equip-lv-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+/* 升阶区 */
+.ascend-section {
+  background: var(--surface-soft);
+  border: 1px solid rgba(201, 162, 74, 0.38);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ascend-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ascend-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ascend-effect-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.ascend-effect-row strong {
+  color: var(--gold-bright);
+}
+
+.ascend-req-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ascend-req-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.ascend-req-chip.req-ok {
+  color: var(--jade);
+  border-color: var(--jade-border);
+  background: var(--jade-bg);
+}
+
+.ascend-req-chip.req-lack {
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+/* 升阶确认弹窗 */
+.ascend-modal-card,
+.equip-modal-card,
+.armory-modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modal-pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ascend-modal-summary,
+.ascend-cost-panel {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ascend-modal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ascend-step-pill {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.ascend-gain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ascend-gain-row,
+.ascend-cost-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+
+.ascend-gain-row strong,
+.ascend-cost-row strong {
+  color: var(--gold-bright);
+}
+
+/* 装备选择弹窗 & 军械库弹窗 */
+.equip-modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.equip-silver-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-text);
+}
+
+.equip-empty-box {
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 16px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.equip-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.equip-item-row {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.equip-item-active {
+  background: var(--bg-card-tint);
+}
+
+.equip-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.equip-item-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.equip-q-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.equip-item-name {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.equip-item-bonus {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.equip-worn-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.equip-worn-self {
+  background: var(--jade-bg);
+  color: var(--jade);
+  border: 1px solid var(--jade-border);
+}
+
+.equip-worn-other {
+  background: var(--chip-bg);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.equip-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.equip-act-btn {
+  padding: 5px 9px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.armory-desc {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.armory-action-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.armory-result-card {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--gold);
+  border-radius: 9px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.armory-result-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.armory-bag-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.armory-bag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 28vh;
+  overflow-y: auto;
+}
+
+.armory-bag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+.armory-bag-left,
+.armory-bag-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 战斗结算掉落提示 */
+.settlement-drops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.settlement-drop-token,
+.settlement-drop-equip {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--gold-bg);
+  color: var(--gold-bright);
+}
+
+/* =========================================================
+   6★ 炫彩金卡（全息金边 + 斜向扫光 + 朱红金角标） & 6★ 虹彩战斗光晕
+   ========================================================= */
+
+@property --holo-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes holo-border-rotate {
+  from {
+    --holo-angle: 0deg;
+  }
+  to {
+    --holo-angle: 360deg;
+  }
+}
+
+@keyframes holo-foil-sweep {
+  0% {
+    transform: translate3d(-115%, 0, 0) skewX(-18deg);
+    filter: hue-rotate(0deg);
+    opacity: 0.14;
+  }
+  28% {
+    opacity: 0.42;
+    filter: hue-rotate(16deg);
+  }
+  52% {
+    transform: translate3d(115%, 0, 0) skewX(-18deg);
+    filter: hue-rotate(-14deg);
+    opacity: 0.34;
+  }
+  68% {
+    opacity: 0.12;
+    filter: hue-rotate(10deg);
+  }
+  100% {
+    transform: translate3d(115%, 0, 0) skewX(-18deg);
+    filter: hue-rotate(0deg);
+    opacity: 0.12;
+  }
+}
+
+@keyframes holo-sparks-twinkle {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.04);
+  }
+}
+
+/* 6★ 炫彩金卡：卡面框（不改变布局尺寸） */
+.holo-frame {
+  position: relative;
+  overflow: hidden;
+  border-color: #f4d378 !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 176, 0.78),
+    0 0 12px rgba(244, 211, 120, 0.52),
+    0 0 22px -4px rgba(124, 214, 255, 0.34);
+}
+
+.holo-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--holo-angle, 0deg),
+    #ffe282 0deg,
+    #ff86bc 52deg,
+    #ffd76a 108deg,
+    #6ef2c4 166deg,
+    #6ad6ff 224deg,
+    #c192ff 282deg,
+    #fff1b8 330deg,
+    #ffe282 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  animation: holo-border-rotate 5.6s linear infinite;
+}
+
+.holo-frame::after,
+.holo-frame.card-art-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -12% -45%;
+  background: linear-gradient(
+    116deg,
+    transparent 24%,
+    rgba(255, 224, 130, 0.16) 36%,
+    rgba(255, 134, 194, 0.22) 44%,
+    rgba(255, 252, 230, 0.44) 50%,
+    rgba(110, 228, 255, 0.24) 56%,
+    rgba(193, 146, 255, 0.18) 64%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.28;
+  animation: holo-foil-sweep 7.4s ease-in-out var(--sheen-delay, 0ms) infinite;
+}
+
+/* 6★ 炫彩金卡：容器级卡片（名册列表卡、详情卡、聚义堂阵容卡、抽卡结果卡） */
+.holo-card,
+.hero-card--holo {
+  position: relative;
+  overflow: hidden;
+  border-color: #f0cc6c;
+  box-shadow:
+    0 0 0 1px rgba(255, 232, 162, 0.46),
+    0 3px 14px rgba(201, 162, 74, 0.28),
+    0 0 20px -8px rgba(128, 214, 255, 0.28);
+}
+
+.hero-card--holo {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 216, 114, 0.14) 0%, transparent 56%),
+    radial-gradient(100% 90% at 0% 100%, rgba(124, 210, 255, 0.1) 0%, transparent 56%),
+    var(--bg-card);
+  border-left: 4px solid #f4d378;
+}
+
+.holo-card::before,
+.hero-card--holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--holo-angle, 0deg),
+    #ffe282 0deg,
+    #ff86bc 58deg,
+    #ffd76a 116deg,
+    #6ef2c4 176deg,
+    #6ad6ff 234deg,
+    #c192ff 292deg,
+    #ffe282 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  animation: holo-border-rotate 6.8s linear infinite;
+}
+
+.hero-card--holo::after,
+.lineup-slot.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: -15% -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 224, 130, 0.14) 42%,
+    rgba(255, 168, 214, 0.16) 50%,
+    rgba(120, 228, 255, 0.16) 58%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 1;
+  animation: holo-foil-sweep 8.2s ease-in-out infinite;
+}
+
+.hero-card--holo > *,
+.lineup-slot.holo-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* 详情卡避免 ::after 扫过按钮，仅保留流光边框与微金底韵 */
+.detail-hero-card.holo-card {
+  background:
+    radial-gradient(90% 42% at 18% 0%, rgba(255, 218, 120, 0.12) 0%, transparent 64%),
+    radial-gradient(85% 42% at 88% 0%, rgba(124, 214, 255, 0.08) 0%, transparent 64%),
+    var(--bg-card);
+}
+
+/* 聚义堂首页阵容卡 6★ 炫彩态 */
+.lineup-slot.lineup-slot--holo {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 222, 128, 0.2) 0%, transparent 72%),
+    var(--surface-elevated);
+}
+
+.lineup-slot.lineup-slot--holo .slot-name {
+  color: #ffe8a6;
+  text-shadow: 0 0 8px rgba(244, 211, 120, 0.42);
+}
+
+.lineup-slot.lineup-slot--holo .slot-sub {
+  color: #f4d378;
+}
+
+/* 抽卡结果 6★ 炫彩金卡：保留父级容器允许角标外溢，炫彩层落在 .gacha-cell-pic.holo-frame */
+.gacha-cell--holo .gacha-cell-name {
+  color: #ffe699;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(255, 215, 122, 0.45);
+}
+
+/* 战斗 6★ 立牌炫彩金框 */
+.standee-card.standee-card--holo {
+  box-shadow:
+    0 0 0 1px rgba(255, 240, 188, 0.88),
+    0 0 14px rgba(244, 211, 120, 0.65),
+    0 0 24px -2px var(--aura-1),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.standee-card.standee-card--holo.standee-card-active {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 244, 200, 0.96),
+    0 0 20px rgba(255, 216, 114, 0.82),
+    0 0 30px var(--aura-1);
+}
+
+.standee-card-dead.holo-frame::before,
+.standee-card-dead.holo-frame::after {
+  animation: none !important;
+  opacity: 0.25;
+}
+
+/* 角标「炫彩金卡」小印章（朱红底 + 金字金边，置于卡面下角不挡人物面部） */
+.holo-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #b82f24 0%, #831b14 100%);
+  color: #ffe79a;
+  border: 1px solid #f4d378;
+  border-radius: 3px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.58),
+    0 0 6px rgba(244, 211, 120, 0.42);
+  pointer-events: none;
+  user-select: none;
+}
+
+.holo-seal--corner {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 4;
+  font-size: 9px;
+  padding: 1px 4px;
+}
+
+.holo-seal--compact {
+  right: 2px;
+  bottom: 2px;
+  font-size: 7.5px;
+  padding: 0.5px 3px;
+  letter-spacing: 0.02em;
+}
+
+.holo-seal--above-pity {
+  bottom: 18px;
+}
+
+.holo-seal--standee {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 4;
+  font-size: 7px;
+  padding: 0.5px 3px;
+  letter-spacing: 0.02em;
+}
+
+.holo-seal--tag {
+  font-size: 0.62rem;
+  padding: 0 5px;
+  line-height: 1.35;
+}
+
+.holo-seal--mini {
+  font-size: 0.56rem;
+  padding: 0 4px;
+  margin-top: 1px;
+  align-self: center;
+  line-height: 1.3;
+}
+
+/* ===== 6★ HeroAura 彩虹多色增强层（虹彩描边光环 + 慢旋 conic 光环 + 金色星点） ===== */
+.hero-aura-prism-conic {
+  width: calc(320px * var(--aura-wheel-scale, 0.66));
+  height: calc(320px * var(--aura-wheel-scale, 0.66));
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 224, 125, 0.72) 0deg,
+    rgba(255, 118, 178, 0.62) 55deg,
+    rgba(255, 198, 92, 0.68) 110deg,
+    rgba(98, 240, 192, 0.62) 168deg,
+    rgba(96, 212, 255, 0.68) 225deg,
+    rgba(186, 138, 255, 0.66) 285deg,
+    rgba(255, 224, 125, 0.72) 360deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    transparent 0 34%,
+    #000000 56%,
+    #000000 76%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 0 34%,
+    #000000 56%,
+    #000000 76%,
+    transparent 96%
+  );
+  filter: blur(calc(11px * var(--aura-blur, 1))) saturate(1.28);
+  opacity: 0.76;
+  animation: hero-aura-spin-center 11s linear infinite reverse;
+}
+
+.hero-aura-prism-ring {
+  width: calc(272px * var(--aura-wheel-scale, 0.66));
+  height: calc(272px * var(--aura-wheel-scale, 0.66));
+  padding: 2.5px;
+  background: conic-gradient(
+    from 0deg,
+    #ffe48a 0deg,
+    #ff7cb8 56deg,
+    #ffd166 112deg,
+    #6af2c2 170deg,
+    #68d4ff 228deg,
+    #bd8eff 286deg,
+    #fff0b5 332deg,
+    #ffe48a 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 calc(6px * var(--aura-blur, 1)) rgba(255, 220, 120, 0.72));
+  opacity: 0.92;
+  animation: hero-aura-spin-center 7.6s linear infinite;
+}
+
+.hero-aura-gold-sparks {
+  width: calc(348px * var(--aura-wheel-scale, 0.66));
+  height: calc(348px * var(--aura-wheel-scale, 0.66));
+  background:
+    radial-gradient(2.4px 2.4px at 50% 6%, #fff5cc 55%, transparent 100%),
+    radial-gradient(2px 2px at 84% 20%, #ffd86f 55%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 94% 52%, #fff0b3 55%, transparent 100%),
+    radial-gradient(2px 2px at 80% 84%, #ffd86f 55%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 50% 94%, #fff5cc 55%, transparent 100%),
+    radial-gradient(2px 2px at 18% 82%, #ffd86f 55%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 7% 48%, #fff0b3 55%, transparent 100%),
+    radial-gradient(2px 2px at 20% 18%, #ffd86f 55%, transparent 100%);
+  filter: drop-shadow(0 0 4px rgba(255, 218, 114, 0.92));
+  opacity: 0.88;
+  animation: holo-sparks-twinkle 4.8s ease-in-out infinite;
+}
+
+/* 战斗立牌 6★ 光晕更显著，同时严控半径避免遮挡血条与技能播报条 */
+.standee-card-wrap .hero-aura--s6 {
+  --aura-power: 0.94;
+  --aura-wheel-scale: 0.4;
+  --aura-ribbon-w: 120px;
+  --aura-ribbon-h: 128px;
+}
+
+.standee-card-wrap .hero-aura--s6 .hero-aura-bloom {
+  width: calc(350px * var(--aura-wheel-scale, 0.4));
+  height: calc(350px * var(--aura-wheel-scale, 0.4));
+  opacity: 0.34;
+}
+
+.standee-card-wrap .hero-aura--s6 .hero-aura-prism-conic {
+  opacity: 0.86;
+}
+
+.standee-card-wrap .hero-aura--s6 .hero-aura-prism-ring {
+  opacity: 0.96;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-frame::before,
+  .holo-frame::after,
+  .holo-frame.card-art-sheen::after,
+  .holo-card::before,
+  .holo-card::after,
+  .hero-card--holo::before,
+  .hero-card--holo::after,
+  .lineup-slot.holo-card::after,
+  .hero-aura-prism-conic,
+  .hero-aura-prism-ring,
+  .hero-aura-gold-sparks {
+    animation: none !important;
+  }
+
+  /* 减弱动效时关闭扫光位移，保留静态金边与轻微虹彩 */
+  .holo-frame::after,
+  .holo-frame.card-art-sheen::after,
+  .hero-card--holo::after,
+  .lineup-slot.holo-card::after {
+    display: block !important;
+    inset: 0;
+    transform: none !important;
+    opacity: 0.2;
+    background: linear-gradient(
+      130deg,
+      rgba(255, 224, 130, 0.22) 0%,
+      rgba(255, 134, 194, 0.16) 35%,
+      rgba(110, 228, 255, 0.18) 70%,
+      rgba(193, 146, 255, 0.16) 100%
+    );
   }
 }

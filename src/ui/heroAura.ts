@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { GameConfig } from '../engine/types.ts';
 
 export const HERO_AURA_MOTIFS = [
   'flow',
@@ -286,6 +287,23 @@ export function hasHeroAura(
     return false;
   }
   return star >= 1 && config.starMax >= 1;
+}
+
+/**
+ * 判断某星级是否达到「炫彩金卡」阈值（满星，默认 6★ = config.starMax）。
+ * 1★~5★ 返回 false，6★ 及以上返回 true；非法值或 starMax < 1 返回 false。
+ */
+export function isHoloStar(
+  star: number,
+  config: Pick<GameConfig, 'starMax'>,
+): boolean {
+  if (!Number.isFinite(star) || !Number.isFinite(config.starMax)) {
+    return false;
+  }
+  if (config.starMax < 1) {
+    return false;
+  }
+  return star >= config.starMax;
 }
 
 export function heroAuraProps(

@@ -1,5 +1,7 @@
+import { createEmptyEquipRefs, EQUIP_ENHANCE_MAX } from '../engine/equipment.ts';
+import type { EquipInstance, HeroEquipRefs } from '../engine/types.ts';
 import type { PlayerState, RosterHero } from './gameState.ts';
-import { MAX_LINEUP_SIZE } from './gameState.ts';
+import { DEFAULT_CONFIG, MAX_LINEUP_SIZE } from './gameState.ts';
 
 export const SAVE_KEY = 'shuihu-save-v1';
 
@@ -20,27 +22,89 @@ function getDefaultStorage(): StorageLike | null {
   return null;
 }
 
-function isValidRosterHero(value: unknown): value is RosterHero {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as Record<string, unknown>;
+function isValidEquipRef(val: unknown): val is number | null {
   return (
-    typeof v.level === 'number' &&
-    Number.isFinite(v.level) &&
-    v.level >= 1 &&
-    typeof v.star === 'number' &&
-    Number.isFinite(v.star) &&
-    v.star >= 1 &&
-    typeof v.duplicates === 'number' &&
-    Number.isFinite(v.duplicates) &&
-    v.duplicates >= 0
+    val === null ||
+    (typeof val === 'number' && Number.isInteger(val) && val >= 1)
   );
 }
 
-function isValidPlayerState(value: unknown): value is PlayerState {
-  if (!value || typeof value !== 'object') return false;
+function isValidHeroEquip(value: unknown): value is HeroEquipRefs {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    isValidEquipRef(v.weapon) &&
+    isValidEquipRef(v.armor) &&
+    isValidEquipRef(v.mount)
+  );
+}
+
+function isValidEquipInstance(value: unknown): value is EquipInstance {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  const maxLv = DEFAULT_CONFIG.equipEnhanceMax ?? EQUIP_ENHANCE_MAX;
+  return (
+    typeof v.uid === 'number' &&
+    Number.isInteger(v.uid) &&
+    v.uid >= 1 &&
+    typeof v.defId === 'string' &&
+    v.defId.length > 0 &&
+    typeof v.level === 'number' &&
+    Number.isInteger(v.level) &&
+    v.level >= 0 &&
+    v.level <= maxLv
+  );
+}
+
+function isValidRosterHero(value: unknown): value is Partial<RosterHero> & {
+  level: number;
+  star: number;
+  duplicates: number;
+} {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  if (
+    typeof v.level !== 'number' ||
+    !Number.isFinite(v.level) ||
+    v.level < 1 ||
+    typeof v.star !== 'number' ||
+    !Number.isFinite(v.star) ||
+    v.star < 1 ||
+    typeof v.duplicates !== 'number' ||
+    !Number.isFinite(v.duplicates) ||
+    v.duplicates < 0
+  ) {
+    return false;
+  }
+  // ascend 为后加字段：老存档缺省视为 0，存在时必须是 0..ascendMax 的整数
+  if (
+    v.ascend !== undefined &&
+    (typeof v.ascend !== 'number' ||
+      !Number.isInteger(v.ascend) ||
+      v.ascend < 0 ||
+      v.ascend > DEFAULT_CONFIG.ascendMax)
+  ) {
+    return false;
+  }
+  // equip 为后加字段：老存档缺省视为全空，存在时必须包含合法 weapon/armor/mount
+  if (v.equip !== undefined && !isValidHeroEquip(v.equip)) {
+    return false;
+  }
+  return true;
+}
+
+function isValidPlayerState(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
   if (v.version !== 1) return false;
   if (typeof v.silver !== 'number' || !Number.isFinite(v.silver) || v.silver < 0) {
+    return false;
+  }
+  // tokens 为后加字段：老存档缺省视为 0，存在时必须是非负有限数
+  if (
+    v.tokens !== undefined &&
+    (typeof v.tokens !== 'number' || !Number.isFinite(v.tokens) || v.tokens < 0)
+  ) {
     return false;
   }
   if (
@@ -63,6 +127,22 @@ function isValidPlayerState(value: unknown): value is PlayerState {
   const rosterEntries = Object.entries(v.roster as Record<string, unknown>);
   for (const [, entry] of rosterEntries) {
     if (!isValidRosterHero(entry)) return false;
+  }
+  // equipment 为后加字段：老存档缺省视为 []
+  if (
+    v.equipment !== undefined &&
+    (!Array.isArray(v.equipment) || !v.equipment.every(isValidEquipInstance))
+  ) {
+    return false;
+  }
+  // nextEquipUid 为后加字段：老存档缺省视为 1
+  if (
+    v.nextEquipUid !== undefined &&
+    (typeof v.nextEquipUid !== 'number' ||
+      !Number.isInteger(v.nextEquipUid) ||
+      v.nextEquipUid < 1)
+  ) {
+    return false;
   }
   if (!v.gacha || typeof v.gacha !== 'object' || Array.isArray(v.gacha)) {
     return false;
@@ -110,9 +190,37 @@ export function load(storage?: StorageLike): PlayerState | null {
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isValidPlayerState(parsed)) return null;
-    // 老存档迁移：补 pendingIdle / minions 默认值
+
+    const rawRoster = parsed.roster as Record<
+      string,
+      Partial<RosterHero> & { level: number; star: number; duplicates: number }
+    >;
+    const migratedRoster: Record<string, RosterHero> = {};
+    for (const [id, entry] of Object.entries(rawRoster)) {
+      migratedRoster[id] = {
+        level: entry.level,
+        star: entry.star,
+        duplicates: entry.duplicates,
+        ascend: typeof entry.ascend === 'number' ? entry.ascend : 0,
+        equip: entry.equip
+          ? {
+              weapon: entry.equip.weapon,
+              armor: entry.equip.armor,
+              mount: entry.equip.mount,
+            }
+          : createEmptyEquipRefs(),
+      };
+    }
+
+    const base = parsed as unknown as PlayerState;
     return {
-      ...parsed,
+      ...base,
+      tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
+      roster: migratedRoster,
+      equipment: Array.isArray(parsed.equipment)
+        ? (parsed.equipment as EquipInstance[])
+        : [],
+      nextEquipUid: typeof parsed.nextEquipUid === 'number' ? parsed.nextEquipUid : 1,
       pendingIdle: typeof parsed.pendingIdle === 'number' ? parsed.pendingIdle : 0,
       minions: typeof parsed.minions === 'number' ? parsed.minions : 0,
     };

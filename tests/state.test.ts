@@ -64,7 +64,13 @@ test('createNewGame initializes INITIAL_SILVER silver, 5 starter heroes, stage 0
   assert.deepEqual(state.lineup, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   assert.equal(Object.keys(state.roster).length, 5);
   for (const id of STARTER_HERO_IDS) {
-    assert.deepEqual(state.roster[id], { level: 1, star: 1, duplicates: 0 });
+    assert.deepEqual(state.roster[id], {
+      level: 1,
+      star: 1,
+      duplicates: 0,
+      ascend: 0,
+      equip: { weapon: null, armor: null, mount: null },
+    });
   }
   assert.deepEqual(state.gacha, { pityCount: 0, totalPulls: 0 });
   assert.equal(state.lastTickTs, now);
@@ -104,7 +110,13 @@ test('levelUpHero deducts 20*curLevel silver, enforces levelCap, and rejects inv
     silver: 99999,
     roster: {
       ...s0.roster,
-      'hero-14': { level: config.levelCap, star: 1, duplicates: 0 },
+      'hero-14': {
+        level: config.levelCap,
+        star: 1,
+        duplicates: 0,
+        ascend: config.ascendMax,
+        equip: { weapon: null, armor: null, mount: null },
+      },
     },
   };
   const atCap = levelUpHero(capped, 'hero-14', config);
@@ -126,7 +138,13 @@ test('starUpHero promotes hero using engine starUp and rejects missing duplicate
     silver: 600,
     roster: {
       ...s0.roster,
-      'hero-14': { level: 1, star: 1, duplicates: 2 },
+      'hero-14': {
+        level: 1,
+        star: 1,
+        duplicates: 2,
+        ascend: 0,
+        equip: { weapon: null, armor: null, mount: null },
+      },
     },
   };
   const promoted = starUpHero(ready, 'hero-14', config);
@@ -143,7 +161,13 @@ test('toggleLineup supports removing, adding, unowned rejection, and 5-hero cap'
     ...s0,
     roster: {
       ...s0.roster,
-      'hero-01': { level: 1, star: 1, duplicates: 0 },
+      'hero-01': {
+        level: 1,
+        star: 1,
+        duplicates: 0,
+        ascend: 0,
+        equip: { weapon: null, armor: null, mount: null },
+      },
     },
   };
 
@@ -198,6 +222,8 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
     level: 1,
     star: 1,
     duplicates: 0,
+    ascend: 0,
+    equip: { weapon: null, armor: null, mount: null },
   });
 
   // Pull hero-01 again -> duplicates increments to 1

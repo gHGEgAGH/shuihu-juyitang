@@ -1,7 +1,7 @@
 import {
   calcPower,
   canStarUp,
-  levelStats,
+  heroFinalStats,
   starUpCost,
 } from '../engine/progress.ts';
 import type {
@@ -107,18 +107,39 @@ export interface StarUpPreview {
 
 export function buildStarUpPreview(
   hero: Pick<HeroDef, 'base'>,
-  entry: Pick<RosterHero, 'level' | 'star' | 'duplicates'>,
+  entry: Pick<RosterHero, 'level' | 'star' | 'duplicates'> & { ascend?: number },
   silver: number,
   config: GameConfig,
+  equipBonus?: Partial<Stats>,
 ): StarUpPreview {
   const cost = starUpCost(entry.star, config);
   const isMaxStar = cost === null;
   const nextStar = isMaxStar ? null : entry.star + 1;
 
-  const currentStats = levelStats(hero, entry.level, config, entry.star);
+  const currentStats = heroFinalStats(
+    hero,
+    {
+      level: entry.level,
+      star: entry.star,
+      ascend: entry.ascend ?? 0,
+      equipBonus,
+    },
+    config,
+  );
   const currentPower = calcPower(currentStats, config);
   const nextStats =
-    nextStar !== null ? levelStats(hero, entry.level, config, nextStar) : null;
+    nextStar !== null
+      ? heroFinalStats(
+          hero,
+          {
+            level: entry.level,
+            star: nextStar,
+            ascend: entry.ascend ?? 0,
+            equipBonus,
+          },
+          config,
+        )
+      : null;
   const nextPower = nextStats !== null ? calcPower(nextStats, config) : null;
   const powerDelta = nextPower !== null ? nextPower - currentPower : 0;
 
