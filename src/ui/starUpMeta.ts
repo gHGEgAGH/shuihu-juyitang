@@ -19,7 +19,7 @@ export const STAR_UP_POWER_ROLL_MS = 680;
 /** 朱红印章盖落延迟（ms） */
 export const STAR_UP_STAMP_DELAY_MS = 420;
 /** 满星状态统一文案 */
-export const MAX_STAR_STATUS_TEXT = '已列天罡正位';
+export const MAX_STAR_STATUS_TEXT = '已臻天罡无极';
 
 export interface StarRankTier {
   star: number;
@@ -30,6 +30,13 @@ export interface StarRankTier {
 }
 
 const STAR_RANK_TIERS: Readonly<Record<number, StarRankTier>> = {
+  1: {
+    star: 1,
+    seal: '初入',
+    seatLabel: '第 1 阶 · 初入聚义',
+    headline: '天罡星位 · 初入聚义',
+    flavor: '初上梁山，星位初定，一点微光随行。',
+  },
   2: {
     star: 2,
     seal: '初定',
@@ -55,14 +62,23 @@ const STAR_RANK_TIERS: Readonly<Record<number, StarRankTier>> = {
     star: 5,
     seal: '正位',
     seatLabel: '第 5 阶 · 星宿圆满',
-    headline: `天罡星位 +1 · ${MAX_STAR_STATUS_TEXT}`,
+    headline: '天罡星位 +1 · 已列天罡正位',
     flavor: '星宿归位圆满无缺，梁山英名千古留芳！',
+  },
+  6: {
+    star: 6,
+    seal: '天位',
+    seatLabel: '第 6 阶 · 天罡无极',
+    headline: '天罡星位 +1 · 天虹加身',
+    flavor: '星宿圆满再破一重，七彩虹光冲霄照彻水泊！',
   },
 };
 
 export function getStarRankTier(targetStar: number): StarRankTier {
-  const clamped = Math.max(2, Math.min(5, Math.floor(targetStar)));
-  return STAR_RANK_TIERS[clamped] ?? STAR_RANK_TIERS[5];
+  const clamped = Number.isFinite(targetStar)
+    ? Math.max(1, Math.min(6, Math.floor(targetStar)))
+    : 1;
+  return STAR_RANK_TIERS[clamped] ?? STAR_RANK_TIERS[6];
 }
 
 export interface StarUpPreview {

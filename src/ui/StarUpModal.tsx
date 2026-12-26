@@ -9,6 +9,8 @@ import {
 import type { GameConfig, HeroDef } from '../engine/types.ts';
 import type { RosterHero } from '../state/gameState.ts';
 import { heroArtUrl } from './heroArt.ts';
+import HeroAura from './HeroAura.tsx';
+import { heroAuraProps, heroAuraTier, heroAuraVars } from './heroAura.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
 import {
   buildStarUpPreview,
@@ -46,9 +48,13 @@ interface CeremonySnapshot {
 function ModalHeroPortrait({
   hero,
   size,
+  className,
+  style,
 }: {
   hero: HeroDef;
   size: 'preview' | 'ceremony';
+  className?: string;
+  style?: CSSProperties;
 }) {
   const src = heroArtUrl(hero.name);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -57,7 +63,10 @@ function ModalHeroPortrait({
 
   return (
     <div
-      className={`starup-portrait starup-portrait-${size} hero-art-rarity-${hero.rarity}`}
+      className={`starup-portrait starup-portrait-${size} hero-art-rarity-${hero.rarity}${
+        className ? ` ${className}` : ''
+      }`}
+      style={style}
     >
       {showImg ? (
         <img
@@ -97,8 +106,12 @@ function CeremonyView({
   );
 
   const starIndices = Array.from({ length: maxStar }, (_, idx) => idx + 1);
-  const igniteDelayMs = Math.min(snapshot.fromStar, 4) * 65 + 120;
+  const igniteDelayMs = Math.min(snapshot.fromStar, 5) * 65 + 120;
   const stampDelayMs = Math.max(STAR_UP_STAMP_DELAY_MS, igniteDelayMs + 200);
+  const auraConfig = { starMax: maxStar };
+  const aura = heroAuraProps(hero.id, snapshot.toStar, auraConfig);
+  const frameTier = aura?.tier ?? heroAuraTier(snapshot.toStar, auraConfig);
+  const auraVars = aura?.style ?? heroAuraVars(hero.id);
 
   return (
     <div
@@ -117,17 +130,30 @@ function CeremonyView({
         }
       }}
     >
-      <div className="starup-ceremony-aura" aria-hidden="true" />
-      <div className="starup-ceremony-ring" aria-hidden="true" />
-      <div className="starup-ceremony-rays" aria-hidden="true" />
-
       <div className="starup-ceremony-top-tag">
         <span className="modal-seal">排座次</span>
         <span className="starup-seat-pill">{snapshot.tier.seatLabel}</span>
       </div>
 
       <div className="starup-ceremony-portrait-wrap">
-        <ModalHeroPortrait hero={hero} size="ceremony" />
+        <HeroAura
+          heroId={hero.id}
+          star={snapshot.toStar}
+          config={auraConfig}
+          size="ceremony"
+        />
+        {frameTier === 6 ? (
+          <div className="starup-frame-f6" style={auraVars}>
+            <ModalHeroPortrait hero={hero} size="ceremony" />
+          </div>
+        ) : (
+          <ModalHeroPortrait
+            hero={hero}
+            size="ceremony"
+            className={`starup-frame-f${frameTier}`}
+            style={auraVars}
+          />
+        )}
         <div
           className="starup-seal-stamp"
           style={
@@ -157,7 +183,7 @@ function CeremonyView({
               className={`starup-ceremony-star ${stateClass}`}
               style={
                 {
-                  '--star-delay': `${Math.min(slot - 1, 4) * 65}ms`,
+                  '--star-delay': `${Math.min(slot - 1, 5) * 65}ms`,
                   '--ignite-delay': `${igniteDelayMs}ms`,
                 } as CSSProperties
               }

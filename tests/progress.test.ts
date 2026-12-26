@@ -109,12 +109,16 @@ test('starUpCost, canStarUp, and starUp enforce requirements and max star', () =
   assert.deepEqual(starUpCost(2, config), { dup: 2, silver: 2000 });
   assert.deepEqual(starUpCost(3, config), { dup: 3, silver: 6000 });
   assert.deepEqual(starUpCost(4, config), { dup: 3, silver: 15000 });
-  assert.equal(starUpCost(5, config), null);
+  assert.deepEqual(starUpCost(5, config), { dup: 5, silver: 30000 });
+  assert.equal(starUpCost(6, config), null);
 
   assert.equal(canStarUp(1, 0, 500, config), false);
   assert.equal(canStarUp(1, 1, 499, config), false);
   assert.equal(canStarUp(1, 1, 500, config), true);
-  assert.equal(canStarUp(5, 99, 999999, config), false);
+  assert.equal(canStarUp(5, 4, 30000, config), false);
+  assert.equal(canStarUp(5, 5, 29999, config), false);
+  assert.equal(canStarUp(5, 5, 30000, config), true);
+  assert.equal(canStarUp(6, 99, 999999, config), false);
 
   const initial = { star: 1, duplicates: 3, silver: 3000 };
   const step1 = starUp(initial, config);

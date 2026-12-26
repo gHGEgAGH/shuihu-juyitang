@@ -252,6 +252,7 @@ export default function App() {
             key={battleState.id}
             session={battleState.session}
             totalStages={DEFAULT_STAGES.length}
+            config={DEFAULT_CONFIG}
             onCommitResult={handleCommitBattle}
             onClose={() => setBattleState(null)}
             onRetry={(stageId) => handleStartBattle(stageId)}

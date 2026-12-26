@@ -8,7 +8,7 @@
   "levelGrowth": 0.06,
   "levelCap": 60,
   "starMult": 1.25,
-  "starMax": 5,
+  "starMax": 6,
   "rarityMult": {
     "SSR": 1.0,
     "SR": 0.8,
@@ -38,7 +38,8 @@
     "2": { "dup": 1, "silver": 500 },
     "3": { "dup": 2, "silver": 2000 },
     "4": { "dup": 3, "silver": 6000 },
-    "5": { "dup": 3, "silver": 15000 }
+    "5": { "dup": 3, "silver": 15000 },
+    "6": { "dup": 5, "silver": 30000 }
   },
   "maxRounds": 20,
   "rageMax": 100

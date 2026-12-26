@@ -1,0 +1,342 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>升星弹窗 · 虹光六档（1★~6★）样张 v3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07090c;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#e9dcc2;padding:24px 20px 34px}
+h1{font:700 21px/1.4 "KaiTi","STKaiti",serif;letter-spacing:2px;color:#ffd77a;text-align:center;margin-bottom:6px}
+.page-sub{text-align:center;font-size:12.5px;color:#9fb3a3;margin-bottom:20px;line-height:1.7}
+.page-sub b{color:#ffe1a0}
+.grid{display:grid;grid-template-columns:repeat(3,380px);gap:22px 20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.cap{font-size:12.5px;letter-spacing:.4px;color:#e9dcc2;text-align:center;line-height:1.5}
+.cap b{color:#ffd77a;font-size:13.5px}
+.cap-sub{display:block;font-size:11px;color:#8ea394;margin-top:1px}
+.frame{width:380px;height:612px;border-radius:24px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 26%, #1b2a22 0%, #101a15 46%, #070b09 100%);
+  box-shadow:0 16px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05)}
+.bg-hint{position:absolute;inset:0;opacity:.6;
+  background:
+    radial-gradient(2px 2px at 14% 9%, rgba(255,220,150,.45), transparent),
+    radial-gradient(1.6px 1.6px at 78% 13%, rgba(200,230,255,.4), transparent),
+    radial-gradient(1.8px 1.8px at 36% 5%, rgba(255,255,255,.35), transparent),
+    radial-gradient(1.5px 1.5px at 88% 82%, rgba(200,230,255,.35), transparent),
+    radial-gradient(1.6px 1.6px at 9% 88%, rgba(255,220,150,.35), transparent);
+  mask-image:radial-gradient(circle at 50% 45%, transparent 0 42%, #000 86%);
+  -webkit-mask-image:radial-gradient(circle at 50% 45%, transparent 0 42%, #000 86%);}
+
+/* ===== 升星弹窗卡（对齐游戏 .starup-ceremony-card 松烟墨绿） ===== */
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:322px;padding:16px 14px 12px;border-radius:16px;
+  border:2px solid #e2bb62;overflow:visible;
+  background:radial-gradient(circle at 50% 30%, #2a3a26 0%, #1a261c 58%, #101813 100%);
+  box-shadow:0 0 30px rgba(201,162,74,.36), 0 14px 34px rgba(0,0,0,.72);
+  display:flex;flex-direction:column;align-items:center;gap:9px}
+.tag{position:relative;z-index:5;display:inline-flex;align-items:center;gap:7px}
+.seal{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:6px;
+  background:linear-gradient(160deg,#bd3f2f,#8f2a1f);border:1.5px solid #f2d48a;color:#ffe9bd;
+  font:700 11px/1.2 "KaiTi","STKaiti",serif;letter-spacing:2px}
+.seat{font-size:11px;font-weight:800;color:#ffd77a;background:rgba(24,34,28,.9);border:1px solid #c9a24a;padding:3px 9px;border-radius:999px}
+.pwrap{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:6px 0}
+.pcard{position:relative;z-index:3;width:146px;height:219px;border-radius:11px;object-fit:cover;display:block}
+.stamp{position:absolute;right:-20px;bottom:-6px;z-index:6;width:42px;height:42px;border-radius:6px;
+  border:2.5px solid #f0cc78;background:rgba(189,63,47,.95);
+  box-shadow:inset 0 0 0 1.5px rgba(255,232,164,.45), 0 3px 10px rgba(0,0,0,.55);
+  color:#ffe9bd;font:900 12px/1 "KaiTi","STKaiti",serif;letter-spacing:1px;
+  display:flex;align-items:center;justify-content:center;transform:rotate(-7deg)}
+.stars{position:relative;z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:4px 12px;border-radius:999px;
+  background:rgba(17,26,21,.86);border:1px solid rgba(201,162,74,.45)}
+.st{font-size:23px;line-height:1}
+.st.kept{color:#c9a24a;text-shadow:0 1px 4px rgba(201,162,74,.45)}
+.st.lit{color:#f6d788;text-shadow:0 0 14px rgba(236,200,114,.95),0 0 4px rgba(189,63,47,.45)}
+.st.empty{color:rgba(147,168,152,.32)}
+.copy{position:relative;z-index:5;text-align:center;display:flex;flex-direction:column;gap:4px}
+.copy h2{font-size:16px;font-weight:900;color:#f6d788;letter-spacing:.5px}
+.hero-line{font-size:12.5px;font-weight:800;color:#e9dcc2}
+.hero-line .nick{color:#c9d8b8}
+.hero-line .step{color:#ffd77a;margin-left:3px}
+.flavor{font-size:11px;color:#9db0a2;line-height:1.45}
+.power{position:relative;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;
+  background:rgba(20,30,24,.85);border:1px solid #c9a24a}
+.power .muted{font-size:10.5px;color:#9db0a2}
+.power strong{font-size:17px;font-weight:900;color:#ff9d7a;font-variant-numeric:tabular-nums}
+.delta{font-size:11px;font-weight:800;color:#9ff0b4}
+.hint{position:relative;z-index:5;font-size:10px;color:#8ea394}
+
+/* ===== 卡框分档 ===== */
+.f1 .pcard{border:1.5px solid rgba(232,192,106,.5);box-shadow:0 0 10px -4px var(--c1)}
+.f2 .pcard{border:1.5px solid var(--c2);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 0 14px -3px var(--c1),0 0 26px -10px var(--c2)}
+.f3 .pcard{border:2px solid var(--c2);box-shadow:0 0 0 1px var(--c2),0 0 18px -2px var(--c1),0 0 34px -8px var(--c3)}
+.f4 .pcard{border:2px solid var(--c3);box-shadow:0 0 0 1.5px var(--c2),0 0 22px -2px var(--c1),0 0 44px -8px var(--c3)}
+.f5 .pcard{border:2.5px solid var(--c3);box-shadow:0 0 0 2px var(--c2),0 0 28px var(--c1),0 0 58px -8px var(--c3),0 0 100px -16px var(--c3)}
+.pframe6{position:relative;z-index:3;padding:3px;border-radius:15px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 26px var(--c1),0 0 58px -6px var(--c3),0 0 116px -16px var(--c3)}
+.pframe6::before{content:'';position:absolute;inset:-75%;background:conic-gradient(from 0deg,var(--c1),var(--c3),var(--c2),var(--c1),var(--c3),var(--c2),var(--c1));animation:spinC 5.5s linear infinite}
+.pframe6 img{position:relative;z-index:1;display:block;width:146px;height:219px;border-radius:12px;border:1.5px solid rgba(255,255,255,.72);object-fit:cover}
+
+/* ===== 虹光核心 ===== */
+.aura{position:absolute;left:50%;top:50%;width:0;height:0;z-index:1;pointer-events:none;border-radius:0}
+.aura > div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+.core{width:190px;height:190px;background:radial-gradient(circle,var(--c3) 0%,var(--c2) 32%,var(--c1) 52%,transparent 72%);filter:blur(11px);opacity:var(--core-op,.5)}
+.halo{width:var(--halo,190px);height:var(--halo,190px);background:conic-gradient(from 0deg,var(--c1),var(--c2) 24%,var(--c3) 44%,var(--c1) 62%,var(--c2) 82%,var(--c1));filter:blur(16px) saturate(1.22);opacity:var(--h-op,.2);animation:spin var(--spin,18s) linear infinite}
+.sub{width:calc(var(--halo,200px)*.92);height:calc(var(--halo,200px)*.92);opacity:var(--sub-op,.4);pointer-events:none}
+.sub-snow{background:
+  radial-gradient(2px 2px at 18% 22%,#fff 60%,transparent),
+  radial-gradient(1.6px 1.6px at 78% 26%,var(--c3) 60%,transparent),
+  radial-gradient(1.8px 1.8px at 64% 74%,#fff 60%,transparent),
+  radial-gradient(1.5px 1.5px at 30% 66%,var(--c3) 60%,transparent),
+  radial-gradient(1.4px 1.4px at 46% 12%,#fff 60%,transparent),
+  radial-gradient(1.4px 1.4px at 12% 52%,var(--c3) 60%,transparent);
+  filter:drop-shadow(0 0 4px var(--c1));animation:drift 3.4s ease-in-out infinite alternate}
+.sub-flame{background:conic-gradient(from 90deg,var(--c1),var(--c2) 20%,var(--c3) 42%,var(--c1) 60%,var(--c2) 80%,var(--c1));filter:blur(13px) saturate(1.35) brightness(1.06);animation:spin calc(var(--spin,10s)*.6) linear infinite reverse,flick .6s ease-in-out infinite alternate}
+.sub-holy{background:repeating-conic-gradient(from 0deg,var(--c3) 0 4deg,transparent 4deg 14deg,var(--c2) 14deg 18deg,transparent 18deg 30deg);
+  -webkit-mask-image:radial-gradient(circle,transparent 0 38%,#000 54%,#000 78%,transparent 92%);
+  mask-image:radial-gradient(circle,transparent 0 38%,#000 54%,#000 78%,transparent 92%);
+  filter:blur(2px) brightness(1.12);animation:spin calc(var(--spin,10s)*1.35) linear infinite}
+.sub-flow{background:conic-gradient(from 0deg,var(--c1),var(--c2) 28%,transparent 46%,var(--c1) 60%,var(--c3) 78%,var(--c1));filter:blur(15px) saturate(1.1);animation:spin calc(var(--spin,10s)*1.25) linear infinite reverse}
+
+.ring{width:var(--ring,150px);height:var(--ring,150px);border:var(--ring-w,1.5px) solid var(--c2);box-shadow:0 0 10px var(--c1),inset 0 0 12px -4px var(--c1);opacity:var(--ring-op,.35);animation:ringBreathe 2.8s ease-in-out infinite}
+.ring.r2{width:var(--ring2,232px);height:var(--ring2,232px);border:1.5px dashed var(--c3);box-shadow:0 0 12px var(--c1);opacity:.75;animation:spin 18s linear infinite reverse}
+.wheel{width:366px;height:366px;
+  background:conic-gradient(from 0deg,transparent 0 6%,var(--c3) 13%,transparent 22%,var(--c1) 32%,transparent 42%,var(--c2) 54%,transparent 64%,var(--c3) 74%,transparent 82%,var(--c1) 91%,transparent 100%);
+  -webkit-mask-image:radial-gradient(circle,transparent 0 56%,#000 69%,#000 84%,transparent 93%);
+  mask-image:radial-gradient(circle,transparent 0 56%,#000 69%,#000 84%,transparent 93%);
+  filter:blur(9px);opacity:.78;animation:spin 10s linear infinite}
+.wheel2{width:338px;height:338px;border:2px solid var(--c3);box-shadow:0 0 18px var(--c1),inset 0 0 16px var(--c2);opacity:.6}
+.wheel3{width:360px;height:360px;border:1px solid var(--c2);box-shadow:0 0 14px var(--c1);opacity:.42}
+.bloom{width:470px;height:470px;background:radial-gradient(circle,var(--c1) 0%,transparent 62%);filter:blur(26px);opacity:.32}
+
+.aura > .rays{width:0;height:0;border-radius:0}
+.rays i{position:absolute;left:50%;top:50%;width:20px;height:var(--len);margin-left:-10px;margin-top:calc(var(--len)/-2);
+  background:linear-gradient(180deg,transparent 0,var(--c3) 26%,#fff 50%,var(--c3) 74%,transparent 100%);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  filter:blur(.5px) drop-shadow(0 0 7px var(--c1));opacity:var(--ray-op,.55)}
+.rays i.short{width:13px;margin-left:-6.5px;opacity:calc(var(--ray-op,.55)*.8);animation:rayPulse 2.2s ease-in-out infinite}
+
+/* ===== 流光曲线（SVG 轨道 + 流动光带，替代 6★ 粒子） ===== */
+.aura > .ribbons{position:absolute;left:50%;top:50%;width:340px;height:360px;transform:translate(-50%,-50%);
+  border-radius:0;overflow:visible;filter:drop-shadow(0 0 6px var(--c1)) drop-shadow(0 0 14px var(--c2))}
+.ribbons .track{fill:none;stroke:var(--c1);stroke-width:1;opacity:.2}
+.ribbons .flow{fill:none;stroke-linecap:round;opacity:var(--op,.9);
+  stroke-dasharray:var(--dash,24 76);
+  animation:ribbonFlow var(--dur,3s) linear infinite}
+@keyframes ribbonFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+
+/* 分档参数 */
+.t1{--core-op:.46}
+.t2{--core-op:.54;--halo:200px;--h-op:.26;--spin:20s;--sub-op:.22;--ring-op:0}
+.t3{--core-op:.62;--halo:232px;--h-op:.4;--spin:14s;--sub-op:.46;--ring:162px;--ring-op:.55;--ring-w:1.5px;--ray-op:0}
+.t4{--core-op:.68;--halo:260px;--h-op:.54;--spin:10s;--sub-op:.62;--ring:184px;--ring-op:.9;--ring-w:2.5px;--ray-op:.72}
+.t5{--core-op:.74;--halo:292px;--h-op:.7;--spin:7s;--sub-op:.78;--ring:208px;--ring-op:1;--ring-w:3px;--ray-op:.85}
+.t6{--core-op:.86;--halo:318px;--h-op:.82;--spin:4.4s;--sub-op:.9;--ring:214px;--ring-op:1;--ring-w:3px;--ring2:252px;--ray-op:.95}
+
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinC{to{transform:rotate(360deg)}}
+@keyframes ringBreathe{0%,100%{opacity:calc(var(--ring-op,.5)*.75);transform:translate(-50%,-50%) scale(.975)}50%{opacity:var(--ring-op,.5);transform:translate(-50%,-50%) scale(1.03)}}
+@keyframes rayPulse{0%,100%{opacity:.3}50%{opacity:.75}}
+@keyframes drift{from{transform:translate(-50%,-50%) translateY(4px)}to{transform:translate(-50%,-50%) translateY(-5px)}}
+@keyframes flick{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.07)}}
+</style></head><body>
+<h1>升星弹窗 · 本命虹光六档（1★ → 6★）v2</h1>
+<div class="page-sub">每档新增一种可见元素拉开层次：1★ 底光 → 2★ 底光慢旋 → 3★ 细光环+光形 → 4★ 亮光环+短星芒 → 5★ 长星芒+1 条流光曲线 → <b>6★ 双光环 + 外圈流光光轮 + 8 星芒 + 4 条流光曲线 + 虹彩描边</b><br>
+v3：去掉了 6★ 的<b>矩形齿光轮</b>（改为柔和流光光轮）与条形星芒（改为尖头星芒）；6★ 无粒子，用<b>流光曲线</b>（绕卡流动的光带）；图鉴页保持无虹光；升星弹窗用<b>带边框卡面</b>，不抠图建模。</div>
+<div class="grid">
+
+  <div class="col">
+    <div class="cap"><b>1★ 初光</b> · 林冲（豹子头）<span class="cap-sub">仅静态底光（不旋转 / 无环 / 无芒）</span></div>
+    <div class="frame f1" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 1 阶 · 初入聚义</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t1" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div></div>
+          <img class="pcard" src="../../public/art/shuihu_card/林冲.webp" alt="">
+          <div class="stamp">初入</div>
+        </div>
+        <div class="stars"><span class="st lit">★</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span></div>
+        <div class="copy">
+          <h2>天罡星位 · 初入聚义</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（1★）</span></p>
+          <p class="flavor">初上梁山，星位初定，一点微光随行。</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>1,450</strong></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>2★ 微芒</b> · 林冲（豹子头）<span class="cap-sub">底光慢旋 20s（仍无光环、无星芒）</span></div>
+    <div class="frame f2" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 2 阶 · 初入聚义</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t2" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div><div class="halo"></div></div>
+          <img class="pcard" src="../../public/art/shuihu_card/林冲.webp" alt="">
+          <div class="stamp">初定</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st lit">★</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 初定座次</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（1★ → 2★）</span></p>
+          <p class="flavor">忠义堂前初定席位，星辉破云而出。</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>1,812</strong><span class="delta">+362</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>3★ 流光</b> · 林冲（豹子头）<span class="cap-sub">+ 细光环 + 本命光形副层</span></div>
+    <div class="frame f3" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 3 阶 · 梁山中坚</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t3" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div><div class="halo"></div><div class="sub sub-snow"></div><div class="ring r1"></div></div>
+          <img class="pcard" src="../../public/art/shuihu_card/林冲.webp" alt="">
+          <div class="stamp">中坚</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span><span class="st empty">☆</span><span class="st empty">☆</span><span class="st empty">☆</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 梁山中坚</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（2★ → 3★）</span></p>
+          <p class="flavor">水泊声威日隆，足堪独领一军破阵。</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>2,265</strong><span class="delta">+453</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>4★ 华彩</b> · 林冲（豹子头）<span class="cap-sub">+ 光环加粗变亮 + 4 道短星芒</span></div>
+    <div class="frame f4" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 4 阶 · 聚义上将</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t4" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div><div class="halo"></div><div class="sub sub-snow"></div><div class="ring r1"></div><div class="rays"><i class="short" style="--len:236px;transform:rotate(0deg)"></i><i class="short" style="--len:236px;transform:rotate(90deg)"></i><i class="short" style="--len:168px;transform:rotate(45deg)"></i><i class="short" style="--len:168px;transform:rotate(135deg)"></i></div></div>
+          <img class="pcard" src="../../public/art/shuihu_card/林冲.webp" alt="">
+          <div class="stamp">上将</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span><span class="st empty">☆</span><span class="st empty">☆</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 聚义上将</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（3★ → 4★）</span></p>
+          <p class="flavor">石碣星芒映照山寨，虎将威名震八方。</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>2,831</strong><span class="delta">+566</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>5★ 满虹</b> · 林冲（豹子头）<span class="cap-sub">+ 4 道长星芒 + 1 条流光曲线 + 加粗亮单光环</span></div>
+    <div class="frame f5" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 5 阶 · 星宿圆满</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t5" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div><div class="halo"></div><div class="sub sub-snow"></div><div class="ring r1"></div><div class="rays"><i class="long" style="--len:286px;transform:rotate(0deg)"></i><i class="long" style="--len:286px;transform:rotate(90deg)"></i><i class="long" style="--len:196px;transform:rotate(45deg)"></i><i class="long" style="--len:196px;transform:rotate(135deg)"></i></div><svg class="ribbons" viewBox="0 0 340 360" aria-hidden="true"><defs><linearGradient id="rg-f5-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient></defs><ellipse class="track" cx="170" cy="180" rx="132" ry="48" transform="rotate(18 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="132" ry="48" transform="rotate(18 170 180)" stroke="url(#rg-f5-1)" stroke-width="2.6" pathLength="100" style="--dash:28 72;--dur:3.2s;--op:0.85"/></svg></div>
+          <img class="pcard" src="../../public/art/shuihu_card/林冲.webp" alt="">
+          <div class="stamp">正位</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span><span class="st empty">☆</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 已列天罡正位</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（4★ → 5★）</span></p>
+          <p class="flavor">星宿归位圆满无缺，梁山英名千古留芳！</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>3,539</strong><span class="delta">+708</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>6★ 天虹</b> · 林冲（豹子头）<span class="cap-sub">双光环 + 外圈流光光轮 + 8 星芒 + 4 条流光曲线 + 虹彩边框</span></div>
+    <div class="frame f6" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 6 阶 · 天罡无极</span></div>
+        <div class="pwrap">
+          <div class="aura mot-snow t6" style="--c1:#cfe8ff;--c2:#7fb6ff;--c3:#ffffff"><div class="core"></div><div class="halo"></div><div class="sub sub-snow"></div><div class="ring r1"></div><div class="bloom"></div><div class="wheel"></div><div class="wheel2"></div><div class="wheel3"></div><div class="ring r2"></div><div class="rays"><i class="long" style="--len:368px;transform:rotate(0deg)"></i><i class="long" style="--len:368px;transform:rotate(90deg)"></i><i class="long" style="--len:282px;transform:rotate(45deg)"></i><i class="long" style="--len:282px;transform:rotate(135deg)"></i><i class="short" style="--len:186px;transform:rotate(22.5deg)"></i><i class="short" style="--len:186px;transform:rotate(67.5deg)"></i><i class="short" style="--len:186px;transform:rotate(112.5deg)"></i><i class="short" style="--len:186px;transform:rotate(157.5deg)"></i></div><svg class="ribbons" viewBox="0 0 340 360" aria-hidden="true"><defs><linearGradient id="rg-f6-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f6-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f6-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f6-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient></defs><ellipse class="track" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)" stroke="url(#rg-f6-1)" stroke-width="3.4" pathLength="100" style="--dash:30 70;--dur:2.6s;--op:0.98"/><ellipse class="track" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)" stroke="url(#rg-f6-2)" stroke-width="3.0" pathLength="100" style="--dash:28 72;--dur:3.2s;--op:0.95"/><ellipse class="track" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)" stroke="url(#rg-f6-3)" stroke-width="2.6" pathLength="100" style="--dash:26 74;--dur:3.8s;--op:0.9"/><ellipse class="track" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)" stroke="url(#rg-f6-4)" stroke-width="2.2" pathLength="100" style="--dash:24 76;--dur:4.6s;--op:0.85"/></svg></div>
+          <div class="pframe6"><img src="../../public/art/shuihu_card/林冲.webp" alt=""></div>
+          <div class="stamp">天位</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 天虹加身</h2>
+          <p class="hero-line"><span class="nick">豹子头</span> · 林冲<span class="step">（5★ → 6★）</span></p>
+          <p class="flavor">星宿圆满再破一重，七彩虹光冲霄照彻水泊！</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>4,424</strong><span class="delta">+885</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>6★ 天虹</b> · 武松（行者）<span class="cap-sub">双光环 + 外圈流光光轮 + 8 星芒 + 4 条流光曲线 + 虹彩边框</span></div>
+    <div class="frame f6" style="--c1:#ffb347;--c2:#ff5a3c;--c3:#ffe9a8">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 6 阶 · 天罡无极</span></div>
+        <div class="pwrap">
+          <div class="aura mot-flame t6" style="--c1:#ffb347;--c2:#ff5a3c;--c3:#ffe9a8"><div class="core"></div><div class="halo"></div><div class="sub sub-flame"></div><div class="ring r1"></div><div class="bloom"></div><div class="wheel"></div><div class="wheel2"></div><div class="wheel3"></div><div class="ring r2"></div><div class="rays"><i class="long" style="--len:368px;transform:rotate(0deg)"></i><i class="long" style="--len:368px;transform:rotate(90deg)"></i><i class="long" style="--len:282px;transform:rotate(45deg)"></i><i class="long" style="--len:282px;transform:rotate(135deg)"></i><i class="short" style="--len:186px;transform:rotate(22.5deg)"></i><i class="short" style="--len:186px;transform:rotate(67.5deg)"></i><i class="short" style="--len:186px;transform:rotate(112.5deg)"></i><i class="short" style="--len:186px;transform:rotate(157.5deg)"></i></div><svg class="ribbons" viewBox="0 0 340 360" aria-hidden="true"><defs><linearGradient id="rg-f7-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f7-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f7-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f7-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient></defs><ellipse class="track" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)" stroke="url(#rg-f7-1)" stroke-width="3.4" pathLength="100" style="--dash:30 70;--dur:2.6s;--op:0.98"/><ellipse class="track" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)" stroke="url(#rg-f7-2)" stroke-width="3.0" pathLength="100" style="--dash:28 72;--dur:3.2s;--op:0.95"/><ellipse class="track" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)" stroke="url(#rg-f7-3)" stroke-width="2.6" pathLength="100" style="--dash:26 74;--dur:3.8s;--op:0.9"/><ellipse class="track" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)" stroke="url(#rg-f7-4)" stroke-width="2.2" pathLength="100" style="--dash:24 76;--dur:4.6s;--op:0.85"/></svg></div>
+          <div class="pframe6"><img src="../../public/art/shuihu_card/武松.webp" alt=""></div>
+          <div class="stamp">天位</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 天虹加身</h2>
+          <p class="hero-line"><span class="nick">行者</span> · 武松<span class="step">（5★ → 6★）</span></p>
+          <p class="flavor">星宿圆满再破一重，七彩虹光冲霄照彻水泊！</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>4,424</strong><span class="delta">+885</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>6★ 天虹</b> · 鲁智深（花和尚）<span class="cap-sub">双光环 + 外圈流光光轮 + 8 星芒 + 4 条流光曲线 + 虹彩边框</span></div>
+    <div class="frame f6" style="--c1:#ffd34e;--c2:#ffb347;--c3:#8ff2b0">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 6 阶 · 天罡无极</span></div>
+        <div class="pwrap">
+          <div class="aura mot-holy t6" style="--c1:#ffd34e;--c2:#ffb347;--c3:#8ff2b0"><div class="core"></div><div class="halo"></div><div class="sub sub-holy"></div><div class="ring r1"></div><div class="bloom"></div><div class="wheel"></div><div class="wheel2"></div><div class="wheel3"></div><div class="ring r2"></div><div class="rays"><i class="long" style="--len:368px;transform:rotate(0deg)"></i><i class="long" style="--len:368px;transform:rotate(90deg)"></i><i class="long" style="--len:282px;transform:rotate(45deg)"></i><i class="long" style="--len:282px;transform:rotate(135deg)"></i><i class="short" style="--len:186px;transform:rotate(22.5deg)"></i><i class="short" style="--len:186px;transform:rotate(67.5deg)"></i><i class="short" style="--len:186px;transform:rotate(112.5deg)"></i><i class="short" style="--len:186px;transform:rotate(157.5deg)"></i></div><svg class="ribbons" viewBox="0 0 340 360" aria-hidden="true"><defs><linearGradient id="rg-f8-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f8-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f8-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f8-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient></defs><ellipse class="track" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)" stroke="url(#rg-f8-1)" stroke-width="3.4" pathLength="100" style="--dash:30 70;--dur:2.6s;--op:0.98"/><ellipse class="track" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)" stroke="url(#rg-f8-2)" stroke-width="3.0" pathLength="100" style="--dash:28 72;--dur:3.2s;--op:0.95"/><ellipse class="track" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)" stroke="url(#rg-f8-3)" stroke-width="2.6" pathLength="100" style="--dash:26 74;--dur:3.8s;--op:0.9"/><ellipse class="track" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)" stroke="url(#rg-f8-4)" stroke-width="2.2" pathLength="100" style="--dash:24 76;--dur:4.6s;--op:0.85"/></svg></div>
+          <div class="pframe6"><img src="../../public/art/shuihu_card/鲁智深.webp" alt=""></div>
+          <div class="stamp">天位</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 天虹加身</h2>
+          <p class="hero-line"><span class="nick">花和尚</span> · 鲁智深<span class="step">（5★ → 6★）</span></p>
+          <p class="flavor">星宿圆满再破一重，七彩虹光冲霄照彻水泊！</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>4,424</strong><span class="delta">+885</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cap"><b>6★ 天虹</b> · 扈三娘（一丈青）<span class="cap-sub">双光环 + 外圈流光光轮 + 8 星芒 + 4 条流光曲线 + 虹彩边框</span></div>
+    <div class="frame f6" style="--c1:#4fe0d0;--c2:#ffb3cf;--c3:#ffffff">
+      <div class="bg-hint"></div>
+      <div class="card starup-card">
+        <div class="tag"><span class="seal">排座次</span><span class="seat">第 6 阶 · 天罡无极</span></div>
+        <div class="pwrap">
+          <div class="aura mot-flow t6" style="--c1:#4fe0d0;--c2:#ffb3cf;--c3:#ffffff"><div class="core"></div><div class="halo"></div><div class="sub sub-flow"></div><div class="ring r1"></div><div class="bloom"></div><div class="wheel"></div><div class="wheel2"></div><div class="wheel3"></div><div class="ring r2"></div><div class="rays"><i class="long" style="--len:368px;transform:rotate(0deg)"></i><i class="long" style="--len:368px;transform:rotate(90deg)"></i><i class="long" style="--len:282px;transform:rotate(45deg)"></i><i class="long" style="--len:282px;transform:rotate(135deg)"></i><i class="short" style="--len:186px;transform:rotate(22.5deg)"></i><i class="short" style="--len:186px;transform:rotate(67.5deg)"></i><i class="short" style="--len:186px;transform:rotate(112.5deg)"></i><i class="short" style="--len:186px;transform:rotate(157.5deg)"></i></div><svg class="ribbons" viewBox="0 0 340 360" aria-hidden="true"><defs><linearGradient id="rg-f9-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f9-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f9-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient><linearGradient id="rg-f9-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" style="stop-color:var(--c1);stop-opacity:0"/><stop offset="28%" style="stop-color:var(--c1);stop-opacity:1"/><stop offset="58%" style="stop-color:var(--c3);stop-opacity:1"/><stop offset="86%" style="stop-color:var(--c2);stop-opacity:.85"/><stop offset="100%" style="stop-color:var(--c2);stop-opacity:0"/></linearGradient></defs><ellipse class="track" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="148" ry="56" transform="rotate(-24 170 180)" stroke="url(#rg-f9-1)" stroke-width="3.4" pathLength="100" style="--dash:30 70;--dur:2.6s;--op:0.98"/><ellipse class="track" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="156" ry="60" transform="rotate(28 170 180)" stroke="url(#rg-f9-2)" stroke-width="3.0" pathLength="100" style="--dash:28 72;--dur:3.2s;--op:0.95"/><ellipse class="track" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="122" ry="46" transform="rotate(82 170 180)" stroke="url(#rg-f9-3)" stroke-width="2.6" pathLength="100" style="--dash:26 74;--dur:3.8s;--op:0.9"/><ellipse class="track" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)"/><ellipse class="flow" cx="170" cy="180" rx="96" ry="38" transform="rotate(-64 170 180)" stroke="url(#rg-f9-4)" stroke-width="2.2" pathLength="100" style="--dash:24 76;--dur:4.6s;--op:0.85"/></svg></div>
+          <div class="pframe6"><img src="../../public/art/shuihu_card/扈三娘.webp" alt=""></div>
+          <div class="stamp">天位</div>
+        </div>
+        <div class="stars"><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st kept">★</span><span class="st lit">★</span></div>
+        <div class="copy">
+          <h2>天罡星位 +1 · 天虹加身</h2>
+          <p class="hero-line"><span class="nick">一丈青</span> · 扈三娘<span class="step">（5★ → 6★）</span></p>
+          <p class="flavor">星宿圆满再破一重，七彩虹光冲霄照彻水泊！</p>
+        </div>
+        <div class="power"><span class="muted">单人战力</span><strong>4,424</strong><span class="delta">+885</span></div>
+        <div class="hint">点击任意位置可跳过演出</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

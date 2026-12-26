@@ -4848,9 +4848,89 @@ button:disabled {
 }
 
 .starup-portrait-ceremony {
-  width: 96px;
+  position: relative;
+  z-index: 3;
+  width: 132px;
+  border-radius: 11px;
   border-color: var(--gold-bright);
   box-shadow: 0 0 18px rgba(236, 200, 114, 0.5), 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+/* 升星演出卡框六档（f1~f5 逐档发光增强，f6 虹彩旋边） */
+.starup-portrait-ceremony.starup-frame-f1 {
+  border: 1.5px solid rgba(232, 192, 106, 0.5);
+  box-shadow: 0 0 10px -4px var(--aura-1);
+}
+
+.starup-portrait-ceremony.starup-frame-f2 {
+  border: 1.5px solid var(--aura-2);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 0 14px -3px var(--aura-1),
+    0 0 26px -10px var(--aura-2);
+}
+
+.starup-portrait-ceremony.starup-frame-f3 {
+  border: 2px solid var(--aura-2);
+  box-shadow:
+    0 0 0 1px var(--aura-2),
+    0 0 18px -2px var(--aura-1),
+    0 0 34px -8px var(--aura-3);
+}
+
+.starup-portrait-ceremony.starup-frame-f4 {
+  border: 2px solid var(--aura-3);
+  box-shadow:
+    0 0 0 1.5px var(--aura-2),
+    0 0 22px -2px var(--aura-1),
+    0 0 44px -8px var(--aura-3);
+}
+
+.starup-portrait-ceremony.starup-frame-f5 {
+  border: 2.5px solid var(--aura-3);
+  box-shadow:
+    0 0 0 2px var(--aura-2),
+    0 0 28px var(--aura-1),
+    0 0 58px -8px var(--aura-3),
+    0 0 100px -16px var(--aura-3);
+}
+
+.starup-frame-f6 {
+  position: relative;
+  z-index: 3;
+  padding: 3px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 26px var(--aura-1),
+    0 0 58px -6px var(--aura-3),
+    0 0 116px -16px var(--aura-3);
+}
+
+.starup-frame-f6::before {
+  content: '';
+  position: absolute;
+  inset: -75%;
+  background: conic-gradient(
+    from 0deg,
+    var(--aura-1),
+    var(--aura-3),
+    var(--aura-2),
+    var(--aura-1),
+    var(--aura-3),
+    var(--aura-2),
+    var(--aura-1)
+  );
+  animation: hero-aura-spin 5.5s linear infinite;
+}
+
+.starup-frame-f6 > .starup-portrait-ceremony {
+  position: relative;
+  z-index: 1;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: none;
 }
 
 .starup-portrait-seal {
@@ -5171,10 +5251,10 @@ button:disabled {
 /* 排座次仪式感演出阶段（≤ 1.6s） */
 .starup-ceremony-card {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
   max-width: 392px;
-  padding: 20px 16px 16px;
+  padding: 18px 16px 14px;
   text-align: center;
   cursor: pointer;
   border: 2px solid var(--gold-bright);
@@ -5183,7 +5263,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   animation: starup-ceremony-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -5235,7 +5315,7 @@ button:disabled {
 
 .starup-ceremony-top-tag {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -5257,14 +5337,14 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 6px 0;
 }
 
 .starup-seal-stamp {
   position: absolute;
-  right: -14px;
-  bottom: -6px;
-  z-index: 3;
+  right: -18px;
+  bottom: -4px;
+  z-index: 6;
   width: 44px;
   height: 44px;
   border-radius: 6px;
@@ -5285,20 +5365,20 @@ button:disabled {
 
 .starup-ceremony-stars {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(17, 26, 21, 0.8);
+  background: rgba(17, 26, 21, 0.86);
   border: 1px solid rgba(201, 162, 74, 0.45);
 }
 
 .starup-ceremony-star {
   position: relative;
-  font-size: 1.72rem;
+  font-size: 1.56rem;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -5335,7 +5415,7 @@ button:disabled {
 
 .starup-ceremony-copy {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -5367,7 +5447,7 @@ button:disabled {
 
 .starup-ceremony-power {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5388,7 +5468,7 @@ button:disabled {
 
 .starup-skip-hint {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   font-size: 0.7rem;
   color: var(--ink-muted);
 }
@@ -6149,5 +6229,832 @@ button:disabled {
   .codex-modal-art,
   .codex-filter-btn {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== 角色专属虹光（1★~6★ 逐档增强） ===== */
+.hero-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--aura-size, 118%);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  opacity: var(--aura-power, 0.5);
+  pointer-events: none;
+  z-index: 0;
+  --aura-blur: 1;
+  --aura-ray-base: 128px;
+  --aura-ray-w: 15px;
+  --aura-ray-short-w: 10px;
+  --aura-ribbon-w: 220px;
+  --aura-ribbon-h: 234px;
+  --aura-wheel-scale: 0.66;
+}
+
+.hero-aura--sm {
+  --aura-blur: 0.55;
+  --aura-ray-base: 42px;
+  --aura-ray-w: 7px;
+  --aura-ray-short-w: 5px;
+  --aura-ribbon-w: 76px;
+  --aura-ribbon-h: 80px;
+  --aura-wheel-scale: 0.24;
+}
+
+.hero-aura--md {
+  --aura-blur: 0.72;
+  --aura-ray-base: 64px;
+  --aura-ray-w: 10px;
+  --aura-ray-short-w: 7px;
+  --aura-ribbon-w: 112px;
+  --aura-ribbon-h: 118px;
+  --aura-wheel-scale: 0.36;
+}
+
+.hero-aura--lg {
+  --aura-blur: 0.9;
+  --aura-ray-base: 128px;
+  --aura-ray-w: 15px;
+  --aura-ray-short-w: 10px;
+  --aura-ribbon-w: 220px;
+  --aura-ribbon-h: 234px;
+  --aura-wheel-scale: 0.66;
+}
+
+.hero-aura--ceremony {
+  width: 0;
+  height: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  opacity: 1;
+  z-index: 1;
+  --aura-blur: 1;
+  --aura-ray-base: 190px;
+  --aura-ray-w: 18px;
+  --aura-ray-short-w: 12px;
+  --aura-ribbon-w: 308px;
+  --aura-ribbon-h: 326px;
+  --aura-wheel-scale: 0.9;
+}
+
+/* 六档默认 CSS 变量（1★ 初光 -> 6★ 天虹） */
+.hero-aura--s1 {
+  --aura-power: 0.18;
+  --aura-size: 104%;
+  --aura-spin: 0s;
+  --aura-core-op: 0.46;
+}
+
+.hero-aura--s2 {
+  --aura-power: 0.3;
+  --aura-size: 110%;
+  --aura-spin: 20s;
+  --aura-core-op: 0.54;
+  --aura-halo-size: 180px;
+  --aura-halo-op: 0.26;
+}
+
+.hero-aura--s3 {
+  --aura-power: 0.42;
+  --aura-size: 116%;
+  --aura-spin: 14s;
+  --aura-core-op: 0.62;
+  --aura-halo-size: 210px;
+  --aura-halo-op: 0.4;
+  --aura-sub-op: 0.46;
+  --aura-ring-size: 148px;
+  --aura-ring-op: 0.55;
+  --aura-ring-w: 1.5px;
+}
+
+.hero-aura--s4 {
+  --aura-power: 0.56;
+  --aura-size: 122%;
+  --aura-spin: 10s;
+  --aura-core-op: 0.68;
+  --aura-halo-size: 236px;
+  --aura-halo-op: 0.54;
+  --aura-sub-op: 0.62;
+  --aura-ring-size: 168px;
+  --aura-ring-op: 0.9;
+  --aura-ring-w: 2.5px;
+  --aura-ray-op: 0.72;
+}
+
+.hero-aura--s5 {
+  --aura-power: 0.7;
+  --aura-size: 128%;
+  --aura-spin: 7s;
+  --aura-core-op: 0.74;
+  --aura-halo-size: 264px;
+  --aura-halo-op: 0.7;
+  --aura-sub-op: 0.78;
+  --aura-ring-size: 188px;
+  --aura-ring-op: 1;
+  --aura-ring-w: 3px;
+  --aura-ray-op: 0.85;
+}
+
+.hero-aura--s6 {
+  --aura-power: 0.84;
+  --aura-size: 136%;
+  --aura-spin: 4.4s;
+  --aura-core-op: 0.86;
+  --aura-halo-size: 288px;
+  --aura-halo-op: 0.82;
+  --aura-sub-op: 0.9;
+  --aura-ring-size: 194px;
+  --aura-ring-op: 1;
+  --aura-ring-w: 3px;
+  --aura-ring2-size: 228px;
+  --aura-ray-op: 0.95;
+}
+
+/* 居中定位的通用虹光圆层 */
+.hero-aura-core,
+.hero-aura > i,
+.hero-aura > b,
+.hero-aura > .hero-aura-ring,
+.hero-aura-bloom,
+.hero-aura-wheel,
+.hero-aura-wheel2,
+.hero-aura-wheel3 {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* 1★+ 静态底光核心 */
+.hero-aura-core {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(
+    circle,
+    var(--aura-3) 0%,
+    var(--aura-2) 32%,
+    var(--aura-1) 52%,
+    transparent 72%
+  );
+  filter: blur(calc(11px * var(--aura-blur, 1)));
+  opacity: 0.92;
+}
+
+.hero-aura--ceremony > .hero-aura-core {
+  width: 172px;
+  height: 172px;
+  opacity: var(--aura-core-op, 0.5);
+}
+
+/* 2★+ 慢旋光晕（halo） */
+.hero-aura > i {
+  width: 106%;
+  height: 106%;
+  background: conic-gradient(
+    from 0deg,
+    var(--aura-1),
+    var(--aura-2) 24%,
+    var(--aura-3) 44%,
+    var(--aura-1) 62%,
+    var(--aura-2) 82%,
+    var(--aura-1)
+  );
+  filter: blur(calc(15px * var(--aura-blur, 1))) saturate(1.22);
+  opacity: 0.85;
+  animation: hero-aura-spin-center var(--aura-spin, 18s) linear infinite;
+}
+
+.hero-aura--ceremony > i {
+  width: var(--aura-halo-size, 180px);
+  height: var(--aura-halo-size, 180px);
+  opacity: var(--aura-halo-op, 0.26);
+}
+
+/* 3★+ 本命 9 种光形副层（sub） */
+.hero-aura > b {
+  width: 96%;
+  height: 96%;
+  opacity: 0.82;
+}
+
+.hero-aura--ceremony > b {
+  width: calc(var(--aura-halo-size, 210px) * 0.92);
+  height: calc(var(--aura-halo-size, 210px) * 0.92);
+  opacity: var(--aura-sub-op, 0.46);
+}
+
+/* flow: 旋流光 */
+.hero-aura--flow > b {
+  background: conic-gradient(
+    from 0deg,
+    var(--aura-1),
+    var(--aura-2) 28%,
+    transparent 46%,
+    var(--aura-1) 60%,
+    var(--aura-3) 78%,
+    var(--aura-1)
+  );
+  filter: blur(calc(14px * var(--aura-blur, 1))) saturate(1.12);
+  animation: hero-aura-spin-center calc(var(--aura-spin, 10s) * 1.25) linear infinite reverse;
+}
+
+/* star: 星辉闪 */
+.hero-aura--star > b {
+  background: conic-gradient(
+    from 30deg,
+    var(--aura-1),
+    var(--aura-2) 28%,
+    var(--aura-3) 46%,
+    transparent 62%,
+    var(--aura-2) 82%,
+    var(--aura-1)
+  );
+  filter: blur(calc(11px * var(--aura-blur, 1))) brightness(1.2);
+  animation:
+    hero-aura-spin-center calc(var(--aura-spin, 10s) * 1.1) linear infinite reverse,
+    hero-aura-twinkle 2.4s ease-in-out infinite;
+}
+
+/* flame: 火焰 */
+.hero-aura--flame > b {
+  background: conic-gradient(
+    from 90deg,
+    var(--aura-1),
+    var(--aura-2) 20%,
+    var(--aura-3) 42%,
+    var(--aura-1) 60%,
+    var(--aura-2) 80%,
+    var(--aura-1)
+  );
+  filter: blur(calc(12px * var(--aura-blur, 1))) saturate(1.35) brightness(1.06);
+  animation:
+    hero-aura-spin-center calc(var(--aura-spin, 10s) * 0.6) linear infinite reverse,
+    hero-aura-flick 0.6s ease-in-out infinite alternate;
+}
+
+/* thunder: 雷弧 */
+.hero-aura--thunder > b {
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--aura-1) 0 7deg,
+    transparent 7deg 34deg,
+    var(--aura-2) 34deg 41deg,
+    transparent 41deg 78deg,
+    var(--aura-3) 78deg 84deg,
+    transparent 84deg 120deg
+  );
+  filter: blur(calc(6px * var(--aura-blur, 1))) brightness(1.25);
+  animation:
+    hero-aura-spin-center calc(var(--aura-spin, 10s) * 0.85) linear infinite,
+    hero-aura-flash 1.9s steps(1) infinite;
+}
+
+/* wave: 水波双涟漪 */
+.hero-aura--wave > b {
+  border: 2px solid var(--aura-2);
+  box-shadow: 0 0 8px var(--aura-1);
+  animation: hero-aura-ripple 2.4s ease-out infinite;
+}
+
+.hero-aura--wave > b + b {
+  animation-delay: 1.2s;
+}
+
+/* snow: 雪夜冷光星屑 */
+.hero-aura--snow > b {
+  background:
+    radial-gradient(2px 2px at 18% 22%, #ffffff 60%, transparent),
+    radial-gradient(1.6px 1.6px at 78% 26%, var(--aura-3) 60%, transparent),
+    radial-gradient(1.8px 1.8px at 64% 74%, #ffffff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 30% 66%, var(--aura-3) 60%, transparent),
+    radial-gradient(1.4px 1.4px at 46% 12%, #ffffff 60%, transparent),
+    radial-gradient(1.4px 1.4px at 12% 52%, var(--aura-3) 60%, transparent);
+  filter: drop-shadow(0 0 4px var(--aura-1));
+  animation: hero-aura-drift 3.4s ease-in-out infinite alternate;
+}
+
+/* rain: 雨丝 */
+.hero-aura--rain > b {
+  background: repeating-linear-gradient(
+    100deg,
+    transparent 0 7px,
+    rgba(255, 255, 255, 0.36) 7px 8.5px,
+    transparent 8.5px 16px
+  );
+  filter: blur(1.2px);
+  animation: hero-aura-rainfall 1.1s linear infinite;
+}
+
+/* holy: 圣光/禅光 */
+.hero-aura--holy > b {
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--aura-3) 0 4deg,
+    transparent 4deg 14deg,
+    var(--aura-2) 14deg 18deg,
+    transparent 18deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    transparent 0 38%,
+    #000000 54%,
+    #000000 78%,
+    transparent 92%
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 0 38%,
+    #000000 54%,
+    #000000 78%,
+    transparent 92%
+  );
+  filter: blur(2px) brightness(1.12);
+  animation: hero-aura-spin-center calc(var(--aura-spin, 10s) * 1.35) linear infinite;
+}
+
+/* ink: 墨烟 */
+.hero-aura--ink > b {
+  background:
+    radial-gradient(circle, transparent 42%, var(--aura-2) 60%, transparent 78%),
+    conic-gradient(
+      from 0deg,
+      var(--aura-1),
+      var(--aura-2) 24%,
+      transparent 42%,
+      var(--aura-1) 60%,
+      var(--aura-3) 78%,
+      var(--aura-1)
+    );
+  filter: blur(calc(11px * var(--aura-blur, 1))) saturate(0.92);
+  animation: hero-aura-breathe 3.8s ease-in-out infinite;
+}
+
+/* 1★ 初光：静态不转，隐藏光晕/副层/光环 */
+.hero-aura.hero-aura--s1 > i,
+.hero-aura[data-tier='1'] > i {
+  animation: none;
+  display: none;
+}
+
+.hero-aura.hero-aura--s1 > b,
+.hero-aura.hero-aura--s2 > b,
+.hero-aura.hero-aura--s1 > .hero-aura-ring,
+.hero-aura.hero-aura--s2 > .hero-aura-ring {
+  display: none;
+}
+
+/* 3★~6★ 实线呼吸光环（r1） */
+.hero-aura > .hero-aura-ring {
+  width: 106%;
+  height: 106%;
+  border: var(--aura-ring-w, 1.5px) solid var(--aura-2);
+  box-shadow:
+    0 0 10px var(--aura-1),
+    inset 0 0 12px -4px var(--aura-1);
+  text-decoration: none;
+  opacity: var(--aura-ring-op, 0.55);
+  animation: hero-aura-ring-breathe 2.8s ease-in-out infinite;
+}
+
+.hero-aura--ceremony > .hero-aura-ring {
+  width: var(--aura-ring-size, 148px);
+  height: var(--aura-ring-size, 148px);
+}
+
+/* 6★ 虚线慢转外环（r2） */
+.hero-aura > .hero-aura-ring.hero-aura-ring2 {
+  width: 124%;
+  height: 124%;
+  border: 1.5px dashed var(--aura-3);
+  box-shadow: 0 0 12px var(--aura-1);
+  opacity: 0.75;
+  animation: hero-aura-spin-center 18s linear infinite reverse;
+}
+
+.hero-aura--ceremony > .hero-aura-ring.hero-aura-ring2 {
+  width: var(--aura-ring2-size, 228px);
+  height: var(--aura-ring2-size, 228px);
+}
+
+/* 6★ 外圈柔和流光光轮（无矩形齿）与大光晕 bloom */
+.hero-aura-wheel {
+  width: calc(366px * var(--aura-wheel-scale, 0.66));
+  height: calc(366px * var(--aura-wheel-scale, 0.66));
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 6%,
+    var(--aura-3) 13%,
+    transparent 22%,
+    var(--aura-1) 32%,
+    transparent 42%,
+    var(--aura-2) 54%,
+    transparent 64%,
+    var(--aura-3) 74%,
+    transparent 82%,
+    var(--aura-1) 91%,
+    transparent 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    transparent 0 56%,
+    #000000 69%,
+    #000000 84%,
+    transparent 93%
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 0 56%,
+    #000000 69%,
+    #000000 84%,
+    transparent 93%
+  );
+  filter: blur(calc(9px * var(--aura-blur, 1)));
+  opacity: 0.78;
+  animation: hero-aura-spin-center 10s linear infinite;
+}
+
+.hero-aura-wheel2 {
+  width: calc(338px * var(--aura-wheel-scale, 0.66));
+  height: calc(338px * var(--aura-wheel-scale, 0.66));
+  border: 2px solid var(--aura-3);
+  box-shadow:
+    0 0 18px var(--aura-1),
+    inset 0 0 16px var(--aura-2);
+  opacity: 0.6;
+}
+
+.hero-aura-wheel3 {
+  width: calc(360px * var(--aura-wheel-scale, 0.66));
+  height: calc(360px * var(--aura-wheel-scale, 0.66));
+  border: 1px solid var(--aura-2);
+  box-shadow: 0 0 14px var(--aura-1);
+  opacity: 0.42;
+}
+
+.hero-aura-bloom {
+  width: calc(470px * var(--aura-wheel-scale, 0.66));
+  height: calc(470px * var(--aura-wheel-scale, 0.66));
+  background: radial-gradient(circle, var(--aura-1) 0%, transparent 62%);
+  filter: blur(calc(26px * var(--aura-blur, 1)));
+  opacity: 0.32;
+}
+
+/* 4★~6★ 尖头星芒（rays） */
+.hero-aura-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+
+.hero-aura-ray {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--aura-ray-w, 15px);
+  height: calc(var(--aura-ray-base, 128px) * var(--ray-ratio, 1));
+  margin-left: calc(var(--aura-ray-w, 15px) / -2);
+  margin-top: calc(var(--aura-ray-base, 128px) * var(--ray-ratio, 1) / -2);
+  background: linear-gradient(
+    180deg,
+    transparent 0,
+    var(--aura-3) 26%,
+    #ffffff 50%,
+    var(--aura-3) 74%,
+    transparent 100%
+  );
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  filter: blur(0.5px) drop-shadow(0 0 7px var(--aura-1));
+  opacity: var(--aura-ray-op, 0.72);
+}
+
+.hero-aura-ray--short {
+  width: var(--aura-ray-short-w, 10px);
+  margin-left: calc(var(--aura-ray-short-w, 10px) / -2);
+  opacity: calc(var(--aura-ray-op, 0.72) * 0.8);
+  animation: hero-aura-ray-pulse 2.2s ease-in-out infinite;
+}
+
+/* 5★~6★ 绕卡流光曲线（SVG 椭圆轨道 + dash 流动） */
+.hero-aura-ribbons {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--aura-ribbon-w, 220px);
+  height: var(--aura-ribbon-h, 234px);
+  transform: translate(-50%, -50%);
+  border-radius: 0;
+  overflow: visible;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 0 calc(6px * var(--aura-blur, 1)) var(--aura-1))
+    drop-shadow(0 0 calc(14px * var(--aura-blur, 1)) var(--aura-2));
+}
+
+.hero-aura-ribbon-track {
+  fill: none;
+  stroke: var(--aura-1);
+  stroke-width: 1;
+  opacity: 0.2;
+}
+
+.hero-aura-ribbon-flow {
+  fill: none;
+  stroke-linecap: round;
+  opacity: var(--ribbon-op, 0.9);
+  stroke-dasharray: var(--ribbon-dash, 24 76);
+  animation: hero-aura-ribbon-flow var(--ribbon-dur, 3s) linear infinite;
+}
+
+@keyframes hero-aura-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-aura-spin-center {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes hero-aura-ribbon-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes hero-aura-ray-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes hero-aura-twinkle {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes hero-aura-flick {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+}
+
+@keyframes hero-aura-flash {
+  0%,
+  62%,
+  100% {
+    opacity: 0.9;
+  }
+  66% {
+    opacity: 1;
+    filter: blur(calc(5px * var(--aura-blur, 1))) brightness(1.9);
+  }
+  72% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes hero-aura-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes hero-aura-ring-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.975);
+    opacity: calc(var(--aura-ring-op, 0.55) * 0.75);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.03);
+    opacity: var(--aura-ring-op, 0.55);
+  }
+}
+
+@keyframes hero-aura-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.62);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-aura-drift {
+  from {
+    transform: translate(-50%, -50%) translateY(4px);
+  }
+  to {
+    transform: translate(-50%, -50%) translateY(-5px);
+  }
+}
+
+@keyframes hero-aura-rainfall {
+  to {
+    background-position: -14px 34px;
+  }
+}
+
+@keyframes hero-aura-text-flow {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* 好汉卡面包装、6 档角色色描边发光与星级流光文字 */
+.hero-art-aura-wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-self: flex-start;
+}
+
+.hero-art-aura-wrap > .hero-art-frame {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-art-frame.hero-art-aura-s1,
+.standee-card.hero-art-aura-s1 {
+  box-shadow: 0 0 8px -2px var(--aura-1);
+}
+
+.hero-art-frame.hero-art-aura-s2,
+.standee-card.hero-art-aura-s2 {
+  border-color: var(--aura-2);
+  box-shadow:
+    0 0 0 1px var(--aura-2),
+    0 0 10px -2px var(--aura-1);
+}
+
+.hero-art-frame.hero-art-aura-s3,
+.standee-card.hero-art-aura-s3 {
+  border-color: var(--aura-2);
+  box-shadow:
+    0 0 0 1.5px var(--aura-2),
+    0 0 14px -2px var(--aura-1),
+    0 0 26px -10px var(--aura-3);
+}
+
+.hero-art-frame.hero-art-aura-s4,
+.standee-card.hero-art-aura-s4 {
+  border-color: var(--aura-3);
+  box-shadow:
+    0 0 0 1.5px var(--aura-2),
+    0 0 18px -2px var(--aura-1),
+    0 0 36px -8px var(--aura-3);
+}
+
+.hero-art-frame.hero-art-aura-s5,
+.standee-card.hero-art-aura-s5 {
+  border-color: var(--aura-3);
+  box-shadow:
+    0 0 0 2px var(--aura-2),
+    0 0 22px var(--aura-1),
+    0 0 44px -8px var(--aura-3);
+}
+
+.hero-art-frame.hero-art-aura-s6,
+.standee-card.hero-art-aura-s6 {
+  border-color: var(--aura-3);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 0 0 2.5px var(--aura-2),
+    0 0 24px var(--aura-1),
+    0 0 52px -6px var(--aura-3);
+}
+
+.star-text.star-text-aura {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--aura-1),
+    var(--aura-3),
+    var(--aura-2),
+    var(--aura-1)
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-aura-text-flow 3s linear infinite;
+}
+
+.star-text.star-text-aura-s4 {
+  opacity: 0.78;
+  animation-duration: 5s;
+  filter: saturate(0.85);
+}
+
+.star-text.star-text-aura-s5 {
+  opacity: 1;
+  animation-duration: 3s;
+  filter: drop-shadow(0 0 4px var(--aura-1));
+}
+
+.star-text.star-text-aura-s6 {
+  opacity: 1;
+  animation-duration: 2.2s;
+  filter: drop-shadow(0 0 5px var(--aura-1)) drop-shadow(0 0 10px var(--aura-2));
+}
+
+/* 战斗立牌专属虹光 */
+.standee-card-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.standee-card-wrap > .standee-card {
+  position: relative;
+  z-index: 1;
+}
+
+.standee-card.standee-card-aura.standee-card-active {
+  border-color: var(--aura-3);
+  box-shadow:
+    0 0 0 2px var(--aura-2),
+    0 0 20px var(--aura-1),
+    0 0 30px -4px var(--aura-3);
+}
+
+.standee-slot-aura .standee-active-ring {
+  border-color: var(--aura-2);
+  box-shadow: 0 0 10px var(--aura-1);
+}
+
+.standee-slot-dead .hero-aura {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+@media (max-width: 400px) {
+  .starup-portrait-ceremony {
+    width: 114px;
+  }
+
+  .hero-aura--ceremony {
+    --aura-ray-base: 164px;
+    --aura-ribbon-w: 266px;
+    --aura-ribbon-h: 282px;
+    --aura-wheel-scale: 0.78;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aura > i,
+  .hero-aura > b,
+  .hero-aura > .hero-aura-ring,
+  .hero-aura > .hero-aura-ring.hero-aura-ring2,
+  .hero-aura-wheel,
+  .hero-aura-ray,
+  .hero-aura-ray--short,
+  .hero-aura-ribbon-flow,
+  .starup-frame-f6::before,
+  .star-text.star-text-aura {
+    animation: none !important;
+  }
+
+  .hero-aura--wave > b,
+  .hero-aura--rain > b {
+    display: none !important;
   }
 }

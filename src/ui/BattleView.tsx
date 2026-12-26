@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BATTLE_LOG_STEP_MS } from '../engine/offline.ts';
-import type { BattleLogEntry, BattleSide, BattleUnitSummary } from '../engine/types.ts';
-import type { ChallengeStageResult, PlayerState } from '../state/gameState.ts';
+import type {
+  BattleLogEntry,
+  BattleSide,
+  BattleUnitSummary,
+  GameConfig,
+} from '../engine/types.ts';
+import {
+  DEFAULT_CONFIG,
+  type ChallengeStageResult,
+  type PlayerState,
+} from '../state/gameState.ts';
 import {
   ALLY_HP_BAR_WIDTH,
   ALLY_STANDEE_WIDTH,
@@ -14,12 +23,15 @@ import {
   toViewportWidthPercent,
 } from './battleLayout.ts';
 import { heroArtUrl } from './heroArt.ts';
+import HeroAura from './HeroAura.tsx';
+import { heroAuraProps } from './heroAura.ts';
 import { computeIdleFloatDelay, useAnimatedNumber } from './motion.ts';
 import { resolveStageBg } from './stageBg.ts';
 
 interface BattleViewProps {
   session: ChallengeStageResult;
   totalStages: number;
+  config?: Pick<GameConfig, 'starMax'>;
   onCommitResult: (nextState: PlayerState) => void;
   onClose: () => void;
   onRetry: (stageId: number) => void;
@@ -28,12 +40,19 @@ interface BattleViewProps {
 
 interface UnitPlaybackState {
   id: string;
+  heroId: string | null;
+  star: number;
   name: string;
   hp: number;
   maxHp: number;
   shield: number;
   alive: boolean;
   stunned: boolean;
+}
+
+function extractHeroId(unitId: string): string | null {
+  const match = /(hero-\d+)$/.exec(unitId);
+  return match ? match[1] : null;
 }
 
 interface FloatPopup {
@@ -68,9 +87,13 @@ function computePlaybackSnapshot(
 
   for (const u of allyUnits) {
     const maxHp = Math.max(1, Math.round(u.stats.hp));
+    const heroId = extractHeroId(u.id);
+    const star = heroId ? (session.nextState.roster[heroId]?.star ?? 1) : 1;
     allyIds.push(u.id);
     map.set(u.id, {
       id: u.id,
+      heroId,
+      star,
       name: u.name,
       hp: maxHp,
       maxHp,
@@ -79,11 +102,24 @@ function computePlaybackSnapshot(
       stunned: false,
     });
   }
-  for (const u of enemyUnits) {
+  for (let idx = 0; idx < enemyUnits.length; idx++) {
+    const u = enemyUnits[idx];
     const maxHp = Math.max(1, Math.round(u.stats.hp));
+    const enemySpec = session.stage.enemies[idx] as
+      | { heroId?: string; star?: number }
+      | undefined;
+    const heroId = enemySpec?.heroId ?? extractHeroId(u.id);
+    const star =
+      typeof enemySpec?.star === 'number' &&
+      Number.isFinite(enemySpec.star) &&
+      enemySpec.star >= 1
+        ? enemySpec.star
+        : 1;
     enemyIds.push(u.id);
     map.set(u.id, {
       id: u.id,
+      heroId,
+      star,
       name: u.name,
       hp: maxHp,
       maxHp,
@@ -245,6 +281,7 @@ function computePlaybackSnapshot(
 function StandeeUnit({
   unit,
   side,
+  config,
   centerX,
   standeeWidth,
   feetBottomPx,
@@ -258,6 +295,7 @@ function StandeeUnit({
 }: {
   unit: UnitPlaybackState;
   side: BattleSide;
+  config: Pick<GameConfig, 'starMax'>;
   centerX: number;
   standeeWidth: number;
   feetBottomPx: number;
@@ -272,6 +310,7 @@ function StandeeUnit({
   const src = heroArtUrl(unit.name);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const hasArt = Boolean(src) && failedSrc !== src;
+  const aura = unit.heroId ? heroAuraProps(unit.heroId, unit.star, config) : null;
 
   const parity = stepKey % 2 === 0 ? 'a' : 'b';
   const actorAnimClass = isHit
@@ -286,15 +325,49 @@ function StandeeUnit({
     left: `${toViewportWidthPercent(centerX)}%`,
     width: `${toViewportWidthPercent(standeeWidth)}%`,
     bottom: `${feetBottomPx}px`,
+    ...(aura ? aura.style : {}),
   } as CSSProperties;
 
   const breatheStyle = {
     '--float-delay': `${floatDelayMs}ms`,
   } as CSSProperties;
 
+  const standeeCard = (
+    <div
+      className={`standee-card standee-card-${side} ${
+        aura ? `standee-card-aura hero-art-aura-s${aura.tier}` : ''
+      } ${isActive && unit.alive ? 'standee-card-active' : ''} ${
+        !unit.alive ? 'standee-card-dead' : ''
+      }`}
+      style={aura?.style}
+    >
+      {hasArt ? (
+        <img
+          src={src}
+          alt={unit.name}
+          className={`standee-art ${side === 'enemy' ? 'standee-art-mirror' : ''}`}
+          onError={() => setFailedSrc(src)}
+        />
+      ) : (
+        <div className="standee-fallback">
+          <span className="standee-fallback-name">{unit.name}</span>
+        </div>
+      )}
+      {isHit && (
+        <div
+          key={`flash-${stepKey}`}
+          className="standee-hit-flash"
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  );
+
   return (
     <div
-      className={`standee-slot standee-slot-${side} ${isActing ? 'standee-slot-acting' : ''} ${
+      className={`standee-slot standee-slot-${side} ${
+        aura ? 'standee-slot-aura' : ''
+      } ${isActing ? 'standee-slot-acting' : ''} ${
         isActive && unit.alive ? 'standee-slot-active' : ''
       } ${!unit.alive ? 'standee-slot-dead' : ''}`}
       style={slotStyle}
@@ -316,31 +389,19 @@ function StandeeUnit({
           className={unit.alive ? 'standee-breathe' : 'standee-still'}
           style={breatheStyle}
         >
-          <div
-            className={`standee-card standee-card-${side} ${
-              isActive && unit.alive ? 'standee-card-active' : ''
-            } ${!unit.alive ? 'standee-card-dead' : ''}`}
-          >
-            {hasArt ? (
-              <img
-                src={src}
-                alt={unit.name}
-                className={`standee-art ${side === 'enemy' ? 'standee-art-mirror' : ''}`}
-                onError={() => setFailedSrc(src)}
+          {aura && unit.heroId ? (
+            <div className="standee-card-wrap">
+              <HeroAura
+                heroId={unit.heroId}
+                star={unit.star}
+                config={config}
+                size="md"
               />
-            ) : (
-              <div className="standee-fallback">
-                <span className="standee-fallback-name">{unit.name}</span>
-              </div>
-            )}
-            {isHit && (
-              <div
-                key={`flash-${stepKey}`}
-                className="standee-hit-flash"
-                aria-hidden="true"
-              />
-            )}
-          </div>
+              {standeeCard}
+            </div>
+          ) : (
+            standeeCard
+          )}
         </div>
       </div>
     </div>
@@ -387,6 +448,7 @@ function StandeeHpPlate({
 
 function BattleSceneBand({
   side,
+  config,
   sceneSrc,
   bgFailed,
   onBgError,
@@ -400,6 +462,7 @@ function BattleSceneBand({
   showShockwave,
 }: {
   side: BattleSide;
+  config: Pick<GameConfig, 'starMax'>;
   sceneSrc: string;
   bgFailed: boolean;
   onBgError: () => void;
@@ -449,6 +512,7 @@ function BattleSceneBand({
             key={u.id}
             unit={u}
             side={side}
+            config={config}
             centerX={slotCenterX(side, idx, units.length)}
             standeeWidth={standeeWidth}
             feetBottomPx={feetBottomPx}
@@ -568,6 +632,7 @@ function SettlementPanel({
 export default function BattleView({
   session,
   totalStages,
+  config = DEFAULT_CONFIG,
   onCommitResult,
   onClose,
   onRetry,
@@ -667,6 +732,7 @@ export default function BattleView({
           {/* 上方场景带（敌方） */}
           <BattleSceneBand
             side="enemy"
+            config={config}
             sceneSrc={bands.top}
             bgFailed={bgFailed}
             onBgError={() => setBgFailed(true)}
@@ -713,6 +779,7 @@ export default function BattleView({
           {/* 下方场景带（我方，同一场景） */}
           <BattleSceneBand
             side="ally"
+            config={config}
             sceneSrc={bands.bottom}
             bgFailed={bgFailed}
             onBgError={() => setBgFailed(true)}

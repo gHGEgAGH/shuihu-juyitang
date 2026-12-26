@@ -11,6 +11,8 @@ import {
   MAX_LINEUP_SIZE,
 } from '../state/gameState.ts';
 import { heroArtUrl } from './heroArt.ts';
+import HeroAura from './HeroAura.tsx';
+import { heroAuraProps, type HeroAuraPropsResult } from './heroAura.ts';
 import { computeIdleFloatDelay } from './motion.ts';
 import StarUpModal from './StarUpModal.tsx';
 import {
@@ -56,20 +58,31 @@ function renderStars(star: number, maxStar: number): string {
   return '★'.repeat(star) + '☆'.repeat(Math.max(0, maxStar - star));
 }
 
+function starTextAuraClass(aura: HeroAuraPropsResult | null): string {
+  if (!aura || aura.tier < 4) return 'star-text';
+  return `star-text star-text-aura star-text-aura-s${aura.tier}`;
+}
+
 const MAX_ROSTER_AMBIENT_CARDS = 12;
 
 function HeroPortrait({
+  heroId,
   name,
   nickname,
   starName,
+  star,
+  config,
   rarity,
   variant,
   liveMotion = false,
   motionSeed = 0,
 }: {
+  heroId: string;
   name: string;
   nickname: string;
   starName?: string;
+  star: number;
+  config: Pick<GameConfig, 'starMax'>;
   rarity: HeroDef['rarity'];
   variant: 'thumb' | 'detail';
   liveMotion?: boolean;
@@ -81,20 +94,28 @@ function HeroPortrait({
   const sealChar = name.slice(0, 1) || '将';
   const floatDelayMs = computeIdleFloatDelay(motionSeed, 3600);
   const sheenDelayMs = computeIdleFloatDelay(motionSeed, 5200);
+  const aura = heroAuraProps(heroId, star, config);
+  const hasAura = aura !== null;
 
-  return (
+  const frameStyle: CSSProperties | undefined =
+    liveMotion || hasAura
+      ? ({
+          ...(liveMotion
+            ? {
+                '--float-delay': `${floatDelayMs}ms`,
+                '--sheen-delay': `${sheenDelayMs}ms`,
+              }
+            : {}),
+          ...(hasAura ? aura.style : {}),
+        } as CSSProperties)
+      : undefined;
+
+  const frame = (
     <div
       className={`hero-art-frame hero-art-${variant} hero-art-rarity-${rarity} ${
         liveMotion ? 'card-art-float card-art-sheen' : ''
-      } ${liveMotion && rarity === 'SSR' ? 'card-art-ssr-glow' : ''}`}
-      style={
-        liveMotion
-          ? ({
-              '--float-delay': `${floatDelayMs}ms`,
-              '--sheen-delay': `${sheenDelayMs}ms`,
-            } as CSSProperties)
-          : undefined
-      }
+      } ${hasAura ? `hero-art-aura-s${aura.tier}` : ''}`}
+      style={frameStyle}
     >
       {showImg ? (
         <img
@@ -115,6 +136,22 @@ function HeroPortrait({
           )}
         </div>
       )}
+    </div>
+  );
+
+  if (!hasAura) {
+    return frame;
+  }
+
+  return (
+    <div className="hero-art-aura-wrap">
+      <HeroAura
+        heroId={heroId}
+        star={star}
+        config={config}
+        size={variant === 'detail' ? 'lg' : 'sm'}
+      />
+      {frame}
     </div>
   );
 }
@@ -187,6 +224,7 @@ export default function HeroesTab({
     }
 
     const lineupFull = !inLineup && state.lineup.length >= MAX_LINEUP_SIZE;
+    const detailAura = heroAuraProps(def.id, entry.star, config);
 
     return (
       <section className="tab-panel hero-detail-panel">
@@ -210,9 +248,12 @@ export default function HeroesTab({
         <div className={`paper-card detail-hero-card rarity-border-${def.rarity}`}>
           <div className="detail-header">
             <HeroPortrait
+              heroId={def.id}
               name={def.name}
               nickname={def.nickname}
               starName={def.starName}
+              star={entry.star}
+              config={config}
               rarity={def.rarity}
               variant="detail"
               liveMotion
@@ -232,7 +273,14 @@ export default function HeroesTab({
                 </h2>
                 <div className="detail-star-name">
                   {def.starName} ｜{' '}
-                  <span className="star-text">
+                  <span
+                    className={starTextAuraClass(detailAura)}
+                    style={
+                      detailAura && detailAura.tier >= 4
+                        ? detailAura.style
+                        : undefined
+                    }
+                  >
                     {renderStars(entry.star, config.starMax)}
                   </span>
                 </div>
@@ -430,54 +478,67 @@ export default function HeroesTab({
       </div>
 
       <div className="hero-list">
-        {ownedList.map(({ def, entry, power, inLineup }, idx) => (
-          <button
-            key={def.id}
-            type="button"
-            className={`hero-card rarity-border-${def.rarity}`}
-            onClick={() => {
-              setSelectedHeroId(def.id);
-              setFeedback(null);
-              setShowStarUpModal(false);
-            }}
-          >
-            <div className="hero-card-left">
-              <HeroPortrait
-                name={def.name}
-                nickname={def.nickname}
-                rarity={def.rarity}
-                variant="thumb"
-                liveMotion={idx < MAX_ROSTER_AMBIENT_CARDS}
-                motionSeed={def.id}
-              />
-              <div className="hero-card-info">
-                <div className="hero-card-top">
-                  <span className={`rarity-tag rarity-${def.rarity}`}>
-                    {def.rarity}
-                  </span>
-                  <strong className="hero-card-name">{def.name}</strong>
-                  <span className="hero-card-nick">{def.nickname}</span>
-                  {inLineup && <span className="deployed-stamp">出战</span>}
-                </div>
-                <div className="hero-card-meta">
-                  <span className="star-text">
-                    {renderStars(entry.star, config.starMax)}
-                  </span>
-                  <span>Lv.{entry.level}</span>
-                  <span className="faction-mini">{def.faction}</span>
-                  {entry.duplicates > 0 && (
-                    <span className="dup-mini">同名卡×{entry.duplicates}</span>
-                  )}
+        {ownedList.map(({ def, entry, power, inLineup }, idx) => {
+          const cardAura = heroAuraProps(def.id, entry.star, config);
+          return (
+            <button
+              key={def.id}
+              type="button"
+              className={`hero-card rarity-border-${def.rarity}`}
+              onClick={() => {
+                setSelectedHeroId(def.id);
+                setFeedback(null);
+                setShowStarUpModal(false);
+              }}
+            >
+              <div className="hero-card-left">
+                <HeroPortrait
+                  heroId={def.id}
+                  name={def.name}
+                  nickname={def.nickname}
+                  star={entry.star}
+                  config={config}
+                  rarity={def.rarity}
+                  variant="thumb"
+                  liveMotion={idx < MAX_ROSTER_AMBIENT_CARDS}
+                  motionSeed={def.id}
+                />
+                <div className="hero-card-info">
+                  <div className="hero-card-top">
+                    <span className={`rarity-tag rarity-${def.rarity}`}>
+                      {def.rarity}
+                    </span>
+                    <strong className="hero-card-name">{def.name}</strong>
+                    <span className="hero-card-nick">{def.nickname}</span>
+                    {inLineup && <span className="deployed-stamp">出战</span>}
+                  </div>
+                  <div className="hero-card-meta">
+                    <span
+                      className={starTextAuraClass(cardAura)}
+                      style={
+                        cardAura && cardAura.tier >= 4
+                          ? cardAura.style
+                          : undefined
+                      }
+                    >
+                      {renderStars(entry.star, config.starMax)}
+                    </span>
+                    <span>Lv.{entry.level}</span>
+                    <span className="faction-mini">{def.faction}</span>
+                    {entry.duplicates > 0 && (
+                      <span className="dup-mini">同名卡×{entry.duplicates}</span>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="hero-card-right">
-              <span className="muted-small">战力</span>
-              <strong className="hero-card-power">{power.toLocaleString()}</strong>
-            </div>
-          </button>
-        ))}
+              <div className="hero-card-right">
+                <span className="muted-small">战力</span>
+                <strong className="hero-card-power">{power.toLocaleString()}</strong>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
