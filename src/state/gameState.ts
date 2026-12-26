@@ -14,6 +14,20 @@ import {
   rollEquipDef,
 } from '../engine/equipment.ts';
 import {
+  createInitialEconomyState,
+  DEFAULT_ECONOMY_CONFIG,
+  generateBlackMarketOffers,
+  simulateConvoyBattle,
+  smeltEquipValue,
+  syncEconomyClock,
+  type BlackMarketOffer,
+  type ConvoyBattleOutcome,
+  type DailyTaskId,
+  type EconomyConfig,
+  type EconomyReward,
+  type EconomyState,
+} from '../engine/economy.ts';
+import {
   autoArrangeLineup,
 } from '../engine/formation.ts';
 import { simulateOffline } from '../engine/offline.ts';
@@ -106,6 +120,8 @@ export interface PlayerState {
   pendingIdle: number;
   /** 喽啰累计数（抽到 R 档喽啰自动累计，可用于聚义换将兑换好汉同名碎片） */
   minions: number;
+  /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
+  economy?: EconomyState;
 }
 
 export interface AscendHeroResult {
@@ -328,17 +344,21 @@ export function levelUpHero(
       error: `银两不足（需 ${cost} 两）`,
     };
   }
-  const nextState: PlayerState = {
-    ...state,
-    silver: state.silver - cost,
-    roster: {
-      ...state.roster,
-      [heroId]: {
-        ...entry,
-        level: entry.level + 1,
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...state,
+      silver: state.silver - cost,
+      roster: {
+        ...state.roster,
+        [heroId]: {
+          ...entry,
+          level: entry.level + 1,
+        },
       },
     },
-  };
+    'levelup',
+    1,
+  );
   return {
     ok: true,
     nextState,
@@ -668,11 +688,15 @@ export function enhanceEquip(
   const nextEquipment = state.equipment.map((item, i) =>
     i === idx ? { ...item, level: item.level + 1 } : item,
   );
-  const nextState: PlayerState = {
-    ...state,
-    silver: state.silver - cost,
-    equipment: nextEquipment,
-  };
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...state,
+      silver: state.silver - cost,
+      equipment: nextEquipment,
+    },
+    'equip',
+    1,
+  );
 
   return {
     ok: true,
@@ -723,12 +747,16 @@ export function gachaEquip(
     level: 0,
   };
 
-  const nextState: PlayerState = {
-    ...state,
-    silver: state.silver - cost,
-    equipment: [...state.equipment, equip],
-    nextEquipUid: state.nextEquipUid + 1,
-  };
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...state,
+      silver: state.silver - cost,
+      equipment: [...state.equipment, equip],
+      nextEquipUid: state.nextEquipUid + 1,
+    },
+    'equip',
+    1,
+  );
 
   return {
     ok: true,
@@ -1038,13 +1066,17 @@ export function pullGacha(
     }
   }
 
-  const nextState: PlayerState = {
-    ...state,
-    silver: state.silver - pullResult.silverCost,
-    roster: nextRoster,
-    gacha: pullResult.nextState,
-    minions: state.minions + addedMinions,
-  };
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...state,
+      silver: state.silver - pullResult.silverCost,
+      roster: nextRoster,
+      gacha: pullResult.nextState,
+      minions: state.minions + addedMinions,
+    },
+    'gacha',
+    1,
+  );
 
   return {
     ok: true,
@@ -1262,14 +1294,18 @@ export function challengeStage(
   }
 
   // 注意：挑战不再重置 lastTickTs，挂机计时不因手动战斗被清零
-  const nextState: PlayerState = {
-    ...state,
-    silver: state.silver + rewardSilver,
-    tokens: state.tokens + dropTokens,
-    maxStage: nextMaxStage,
-    equipment: nextEquipment,
-    nextEquipUid,
-  };
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...state,
+      silver: state.silver + rewardSilver,
+      tokens: state.tokens + dropTokens,
+      maxStage: nextMaxStage,
+      equipment: nextEquipment,
+      nextEquipUid,
+    },
+    'battle',
+    1,
+  );
 
   return {
     result,
@@ -1475,4 +1511,496 @@ export function claimPendingIdle(
     lastTickTs: Math.max(state.lastTickTs, now),
   };
   return { nextState, claimed };
+}
+
+
+// =========================================================
+// D20: 江湖营生（梁山日课 + 智取生辰纲 + 十字坡限时黑市 + 铁匠熔炉）
+// =========================================================
+
+function bumpDailyProgress(
+  state: PlayerState,
+  taskId: DailyTaskId,
+  delta: number = 1,
+): PlayerState {
+  if (!state.economy || delta <= 0) return state;
+  const prev = state.economy.dailyProgress[taskId] ?? 0;
+  return {
+    ...state,
+    economy: {
+      ...state.economy,
+      dailyProgress: {
+        ...state.economy.dailyProgress,
+        [taskId]: prev + delta,
+      },
+    },
+  };
+}
+
+export function syncStateEconomy(
+  state: PlayerState,
+  now: number = Date.now(),
+  rng: () => number = Math.random,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): PlayerState {
+  const cur = state.economy;
+  const nextEconomy = cur
+    ? syncEconomyClock(cur, now, heroes, equipmentDefs, rng, econConfig)
+    : createInitialEconomyState(now, heroes, equipmentDefs, rng, econConfig);
+  if (nextEconomy === cur) return state;
+  return {
+    ...state,
+    economy: nextEconomy,
+  };
+}
+
+export interface ClaimDailyResult {
+  ok: boolean;
+  nextState: PlayerState;
+  reward?: EconomyReward;
+  error?: string;
+}
+
+export function claimDailyTask(
+  state: PlayerState,
+  taskId: DailyTaskId,
+  now: number = Date.now(),
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): ClaimDailyResult {
+  const synced = syncStateEconomy(state, now);
+  const econ = synced.economy!;
+  const taskDef = econConfig.dailyTasks.find((t) => t.id === taskId);
+  if (!taskDef) {
+    return { ok: false, nextState: state, error: '日课任务不存在' };
+  }
+  if (econ.dailyClaimed.includes(taskId)) {
+    return { ok: false, nextState: state, error: '该日课奖励已领取' };
+  }
+  const prog = econ.dailyProgress[taskId] ?? 0;
+  if (prog < taskDef.target) {
+    return {
+      ok: false,
+      nextState: state,
+      error: `尚未完成（${prog}/${taskDef.target}）`,
+    };
+  }
+  const nextState: PlayerState = {
+    ...synced,
+    silver: synced.silver + taskDef.reward.silver,
+    tokens: synced.tokens + taskDef.reward.tokens,
+    minions: synced.minions + taskDef.reward.minions,
+    economy: {
+      ...econ,
+      dailyClaimed: [...econ.dailyClaimed, taskId],
+    },
+  };
+  return { ok: true, nextState, reward: taskDef.reward };
+}
+
+export function claimDailyMilestone(
+  state: PlayerState,
+  milestoneId: string,
+  now: number = Date.now(),
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): ClaimDailyResult {
+  const synced = syncStateEconomy(state, now);
+  const econ = synced.economy!;
+  const def = econConfig.dailyMilestones.find((m) => m.id === milestoneId);
+  if (!def) {
+    return { ok: false, nextState: state, error: '宝箱不存在' };
+  }
+  if (econ.milestonesClaimed.includes(milestoneId)) {
+    return { ok: false, nextState: state, error: '该宝箱已领取' };
+  }
+  if (econ.dailyClaimed.length < def.needClaimed) {
+    return {
+      ok: false,
+      nextState: state,
+      error: `需先完成并领取 ${def.needClaimed} 项日课`,
+    };
+  }
+  const nextState: PlayerState = {
+    ...synced,
+    silver: synced.silver + def.reward.silver,
+    tokens: synced.tokens + def.reward.tokens,
+    minions: synced.minions + def.reward.minions,
+    economy: {
+      ...econ,
+      milestonesClaimed: [...econ.milestonesClaimed, milestoneId],
+    },
+  };
+  return { ok: true, nextState, reward: def.reward };
+}
+
+export interface ConvoyChallengeResult {
+  ok: boolean;
+  nextState: PlayerState;
+  outcome?: ConvoyBattleOutcome;
+  grantedFreeRefresh?: boolean;
+  isNewRecord?: boolean;
+  error?: string;
+}
+
+export function runConvoyChallenge(
+  state: PlayerState,
+  now: number = Date.now(),
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): ConvoyChallengeResult {
+  if (state.lineup.length === 0) {
+    return { ok: false, nextState: state, error: '请先上阵至少 1 位好汉' };
+  }
+  const synced = syncStateEconomy(state, now, rng, heroes, equipmentDefs, econConfig);
+  const econ = synced.economy!;
+  if (econ.convoyRunsUsed >= econConfig.convoy.dailyLimit) {
+    return {
+      ok: false,
+      nextState: state,
+      error: `今日生辰纲挑战次数已用完（${econConfig.convoy.dailyLimit}/${econConfig.convoy.dailyLimit}）`,
+    };
+  }
+
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
+  const members: TeamMemberSpec[] = synced.lineup
+    .filter((id) => Boolean(synced.roster[id]))
+    .map((id, idx) => {
+      const entry = synced.roster[id];
+      return {
+        heroId: id,
+        level: entry.level,
+        star: entry.star,
+        ascend: entry.ascend ?? 0,
+        equipBonus: equipBonusOf(entry.equip, synced.equipment, equipmentDefs, stepBonus),
+        position: idx,
+      };
+    });
+  const allyUnits = buildAllyTeam(members, heroes, config);
+  const outcome = simulateConvoyBattle(allyUnits, config, rng, econConfig);
+
+  const isFirstToday = econ.convoyRunsUsed === 0;
+  const isNewRecord = outcome.totalDamage > econ.convoyBestDamage;
+
+  const updated: PlayerState = bumpDailyProgress(
+    {
+      ...synced,
+      silver: synced.silver + outcome.rewardSilver,
+      tokens: synced.tokens + outcome.rewardTokens,
+      economy: {
+        ...econ,
+        convoyRunsUsed: econ.convoyRunsUsed + 1,
+        convoyBestDamage: Math.max(econ.convoyBestDamage, outcome.totalDamage),
+        marketFreeRefresh: econ.marketFreeRefresh + (isFirstToday ? 1 : 0),
+      },
+    },
+    'convoy',
+    1,
+  );
+
+  return {
+    ok: true,
+    nextState: updated,
+    outcome,
+    grantedFreeRefresh: isFirstToday,
+    isNewRecord,
+  };
+}
+
+export interface BuyMarketOfferResult {
+  ok: boolean;
+  nextState: PlayerState;
+  offer?: BlackMarketOffer;
+  gainText?: string;
+  error?: string;
+}
+
+export function buyBlackMarketOffer(
+  state: PlayerState,
+  offerId: string,
+  now: number = Date.now(),
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): BuyMarketOfferResult {
+  const synced = syncStateEconomy(state, now, Math.random, heroes, equipmentDefs, econConfig);
+  const econ = synced.economy!;
+  const idx = econ.marketOffers.findIndex((o) => o.id === offerId);
+  if (idx === -1) {
+    return { ok: false, nextState: state, error: '该黑市货品已下架或不存在' };
+  }
+  const offer = econ.marketOffers[idx];
+  if (offer.purchased) {
+    return { ok: false, nextState: state, error: '该货品本期已限购 1 次' };
+  }
+
+  let nextSilver = synced.silver;
+  let nextMinions = synced.minions;
+  if (offer.currency === 'silver') {
+    if (nextSilver < offer.price) {
+      return { ok: false, nextState: state, error: `银两不足（需 ${offer.price} 两）` };
+    }
+    nextSilver -= offer.price;
+  } else {
+    if (nextMinions < offer.price) {
+      return { ok: false, nextState: state, error: `喽啰不足（需 ${offer.price} 个）` };
+    }
+    nextMinions -= offer.price;
+  }
+
+  let nextTokens = synced.tokens;
+  let nextRoster = synced.roster;
+  let nextEquipment = synced.equipment;
+  let nextEquipUid = synced.nextEquipUid;
+  let gainText = offer.title;
+
+  if (offer.kind === 'tokens') {
+    const amt = offer.amount ?? 1;
+    nextTokens += amt;
+    gainText = `获得军令 ×${amt}`;
+  } else if (offer.kind === 'idle_boost') {
+    const mins = offer.amount ?? 60;
+    const bonusSilver = Math.max(
+      1,
+      Math.round(idleIncome(Math.max(1, synced.maxStage), mins, config)),
+    );
+    nextSilver += bonusSilver;
+    gainText = `急行军结算 +${bonusSilver.toLocaleString()} 两银子`;
+  } else if (offer.kind === 'hero_shard' && offer.heroId) {
+    const hero = heroes.find((h) => h.id === offer.heroId);
+    const existing = synced.roster[offer.heroId];
+    if (existing) {
+      nextRoster = {
+        ...synced.roster,
+        [offer.heroId]: {
+          ...existing,
+          duplicates: existing.duplicates + (offer.amount ?? 1),
+        },
+      };
+      gainText = `获得 ${hero?.name ?? offer.heroId} 碎片 ×${offer.amount ?? 1}`;
+    } else {
+      nextRoster = {
+        ...synced.roster,
+        [offer.heroId]: {
+          level: 1,
+          star: 1,
+          duplicates: offer.amount ?? 1,
+          ascend: 0,
+          equip: createEmptyEquipRefs(),
+        },
+      };
+      gainText = `招募新好汉 ${hero?.name ?? offer.heroId}（附碎片 ×${offer.amount ?? 1}）`;
+    }
+  } else if (offer.kind === 'equip' && offer.equipDefId) {
+    const def = equipmentDefs.find((d) => d.id === offer.equipDefId);
+    if (!def) {
+      return { ok: false, nextState: state, error: '装备数据异常' };
+    }
+    nextEquipment = [
+      ...synced.equipment,
+      { uid: nextEquipUid, defId: def.id, level: 0 },
+    ];
+    nextEquipUid += 1;
+    gainText = `获得 ${def.qualityName}·${def.name}`;
+  }
+
+  const nextOffers = econ.marketOffers.map((o, i) =>
+    i === idx ? { ...o, purchased: true } : o,
+  );
+
+  const nextState: PlayerState = {
+    ...synced,
+    silver: nextSilver,
+    tokens: nextTokens,
+    minions: nextMinions,
+    roster: nextRoster,
+    equipment: nextEquipment,
+    nextEquipUid,
+    economy: {
+      ...econ,
+      marketOffers: nextOffers,
+    },
+  };
+
+  return { ok: true, nextState, offer, gainText };
+}
+
+export interface RefreshMarketResult {
+  ok: boolean;
+  nextState: PlayerState;
+  usedFree: boolean;
+  cost: number;
+  error?: string;
+}
+
+export function refreshBlackMarket(
+  state: PlayerState,
+  now: number = Date.now(),
+  rng: () => number = Math.random,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): RefreshMarketResult {
+  const synced = syncStateEconomy(state, now, rng, heroes, equipmentDefs, econConfig);
+  const econ = synced.economy!;
+
+  let usedFree = false;
+  let cost = 0;
+  let nextSilver = synced.silver;
+  let nextFree = econ.marketFreeRefresh;
+  let nextUsed = econ.marketRefreshUsed;
+
+  if (nextFree > 0) {
+    usedFree = true;
+    nextFree -= 1;
+  } else {
+    if (nextUsed >= econConfig.blackMarket.dailyManualRefreshMax) {
+      return {
+        ok: false,
+        nextState: state,
+        usedFree: false,
+        cost: 0,
+        error: `今日手动刷新次数已达上限（${econConfig.blackMarket.dailyManualRefreshMax} 次）`,
+      };
+    }
+    cost = econConfig.blackMarket.manualRefreshCost;
+    if (nextSilver < cost) {
+      return {
+        ok: false,
+        nextState: state,
+        usedFree: false,
+        cost,
+        error: `银两不足（需 ${cost} 两）`,
+      };
+    }
+    nextSilver -= cost;
+    nextUsed += 1;
+  }
+
+  const freshOffers = generateBlackMarketOffers(
+    heroes,
+    equipmentDefs,
+    rng,
+    `r${econ.marketCycleId}-${nextUsed}-${nextFree}-${Math.floor(rng() * 1e5)}`,
+  );
+
+  const nextState: PlayerState = {
+    ...synced,
+    silver: nextSilver,
+    economy: {
+      ...econ,
+      marketOffers: freshOffers,
+      marketRefreshUsed: nextUsed,
+      marketFreeRefresh: nextFree,
+    },
+  };
+
+  return { ok: true, nextState, usedFree, cost };
+}
+
+export interface SmeltEquipmentResult {
+  ok: boolean;
+  nextState: PlayerState;
+  smeltedCount: number;
+  silverGained: number;
+  error?: string;
+}
+
+export function smeltEquipment(
+  state: PlayerState,
+  uids: ReadonlyArray<number>,
+  now: number = Date.now(),
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): SmeltEquipmentResult {
+  if (uids.length === 0) {
+    return { ok: false, nextState: state, smeltedCount: 0, silverGained: 0, error: '未选择要熔炼的装备' };
+  }
+  const synced = syncStateEconomy(state, now);
+  const equippedSet = new Set<number>();
+  for (const entry of Object.values(synced.roster)) {
+    if (entry.equip?.weapon) equippedSet.add(entry.equip.weapon);
+    if (entry.equip?.armor) equippedSet.add(entry.equip.armor);
+    if (entry.equip?.mount) equippedSet.add(entry.equip.mount);
+  }
+
+  const targetSet = new Set(uids);
+  const defMap = new Map(equipmentDefs.map((d) => [d.id, d]));
+  let silverGained = 0;
+  let smeltedCount = 0;
+  const remaining: EquipInstance[] = [];
+
+  for (const item of synced.equipment) {
+    if (targetSet.has(item.uid)) {
+      if (equippedSet.has(item.uid)) {
+        return {
+          ok: false,
+          nextState: state,
+          smeltedCount: 0,
+          silverGained: 0,
+          error: '已穿戴在好汉身上的装备不能直接熔炼，请先卸下',
+        };
+      }
+      const def = defMap.get(item.defId);
+      if (def) {
+        silverGained += smeltEquipValue(def.quality, item.level, econConfig);
+        smeltedCount += 1;
+      }
+    } else {
+      remaining.push(item);
+    }
+  }
+
+  if (smeltedCount === 0) {
+    return { ok: false, nextState: state, smeltedCount: 0, silverGained: 0, error: '未找到可熔炼的闲置装备' };
+  }
+
+  const nextState: PlayerState = bumpDailyProgress(
+    {
+      ...synced,
+      silver: synced.silver + silverGained,
+      equipment: remaining,
+    },
+    'equip',
+    1,
+  );
+
+  return {
+    ok: true,
+    nextState,
+    smeltedCount,
+    silverGained,
+  };
+}
+
+export function getDailyRedDotCount(
+  state: PlayerState,
+  now: number = Date.now(),
+  econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+): number {
+  const econ = state.economy;
+  if (!econ) return 0;
+  const synced = syncEconomyClock(econ, now, DEFAULT_HEROES, DEFAULT_EQUIPMENT);
+  let count = 0;
+  for (const t of econConfig.dailyTasks) {
+    if (
+      !synced.dailyClaimed.includes(t.id) &&
+      (synced.dailyProgress[t.id] ?? 0) >= t.target
+    ) {
+      count += 1;
+    }
+  }
+  for (const m of econConfig.dailyMilestones) {
+    if (
+      !synced.milestonesClaimed.includes(m.id) &&
+      synced.dailyClaimed.length >= m.needClaimed
+    ) {
+      count += 1;
+    }
+  }
+  return count;
 }

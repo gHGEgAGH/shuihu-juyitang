@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DailyTaskId } from './engine/economy.ts';
 import type { EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
 import {
   accountGachaRecentKey,
@@ -18,7 +19,10 @@ import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
   ascendHero,
   autoArrangeLineupState,
+  buyBlackMarketOffer,
   challengeStage,
+  claimDailyMilestone,
+  claimDailyTask,
   claimPendingIdle,
   createNewGame,
   DEFAULT_CONFIG,
@@ -34,17 +38,24 @@ import {
   levelUpHero,
   pendingIdleAmount,
   pullGacha,
+  refreshBlackMarket,
   replaceLineupHero,
+  runConvoyChallenge,
   settleOffline,
+  smeltEquipment,
   starUpHero,
   swapLineupSlots,
+  syncStateEconomy,
   teamPower,
   toggleLineup,
   unequipItem,
 } from './state/gameState.ts';
 import BattleView from './ui/BattleView.tsx';
+import BlackMarketModal from './ui/BlackMarketModal.tsx';
 import BottomNav, { type TabId } from './ui/BottomNav.tsx';
 import CodexTab from './ui/CodexTab.tsx';
+import ConvoyModal from './ui/ConvoyModal.tsx';
+import DailyTasksModal from './ui/DailyTasksModal.tsx';
 import FormationModal from './ui/FormationModal.tsx';
 import GachaTab from './ui/GachaTab.tsx';
 import HeroesTab from './ui/HeroesTab.tsx';
@@ -67,6 +78,9 @@ export default function App() {
     session: ChallengeStageResult;
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
+  const [activeEconModal, setActiveEconModal] = useState<
+    'daily' | 'convoy' | 'market' | null
+  >(null);
   const battleSeqRef = useRef(0);
 
   const stateRef = useRef(state);
@@ -86,14 +100,16 @@ export default function App() {
       DEFAULT_HEROES,
       DEFAULT_STAGES,
     );
-    saveAccountState(account.id, nextState);
+    const syncedState = syncStateEconomy(nextState, now, Math.random);
+    saveAccountState(account.id, syncedState);
     setRegistry((prev) => touchAccountActive(prev, account.id, now));
     setActiveAccount(account);
-    setState(nextState);
-    setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
+    setState(syncedState);
+    setSelectedStageId(Math.min(DEFAULT_STAGES.length, syncedState.maxStage + 1));
     setActiveTab('juyitang');
     setBattleState(null);
     setFormationModalSlot(null);
+    setActiveEconModal(null);
     setOfflineSettle(settle.silver > 0 || settle.push ? settle : null);
   }, []);
 
@@ -119,11 +135,14 @@ export default function App() {
       }
       setRegistry(res.registry);
       setActiveAccount(res.account);
-      setState(res.state);
+      const synced = syncStateEconomy(res.state, now, Math.random);
+      saveAccountState(res.account.id, synced);
+      setState(synced);
       setSelectedStageId(1);
       setActiveTab('juyitang');
       setBattleState(null);
       setFormationModalSlot(null);
+      setActiveEconModal(null);
       setOfflineSettle(null);
       return { ok: true };
     },
@@ -363,15 +382,79 @@ export default function App() {
     return res;
   }, []);
 
+  const handleClaimDailyTask = useCallback((taskId: DailyTaskId) => {
+    const res = claimDailyTask(stateRef.current, taskId, Date.now());
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, reward: res.reward, error: res.error };
+  }, []);
+
+  const handleClaimDailyMilestone = useCallback((milestoneId: string) => {
+    const res = claimDailyMilestone(stateRef.current, milestoneId, Date.now());
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, reward: res.reward, error: res.error };
+  }, []);
+
+  const handleRunConvoy = useCallback(() => {
+    const res = runConvoyChallenge(
+      stateRef.current,
+      Date.now(),
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleBuyMarketOffer = useCallback((offerId: string) => {
+    const res = buyBlackMarketOffer(
+      stateRef.current,
+      offerId,
+      Date.now(),
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleRefreshMarket = useCallback(() => {
+    const res = refreshBlackMarket(
+      stateRef.current,
+      Date.now(),
+      Math.random,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleSmeltEquipment = useCallback((uids: number[]) => {
+    const res = smeltEquipment(
+      stateRef.current,
+      uids,
+      Date.now(),
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   // 只重置当前登录寨主的存档（保留所选开局流派），绝不影响其他账号
   const handleResetSave = useCallback(() => {
     const cur = activeAccountRef.current;
     if (!cur) return;
-    const fresh = resetAccountSave(cur, Date.now());
+    const now = Date.now();
+    const fresh = syncStateEconomy(resetAccountSave(cur, now), now, Math.random);
+    saveAccountState(cur.id, fresh);
     setState(fresh);
     setSelectedStageId(1);
     setBattleState(null);
     setOfflineSettle(null);
+    setActiveEconModal(null);
     setActiveTab('juyitang');
   }, []);
 
@@ -418,6 +501,18 @@ export default function App() {
               onChallenge={handleStartBattle}
               onManualCollectIdle={handleManualCollectIdle}
               onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
+              onOpenDailyTasks={() => {
+                setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
+                setActiveEconModal('daily');
+              }}
+              onOpenConvoy={() => {
+                setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
+                setActiveEconModal('convoy');
+              }}
+              onOpenBlackMarket={() => {
+                setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
+                setActiveEconModal('market');
+              }}
             />
           )}
 
@@ -501,6 +596,34 @@ export default function App() {
             onAutoArrange={handleAutoArrangeLineup}
             onGoToGacha={() => setActiveTab('gacha')}
             onClose={() => setFormationModalSlot(null)}
+          />
+        )}
+
+        {activeEconModal === 'daily' && (
+          <DailyTasksModal
+            state={state}
+            onClaimTask={handleClaimDailyTask}
+            onClaimMilestone={handleClaimDailyMilestone}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'convoy' && (
+          <ConvoyModal
+            state={state}
+            onRunConvoy={handleRunConvoy}
+            onOpenFormation={() => setFormationModalSlot(0)}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'market' && (
+          <BlackMarketModal
+            state={state}
+            onBuyOffer={handleBuyMarketOffer}
+            onRefreshMarket={handleRefreshMarket}
+            onSmeltEquipment={handleSmeltEquipment}
+            onClose={() => setActiveEconModal(null)}
           />
         )}
       </div>

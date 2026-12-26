@@ -179,6 +179,13 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   ) {
     return false;
   }
+  // economy 为后加字段：老存档缺省视为 undefined，存在时需为普通对象
+  if (
+    v.economy !== undefined &&
+    (typeof v.economy !== 'object' || v.economy === null || Array.isArray(v.economy))
+  ) {
+    return false;
+  }
   return true;
 }
 

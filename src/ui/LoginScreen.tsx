@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Faction, GameConfig, HeroDef } from '../engine/types.ts';
 import {
   exportAccountCode,
@@ -11,8 +11,7 @@ import {
   type AccountProfile,
   type AccountRegistry,
 } from '../state/accounts.ts';
-import { heroArtUrl } from './heroArt.ts';
-import { DEFAULT_STAGE_BG, stageBgUrl } from './stageBg.ts';
+import { assetUrl, heroArtUrl } from './heroArt.ts';
 
 interface LoginScreenProps {
   registry: AccountRegistry;
@@ -75,9 +74,19 @@ export default function LoginScreen({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
-  const [bgFailed, setBgFailed] = useState<boolean>(false);
+  const [posterFailed, setPosterFailed] = useState<boolean>(false);
   const [linChongFailed, setLinChongFailed] = useState<boolean>(false);
   const [avatarFailed, setAvatarFailed] = useState<boolean>(false);
+  const outerVideoRef = useRef<HTMLVideoElement | null>(null);
+  const bannerVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    for (const el of [outerVideoRef.current, bannerVideoRef.current]) {
+      if (!el) continue;
+      el.muted = true;
+      el.play().catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -104,7 +113,9 @@ export default function LoginScreen({
     );
   }, [sortedAccounts, now, config, heroes]);
 
-  const bgSrc = stageBgUrl(DEFAULT_STAGE_BG);
+  const webmSrc = assetUrl('/art/bg/login_hall.webm');
+  const mp4Src = assetUrl('/art/bg/login_hall.mp4');
+  const posterSrc = assetUrl('/art/bg/login_hall_poster.webp');
   const linChongSrc = heroArtUrl('林冲');
   const avatarSrc = heroArtUrl('卢俊义');
 
@@ -201,9 +212,34 @@ export default function LoginScreen({
   };
 
   return (
-    <div className="viewport-bg">
+    <div className="viewport-bg login-viewport-bg">
+      {/* 方案 C：桌面端大屏外围同源虚化动态视频背景（VP9 WebM + H.264 MP4 双源兼容所有浏览器） */}
+      <div className="login-outer-ambient" aria-hidden="true">
+        {!posterFailed && (
+          <img
+            src={posterSrc}
+            alt=""
+            className="login-outer-video"
+            onError={() => setPosterFailed(true)}
+          />
+        )}
+        <video
+          ref={outerVideoRef}
+          className="login-outer-video login-video-overlay"
+          poster={posterSrc}
+          autoPlay
+          loop
+          muted
+          playsInline
+        >
+          <source src={webmSrc} type="video/webm" />
+          <source src={mp4Src} type="video/mp4" />
+        </video>
+        <div className="login-outer-scrim" />
+      </div>
+
       <div className="app-frame login-frame">
-        {/* 林冲淡化背景立绘层（不遮挡前景交互） */}
+        {/* 下半区林冲淡化卡牌氛围层（承接视频羽化下方） */}
         <div className="login-character-backdrop" aria-hidden="true">
           <div className="login-character-glow" />
           {!linChongFailed && linChongSrc && (
@@ -217,17 +253,29 @@ export default function LoginScreen({
           <div className="login-character-vignette" />
         </div>
 
-        {/* 忠义堂山门顶图 */}
-        <header className="login-hero-banner">
-          {!bgFailed && bgSrc && (
+        {/* 忠义堂 16:9 完整动态视频舞台（上景下融，保留牌匾/双火盆/替天行道大旗） */}
+        <header className="login-hero-banner login-hero-video-stage">
+          {!posterFailed && (
             <img
-              src={bgSrc}
+              src={posterSrc}
               alt=""
               aria-hidden="true"
-              className="login-banner-bg"
-              onError={() => setBgFailed(true)}
+              className="login-banner-video"
+              onError={() => setPosterFailed(true)}
             />
           )}
+          <video
+            ref={bannerVideoRef}
+            className="login-banner-video"
+            poster={posterSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+          >
+            <source src={webmSrc} type="video/webm" />
+            <source src={mp4Src} type="video/mp4" />
+          </video>
           <div className="login-banner-scrim" aria-hidden="true" />
           <div className="login-banner-content">
             {!avatarFailed && avatarSrc ? (

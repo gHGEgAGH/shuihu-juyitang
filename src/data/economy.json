@@ -1,0 +1,77 @@
+{
+  "dailyTasks": [
+    {
+      "id": "battle",
+      "title": "沙场点兵",
+      "desc": "挑战主线关卡 2 次",
+      "target": 2,
+      "reward": { "silver": 400, "tokens": 1, "minions": 2 }
+    },
+    {
+      "id": "gacha",
+      "title": "参悟天书",
+      "desc": "在石碣天书抽卡 1 次",
+      "target": 1,
+      "reward": { "silver": 300, "tokens": 1, "minions": 2 }
+    },
+    {
+      "id": "levelup",
+      "title": "操练兵马",
+      "desc": "升级好汉 3 次",
+      "target": 3,
+      "reward": { "silver": 350, "tokens": 1, "minions": 0 }
+    },
+    {
+      "id": "equip",
+      "title": "淬炼军械",
+      "desc": "抽取、强化或熔炼装备 1 次",
+      "target": 1,
+      "reward": { "silver": 400, "tokens": 1, "minions": 0 }
+    },
+    {
+      "id": "convoy",
+      "title": "智取生辰纲",
+      "desc": "参与生辰纲劫镖 1 次",
+      "target": 1,
+      "reward": { "silver": 500, "tokens": 2, "minions": 3 }
+    }
+  ],
+  "dailyMilestones": [
+    {
+      "id": "m3",
+      "needClaimed": 3,
+      "title": "三课圆满",
+      "reward": { "silver": 800, "tokens": 2, "minions": 5 }
+    },
+    {
+      "id": "m5",
+      "needClaimed": 5,
+      "title": "日课全清",
+      "reward": { "silver": 1500, "tokens": 4, "minions": 10 }
+    }
+  ],
+  "convoy": {
+    "dailyLimit": 3,
+    "maxRounds": 10,
+    "tiers": [
+      { "id": "bronze", "name": "青铜劫镖", "minDamage": 0, "silver": 600, "tokens": 1 },
+      { "id": "silver", "name": "白银劫镖", "minDamage": 6000, "silver": 1200, "tokens": 2 },
+      { "id": "gold", "name": "黄金劫镖", "minDamage": 14000, "silver": 2200, "tokens": 3 },
+      { "id": "jade", "name": "翡翠劫镖", "minDamage": 28000, "silver": 3600, "tokens": 4 },
+      { "id": "legend", "name": "生辰满载", "minDamage": 50000, "silver": 5500, "tokens": 6 }
+    ]
+  },
+  "blackMarket": {
+    "cycleHours": 4,
+    "slotCount": 6,
+    "dailyManualRefreshMax": 3,
+    "manualRefreshCost": 200,
+    "smeltSilverByQuality": {
+      "1": 150,
+      "2": 320,
+      "3": 680,
+      "4": 1400,
+      "5": 3000
+    }
+  }
+}

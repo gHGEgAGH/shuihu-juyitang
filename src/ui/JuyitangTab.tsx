@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
+import {
+  DEFAULT_ECONOMY_CONFIG,
+  getMarketNextRefreshTs,
+} from '../engine/economy.ts';
 import { FORMATION_SLOTS } from '../engine/formation.ts';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
-import { getLineupBonds, pendingIdleAmount } from '../state/gameState.ts';
+import {
+  getDailyRedDotCount,
+  getLineupBonds,
+  pendingIdleAmount,
+} from '../state/gameState.ts';
 import { heroAuraVars, isHoloStar } from './heroAura.ts';
 import { DEFAULT_STAGE_BG, resolveStageBg, stageBgUrl } from './stageBg.ts';
 
@@ -17,6 +25,9 @@ interface JuyitangTabProps {
   onChallenge: (stageId: number) => void;
   onManualCollectIdle: () => void;
   onOpenFormation: (slotIdx?: number) => void;
+  onOpenDailyTasks: () => void;
+  onOpenConvoy: () => void;
+  onOpenBlackMarket: () => void;
 }
 
 const SAMPLE_FORMATIONS: ReadonlyArray<{
@@ -73,6 +84,9 @@ export default function JuyitangTab({
   onChallenge,
   onManualCollectIdle,
   onOpenFormation,
+  onOpenDailyTasks,
+  onOpenConvoy,
+  onOpenBlackMarket,
 }: JuyitangTabProps) {
   const [now, setNow] = useState(() => Date.now());
   const [showFormations, setShowFormations] = useState(false);
@@ -101,6 +115,23 @@ export default function JuyitangTab({
   const bondInfo = getLineupBonds(state, config, heroes);
   const autoPushStage = Math.min(stages.length, state.maxStage + 1);
   const allCleared = state.maxStage >= stages.length;
+
+  const dailyRedDots = getDailyRedDotCount(state, now);
+  const convoyLeft = Math.max(
+    0,
+    DEFAULT_ECONOMY_CONFIG.convoy.dailyLimit - (state.economy?.convoyRunsUsed ?? 0),
+  );
+  const marketRemainMin = Math.max(
+    1,
+    Math.ceil(
+      (getMarketNextRefreshTs(now, DEFAULT_ECONOMY_CONFIG.blackMarket.cycleHours) - now) /
+        60_000,
+    ),
+  );
+  const marketRemainLabel =
+    marketRemainMin >= 60
+      ? `${Math.floor(marketRemainMin / 60)}时${marketRemainMin % 60}分`
+      : `${marketRemainMin}分`;
 
   return (
     <section className="tab-panel juyitang-panel">
@@ -212,6 +243,48 @@ export default function JuyitangTab({
           onClick={() => onChallenge(stage.id)}
         >
           ⚔️ {isCleared ? '再次挑战' : '出兵挑战'}
+        </button>
+      </div>
+
+      {/* 江湖营生快捷三连入口：日课 / 生辰纲 / 限时黑市 */}
+      <div className="econ-activity-strip" aria-label="江湖营生活动">
+        <button
+          type="button"
+          className="econ-tile"
+          onClick={onOpenDailyTasks}
+        >
+          {dailyRedDots > 0 && (
+            <span className="econ-red-dot" aria-label={`${dailyRedDots}项可领取`}>
+              {dailyRedDots}
+            </span>
+          )}
+          <span className="econ-tile-icon">📋</span>
+          <strong className="econ-tile-title">梁山日课</strong>
+          <span className="econ-tile-sub">
+            {dailyRedDots > 0 ? `${dailyRedDots}项可领` : '领银两军令'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="econ-tile"
+          onClick={onOpenConvoy}
+        >
+          <span className="econ-tile-icon">💰</span>
+          <strong className="econ-tile-title">智取生辰纲</strong>
+          <span className="econ-tile-sub">
+            {convoyLeft > 0 ? `今日剩 ${convoyLeft} 次` : '今日已完成'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="econ-tile econ-tile-market"
+          onClick={onOpenBlackMarket}
+        >
+          <span className="econ-tile-icon">🕯️</span>
+          <strong className="econ-tile-title">限时黑市</strong>
+          <span className="econ-tile-sub">⏳ {marketRemainLabel}换货</span>
         </button>
       </div>
 

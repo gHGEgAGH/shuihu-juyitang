@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>水浒·聚义堂 — UI 背景方案 3 选 1 实机对比</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: #080d0a;
+      color: #e6efe4;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    .page-head {
+      max-width: 1260px;
+      margin: 0 auto 22px;
+      text-align: center;
+    }
+    .page-head h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #ecc872;
+      letter-spacing: 2px;
+    }
+    .page-head p {
+      margin: 0;
+      font-size: 13px;
+      color: #93a898;
+    }
+    .compare-grid {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 22px;
+      justify-items: center;
+    }
+    .col-wrap {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .col-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #141f18;
+      border: 1px solid #2c4234;
+    }
+    .col-label strong {
+      color: #ecc872;
+      font-size: 14px;
+    }
+    .col-label span {
+      font-size: 11px;
+      color: #93a898;
+    }
+
+    /* 公共手机框（390px 模拟） */
+    .phone {
+      position: relative;
+      width: 100%;
+      height: 700px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid #35503e;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-layer-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .topbar {
+      padding: 12px 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(201,162,74,0.22);
+      background: linear-gradient(180deg, rgba(16,26,20,0.92), rgba(14,22,18,0.78));
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1.5px solid #ecc872;
+      object-fit: cover;
+      object-position: center 18%;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #edf3e9;
+    }
+    .brand-sub {
+      font-size: 10px;
+      color: #93a898;
+    }
+    .metrics {
+      display: flex;
+      gap: 6px;
+    }
+    .metric {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(20, 32, 24, 0.85);
+      border: 1px solid rgba(201, 162, 74, 0.35);
+      text-align: right;
+    }
+    .metric small { display: block; font-size: 9px; color: #93a898; }
+    .metric strong { font-size: 13px; color: #ecc872; }
+
+    .body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow: hidden;
+    }
+    .stage-title { margin: 4px 0 6px; font-size: 17px; color: #f2f6ef; }
+    .pill-row { display: flex; gap: 6px; align-items: center; }
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(201,162,74,0.18);
+      color: #ecc872;
+      border: 1px solid rgba(201,162,74,0.4);
+    }
+    .tag-green {
+      background: rgba(108,199,154,0.15);
+      color: #6cc79a;
+      border-color: rgba(108,199,154,0.35);
+    }
+    .enemies {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin: 8px 0 10px;
+    }
+    .enemy {
+      padding: 5px 2px;
+      text-align: center;
+      border-radius: 7px;
+      background: rgba(10, 16, 13, 0.52);
+      border: 1px solid rgba(79, 114, 89, 0.38);
+      font-size: 11px;
+    }
+    .enemy small { display: block; font-size: 9px; color: #93a898; }
+    .btn-main {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #e2b55a;
+      background: linear-gradient(180deg, #c64a39 0%, #96281e 100%);
+      color: #fff6e8;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 14px rgba(189,63,47,0.38);
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tile {
+      padding: 9px 4px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .tile strong { display: block; margin-top: 2px; color: #edf3e9; }
+    .tile small { font-size: 10px; color: #e3bd63; }
+    .lineup {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .slot {
+      padding: 6px 2px;
+      text-align: center;
+      border-radius: 8px;
+      background: rgba(12, 20, 16, 0.62);
+      border: 1px solid rgba(201,162,74,0.38);
+      font-size: 11px;
+    }
+    .slot small { display: block; font-size: 9px; color: #93a898; }
+    .nav {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px;
+      border-top: 1px solid rgba(201,162,74,0.25);
+      background: rgba(11, 19, 15, 0.92);
+      text-align: center;
+      font-size: 11px;
+      color: #83996f;
+    }
+    .nav .active { color: #ecc872; font-weight: 800; }
+
+    /* =======================================================
+       方案 1：水墨场景底图 + 墨玉毛玻璃卡片
+       ======================================================= */
+    .p1 { background: #0d1612; }
+    .p1-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        linear-gradient(180deg, rgba(10,18,14,0.52) 0%, rgba(12,20,16,0.72) 55%, rgba(9,15,12,0.92) 100%),
+        url('./art/bg/山门擂台.webp') center top / cover no-repeat;
+      filter: saturate(0.75) brightness(0.82);
+    }
+    .p1 .card,
+    .p1 .tile {
+      background: rgba(20, 33, 26, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 162, 74, 0.34);
+      border-radius: 13px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(236, 200, 114, 0.16);
+    }
+    .p1 .tile { padding: 9px 4px; }
+
+    /* =======================================================
+       方案 2：零图片 · 宋代绢帛纹理 + 远山剪影 + 四角金线雕花
+       ======================================================= */
+    .p2 {
+      background:
+        radial-gradient(ellipse 90% 45% at 50% 0%, rgba(201, 162, 74, 0.14) 0%, transparent 65%),
+        linear-gradient(180deg, #16231c 0%, #101914 55%, #0c1410 100%);
+    }
+    .p2-silk {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.28;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(236,200,114,0.06) 0 1px, transparent 1px 18px),
+        repeating-linear-gradient(90deg, rgba(236,200,114,0.04) 0 1px, transparent 1px 18px);
+    }
+    .p2-mountains {
+      position: absolute;
+      left: 0; right: 0; bottom: 44px;
+      height: 220px;
+      z-index: 1;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .p2 .card,
+    .p2 .tile {
+      position: relative;
+      background: linear-gradient(180deg, rgba(25, 39, 31, 0.94), rgba(18, 29, 23, 0.96));
+      border: 1px solid rgba(201, 162, 74, 0.45);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: inset 0 0 0 3px rgba(17, 26, 21, 0.9), inset 0 0 0 4px rgba(201, 162, 74, 0.22), 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .p2 .card::before,
+    .p2 .card::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: #ecc872;
+      border-style: solid;
+      pointer-events: none;
+    }
+    .p2 .card::before { top: 4px; left: 4px; border-width: 1.5px 0 0 1.5px; }
+    .p2 .card::after { bottom: 4px; right: 4px; border-width: 0 1.5px 1.5px 0; }
+    .p2 .tile { padding: 9px 4px; }
+
+    /* =======================================================
+       方案 3：暗调场景 + 动态烛火星点 & 水雾流光 + 立体漆金
+       ======================================================= */
+    .p3 { background: #0a110f; }
+    .p3-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 35% at 50% 10%, rgba(236, 170, 74, 0.22) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(11,18,17,0.45) 0%, rgba(11,19,17,0.75) 55%, rgba(8,14,13,0.95) 100%),
+        url('./art/bg/月夜石台.webp') center / cover no-repeat;
+      animation: slow-pan 18s ease-in-out infinite alternate;
+    }
+    @keyframes slow-pan {
+      0% { transform: scale(1) translateY(0); }
+      100% { transform: scale(1.06) translateY(-8px); }
+    }
+    .embers {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .ember {
+      position: absolute;
+      bottom: -10px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffe49e 0%, #e07a38 70%, transparent 100%);
+      box-shadow: 0 0 8px rgba(236, 180, 80, 0.8);
+      animation: float-up var(--dur, 7s) linear infinite;
+      animation-delay: var(--del, 0s);
+      left: var(--x, 50%);
+      opacity: 0;
+    }
+    @keyframes float-up {
+      0% { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+      15% { opacity: 0.85; }
+      85% { opacity: 0.5; }
+      100% { transform: translateY(-560px) translateX(18px) scale(1.2); opacity: 0; }
+    }
+    .p3 .card,
+    .p3 .tile {
+      background: linear-gradient(160deg, rgba(22, 36, 31, 0.72), rgba(14, 23, 21, 0.82));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(236, 200, 114, 0.42);
+      border-radius: 13px;
+      padding: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 232, 164, 0.22);
+    }
+    .p3 .tile { padding: 9px 4px; }
+    .p3 .btn-main {
+      box-shadow: 0 0 18px rgba(236, 160, 74, 0.35), 0 4px 14px rgba(189,63,47,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>《水浒·聚义堂》UI 背景与卡片质感 · 三套方案实机对比</h1>
+    <p>打开本页可直观对比三种风格（均使用真实游戏组件与现有素材，零外部依赖）</p>
+  </div>
+
+  <div class="compare-grid">
+    <!-- 方案 1 -->
+    <div class="col-wrap">
+      <div class="col-label">
+        <strong>方向 1：水墨场景底图 + 墨玉毛玻璃</strong>
+        <span>手游大厂质感</span>
+      </div>
+      <div class="phone p1">
+        <div class="p1-bg"></div>
+        <div class="phone-layer-content">
+          <div class="topbar">
+            <div class="brand">
+              <img class="avatar" src="./art/shuihu_card/卢俊义.webp" alt="卢俊义" />
+              <div>
+                <div class="brand-title">水浒·聚义堂</div>
+                <div class="brand-sub">当前进度：第 8 关 / 30</div>
+              </div>
+            </div>
+            <div class="metrics">
+              <div class="metric"><small>总战力</small><strong>8,420</strong></div>
+              <div class="metric"><small>🪙 银两</small><strong>98,500</strong></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="card">
+              <div class="pill-row">
+                <span class="tag">第一章 · 祝家庄</span>
+                <span class="tag tag-green">山门擂台</span>
+              </div>
+              <h2 class="stage-title">第 8 关 · 祝龙枪阵</h2>
+              <div class="enemies">
+                <div class="enemy">祝龙<small>Lv.8</small></div>
+                <div class="enemy">栾廷玉<small>Lv.8</small></div>
+                <div class="enemy">祝虎<small>Lv.8</small></div>
+                <div class="enemy">祝彪<small>Lv.7</small></div>
+                <div class="enemy">扈成<small>Lv.7</small></div>
+              </div>
+              <button class="btn-main">⚔️ 出兵挑战</button>
+            </div>
+            <div class="tiles">
+              <div class="tile">📋<strong>梁山日课</strong><small>2项可领</small></div>
+              <div class="tile">💰<strong>智取生辰纲</strong><small>今日剩 3 次</small></div>
+              <div class="tile">🕯️<strong>限时黑市</strong><small>⏳ 3时12分</small></div>
+            </div>
+            <div class="card">
+              <div class="pill-row" style="justify-content:space-between;">
+                <strong style="font-size:13px;">出战阵容（5 / 5）</strong>
+                <span class="tag">🧭 排兵布阵</span>
+              </div>
+              <div class="lineup">
+                <div class="slot">鲁智深<small>1前 Lv.8</small></div>
+                <div class="slot">武松<small>2前 Lv.8</small></div>
+                <div class="slot">李逵<small>3后 Lv.7</small></div>
+                <div class="slot">石秀<small>4后 Lv.7</small></div>
+                <div class="slot">燕青<small>5后 Lv.7</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="nav">
+            <span class="active">聚 · 聚义堂</span>
+            <span>將 · 好汉</span>
+            <span>書 · 天书</span>
+            <span>鉴 · 图鉴</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 方案 2 -->
+    <div class="col-wrap">
+      <div class="col-label">
+        <strong>方向 2：零图片 · 宋代绢帛 + 雕花金框</strong>
+        <span>+0 KB 古籍雅韵</span>
+      </div>
+      <div class="phone p2">
+        <div class="p2-silk"></div>
+        <svg class="p2-mountains" viewBox="0 0 390 220" preserveAspectRatio="none">
+          <path d="M0,165 Q65,95 130,135 T275,115 T390,145 L390,220 L0,220 Z" fill="#182a21" />
+          <path d="M0,185 Q95,125 190,162 T390,152 L390,220 L0,220 Z" fill="#122019" />
+          <path d="M0,200 Q140,170 260,192 T390,186 L390,220 L0,220 Z" fill="#0d1712" />
+        </svg>
+        <div class="phone-layer-content">
+          <div class="topbar">
+            <div class="brand">
+              <img class="avatar" src="./art/shuihu_card/卢俊义.webp" alt="卢俊义" />
+              <div>
+                <div class="brand-title">水浒·聚义堂</div>
+                <div class="brand-sub">当前进度：第 8 关 / 30</div>
+              </div>
+            </div>
+            <div class="metrics">
+              <div class="metric"><small>总战力</small><strong>8,420</strong></div>
+              <div class="metric"><small>🪙 银两</small><strong>98,500</strong></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="card">
+              <div class="pill-row">
+                <span class="tag">第一章 · 祝家庄</span>
+                <span class="tag tag-green">山门擂台</span>
+              </div>
+              <h2 class="stage-title">第 8 关 · 祝龙枪阵</h2>
+              <div class="enemies">
+                <div class="enemy">祝龙<small>Lv.8</small></div>
+                <div class="enemy">栾廷玉<small>Lv.8</small></div>
+                <div class="enemy">祝虎<small>Lv.8</small></div>
+                <div class="enemy">祝彪<small>Lv.7</small></div>
+                <div class="enemy">扈成<small>Lv.7</small></div>
+              </div>
+              <button class="btn-main">⚔️ 出兵挑战</button>
+            </div>
+            <div class="tiles">
+              <div class="tile">📋<strong>梁山日课</strong><small>2项可领</small></div>
+              <div class="tile">💰<strong>智取生辰纲</strong><small>今日剩 3 次</small></div>
+              <div class="tile">🕯️<strong>限时黑市</strong><small>⏳ 3时12分</small></div>
+            </div>
+            <div class="card">
+              <div class="pill-row" style="justify-content:space-between;">
+                <strong style="font-size:13px;">出战阵容（5 / 5）</strong>
+                <span class="tag">🧭 排兵布阵</span>
+              </div>
+              <div class="lineup">
+                <div class="slot">鲁智深<small>1前 Lv.8</small></div>
+                <div class="slot">武松<small>2前 Lv.8</small></div>
+                <div class="slot">李逵<small>3后 Lv.7</small></div>
+                <div class="slot">石秀<small>4后 Lv.7</small></div>
+                <div class="slot">燕青<small>5后 Lv.7</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="nav">
+            <span class="active">聚 · 聚义堂</span>
+            <span>將 · 好汉</span>
+            <span>書 · 天书</span>
+            <span>鉴 · 图鉴</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 方案 3 -->
+    <div class="col-wrap">
+      <div class="col-label">
+        <strong>方向 3：暗夜场景 + 动态烛火星点 + 漆金光泽</strong>
+        <span>沉浸动态大厅</span>
+      </div>
+      <div class="phone p3">
+        <div class="p3-bg"></div>
+        <div class="embers">
+          <span class="ember" style="--x:14%; --dur:7s; --del:0s;"></span>
+          <span class="ember" style="--x:28%; --dur:9s; --del:1.8s;"></span>
+          <span class="ember" style="--x:46%; --dur:6.5s; --del:0.9s;"></span>
+          <span class="ember" style="--x:63%; --dur:8.5s; --del:2.5s;"></span>
+          <span class="ember" style="--x:79%; --dur:7.5s; --del:0.4s;"></span>
+          <span class="ember" style="--x:88%; --dur:10s; --del:3.2s;"></span>
+        </div>
+        <div class="phone-layer-content">
+          <div class="topbar">
+            <div class="brand">
+              <img class="avatar" src="./art/shuihu_card/卢俊义.webp" alt="卢俊义" />
+              <div>
+                <div class="brand-title">水浒·聚义堂</div>
+                <div class="brand-sub">当前进度：第 8 关 / 30</div>
+              </div>
+            </div>
+            <div class="metrics">
+              <div class="metric"><small>总战力</small><strong>8,420</strong></div>
+              <div class="metric"><small>🪙 银两</small><strong>98,500</strong></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="card">
+              <div class="pill-row">
+                <span class="tag">第一章 · 祝家庄</span>
+                <span class="tag tag-green">月夜石台</span>
+              </div>
+              <h2 class="stage-title">第 8 关 · 祝龙枪阵</h2>
+              <div class="enemies">
+                <div class="enemy">祝龙<small>Lv.8</small></div>
+                <div class="enemy">栾廷玉<small>Lv.8</small></div>
+                <div class="enemy">祝虎<small>Lv.8</small></div>
+                <div class="enemy">祝彪<small>Lv.7</small></div>
+                <div class="enemy">扈成<small>Lv.7</small></div>
+              </div>
+              <button class="btn-main">⚔️ 出兵挑战</button>
+            </div>
+            <div class="tiles">
+              <div class="tile">📋<strong>梁山日课</strong><small>2项可领</small></div>
+              <div class="tile">💰<strong>智取生辰纲</strong><small>今日剩 3 次</small></div>
+              <div class="tile">🕯️<strong>限时黑市</strong><small>⏳ 3时12分</small></div>
+            </div>
+            <div class="card">
+              <div class="pill-row" style="justify-content:space-between;">
+                <strong style="font-size:13px;">出战阵容（5 / 5）</strong>
+                <span class="tag">🧭 排兵布阵</span>
+              </div>
+              <div class="lineup">
+                <div class="slot">鲁智深<small>1前 Lv.8</small></div>
+                <div class="slot">武松<small>2前 Lv.8</small></div>
+                <div class="slot">李逵<small>3后 Lv.7</small></div>
+                <div class="slot">石秀<small>4后 Lv.7</small></div>
+                <div class="slot">燕青<small>5后 Lv.7</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="nav">
+            <span class="active">聚 · 聚义堂</span>
+            <span>將 · 好汉</span>
+            <span>書 · 天书</span>
+            <span>鉴 · 图鉴</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
