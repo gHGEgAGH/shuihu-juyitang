@@ -16,7 +16,7 @@
 ## 玩法
 
 - **聚义堂（推图 + 挂机）**：3 章 30 关（祝家庄 / 高唐州 / 曾头市），每 10 关一个 Boss；按关卡产出挂机银两，离线收益不封顶；离线时按正常战斗速度自动闯关（赢了才进下一关，输了原地重试），线上/离线收益都进「待领取」池，点领取才入账。
-- **好汉**：48 名可养成好汉（36 天罡 SSR + 12 地煞 SR），5 个阵营（聚义 / 马军 / 水军 / 智谋 / 步战），上阵 2 / 3 / 5 人触发羁绊加成；升级 + 升星（排座次 1–6 星，6★ 为「炫彩金卡」全息金边 + 战斗虹彩光晕）+ 升阶（0–5 阶，Lv10/20/30/40/50 突破，每阶四维 +5% 并解锁等级上限）；阵容满员时可直接「替换上阵」并互换等级。
+- **好汉**：48 名可养成好汉（36 天罡 SSR + 12 地煞 SR），5 个阵营（聚义 / 马军 / 水军 / 智谋 / 步战），上阵 2 / 3 / 5 人触发羁绊加成；升级 + 升星（排座次 1–6 星，6★ 为「炫彩金卡」全息金边 + 战斗虹彩光晕）+ 升阶（0–5 阶，Lv10/20/30/40/50 突破，每阶四维 +5% 并解锁等级上限）；阵容满员时可直接「替换上阵」并互换等级；战斗放大招时触发**抠图立绘全屏演出**（只显星级 + 技能名）。
 - **装备**：兵器 / 护甲 / 坐骑 3 槽，凡/良/精/宝/传 5 品质共 15 件；关卡掉落军令与装备，梁山军械库 1200 银两抽装备，装备可强化至 +10（每级 +10%）。
 - **石碣天书（抽卡）**：单抽 100 银两，SSR 2% / SR 18% / R 80%；十连保底 SR；60 抽大保底 SSR；抽卡页带 12 节点保底星轨与最近获得记录。
 - **图鉴**：108 将图鉴（天罡 / 地煞 / 喽啰），已拥有的点亮，含详情弹窗。
@@ -53,7 +53,7 @@
 npm install
 npm run dev      # 本地开发 http://localhost:5173
 npm run build    # 类型检查 + 生产构建（dist/）
-npm test         # 单元测试（node:test via tsx，97 条用例）
+npm test         # 单元测试（node:test via tsx，101 条用例）
 npm run sim      # 数值平衡模拟（参考玩家演进，输出 30 关通关与挂机数据）
 ```
 
@@ -65,13 +65,14 @@ src/
   engine/        battle.ts（战斗引擎）+ progress.ts（成长/抽卡/挂机）+ offline.ts（离线自动闯关）+ types.ts
   state/         gameState.ts / storage.ts（localStorage 存档）
   ui/            JuyitangTab / BattleView / GachaTab / HeroesTab / CodexTab /
-                 StarUpModal / TopBar / BottomNav / OfflineModal /
-                 NavSealIcon / MinionArt / gachaMeta / battleLayout / motion / stageBg ...
+                 StarUpModal / ReplaceLineupModal / TopBar / BottomNav / OfflineModal /
+                 HeroAura / UltCutin / NavSealIcon / MinionArt / gachaMeta / battleLayout /
+                 motion / stageBg / cutout / heroAura / starUpMeta ...
   index.css      松烟墨绿武侠主题（:root design tokens）+ 抽卡夜色主题 + 动效
-tests/           18 个测试文件（战斗 / 成长 / 离线闯关 / 抽卡元数据 / 布局 / 动效等）
+tests/           19 个测试文件 101 条用例（战斗 / 成长 / 离线闯关 / 装备 / 升阶 / 抽卡元数据 / 布局 / 动效等）
 scripts/         balanceSim.ts（数值模拟）
 docs/            design/（设计样张）、screenshots/（README 截图）
-public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图）
+public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图）、cutout/（48 张大招抠图立绘）
 ```
 
 ## 素材与版权
@@ -89,5 +90,5 @@ public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图
 
 ## 当前状态
 
-可玩闭环已完成并上线：推图战斗、升级升星升阶、装备系统、替换上阵、挂机离线结算（离线自动闯关 + 待领取）、抽卡保底+聚义换将、108 图鉴、6★ 炫彩金卡、场景与动效、朱印导航与喽啰占位卡。
-待办：录屏演示；Q 版立绘 / 动态 2D 等美术增强暂缓。
+可玩闭环已完成并上线：推图战斗、升级升星升阶、装备系统、替换上阵、挂机离线结算（离线自动闯关 + 待领取）、抽卡保底+聚义换将、108 图鉴、6★ 炫彩金卡、大招抠图立绘全屏演出、场景与动效、朱印导航与喽啰占位卡。
+待办：录屏演示；Render 面板 Manual Deploy 同步最新版；Q 版立绘 / 动态 2D 等美术增强暂缓。
