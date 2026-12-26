@@ -1,0 +1,81 @@
+# 水浒·聚义堂
+
+水浒题材的纯前端单机放置卡牌网页游戏。浏览器打开即玩，React + TypeScript + Vite，localStorage 存档，无后端依赖。
+
+> 挂机攒银两 → 石碣天书抽卡 → 好汉升级 / 升星（排座次）→ 战力跳涨 → 推图闯关 → 挂机收益更高 → 点亮 108 将图鉴
+
+<p>
+  <img src="docs/screenshots/01-home.jpg" width="24%" alt="聚义堂首页" />
+  <img src="docs/screenshots/02-battle.jpg" width="24%" alt="双场景带立牌战斗" />
+  <img src="docs/screenshots/03-gacha.jpg" width="24%" alt="石碣天书抽卡" />
+  <img src="docs/screenshots/04-ten-pull.jpg" width="24%" alt="十连寻访结果" />
+</p>
+
+## 玩法
+
+- **聚义堂（推图 + 挂机）**：3 章 30 关（祝家庄 / 高唐州 / 曾头市），每 10 关一个 Boss；按关卡产出挂机银两，离线收益不封顶，上线自动结算。
+- **好汉**：48 名可养成好汉（36 天罡 SSR + 12 地煞 SR），5 个阵营（聚义 / 马军 / 水军 / 智谋 / 步战），上阵 2 / 3 / 5 人触发羁绊加成；升级 + 升星（排座次 1–5 星）提升战力。
+- **石碣天书（抽卡）**：单抽 100 银两，SSR 2% / SR 18% / R 80%；十连保底 SR；60 抽大保底 SSR；抽卡页带 12 节点保底星轨与最近获得记录。
+- **图鉴**：108 将图鉴（天罡 / 地煞 / 喽啰），已拥有的点亮，含详情弹窗。
+- **战斗**：5v5 自动回合，按速度排序出手，普攻攒怒气放大招（单体 / 群攻 / 眩晕 / 治疗 / 加攻 / 护盾 / 切后排 / 连击）；上下双场景带立牌战斗，带播报条与逐条战报。
+
+## 技术要点
+
+- **数据驱动**：好汉、关卡、数值参数全部收在 `src/data/*.json`，改表即生效。
+- **纯函数引擎**：`src/engine/battle.ts`（5v5 自动回合）、`src/engine/progress.ts`（升级 / 升星 / 挂机 / 抽卡）与 UI 解耦，可直接单测。
+- **可复现数值平衡**：`npm run sim` 跑参考玩家演进模拟，验证 30 关通关曲线、挂机时长与 Boss 胜率。
+- **纯内联 SVG 视觉**：底部导航「朱印篆字」图标、R 喽啰「小卒剪影」占位卡均为零图片体积的内联 SVG 组件。
+- **轻量动效**：CSS 伪动态（卡面呼吸 / 扫光 / 受击抖动 / 飘字 / 数字滚动），全部支持 `prefers-reduced-motion` 降级。
+- **存档**：`localStorage` (`shuihu-save-v1`) 带版本号，另用独立 key 存「最近获得」。
+
+## 数值框架（可在 `src/data/config.json` 调整）
+
+| 项 | 设定 |
+|---|---|
+| 属性 | 攻 ATK / 命 HP / 防 DEF / 速 SPD |
+| 战力公式 | `攻×2 + 命÷5 + 防×3 + 速×2` |
+| 等级 | 属性 = 基础 × (1 + 0.06 × (Lv − 1))，上限 60 |
+| 星级 | 1–5 星，每星全属性 × 1.25 |
+| 稀有度倍率 | 天罡 SSR 1.0 / 地煞 SR 0.8 / 喽啰 R 0.65 |
+| 羁绊 | 同阵营 2 / 3 / 5 人 → +5% / +10% / +20% |
+| 关卡成长 | 敌方属性 × 1.04^关卡序号，Boss × 1.5（`stages.json` 另带逐关 `stageScale`） |
+| 挂机 | 银两/分钟 = 关卡序号 × 0.4，离线不封顶 |
+| 抽卡 | 100 银两/抽；SSR 2% / SR 18% / R 80%；十连保底 SR；60 抽大保底 SSR |
+
+## 本地运行
+
+```bash
+npm install
+npm run dev      # 本地开发 http://localhost:5173
+npm run build    # 类型检查 + 生产构建（dist/）
+npm test         # 单元测试（node:test via tsx，51 条用例）
+npm run sim      # 数值平衡模拟（参考玩家演进，输出 30 关通关与挂机数据）
+```
+
+## 目录结构
+
+```
+src/
+  data/          heroes.json / stages.json / config.json / codex.json
+  engine/        battle.ts（战斗引擎）+ progress.ts（成长/抽卡/挂机）+ types.ts
+  state/         gameState.ts / storage.ts（localStorage 存档）
+  ui/            JuyitangTab / BattleView / GachaTab / HeroesTab / CodexTab /
+                 StarUpModal / TopBar / BottomNav / OfflineModal /
+                 NavSealIcon / MinionArt / gachaMeta / battleLayout / motion / stageBg ...
+  index.css      宣纸风基础样式 + 抽卡夜色主题 + 动效
+tests/           11 个测试文件（战斗 / 成长 / 抽卡元数据 / 布局 / 动效等）
+scripts/         balanceSim.ts（数值模拟）
+docs/            design/（设计样张）、screenshots/（README 截图）
+public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图）
+```
+
+## 素材与版权
+
+- **图鉴卡面**：108 将卡面来自小浣熊干脆面《水浒英雄传》卡面扫描（经 GitHub `linbingquan/water-margin` 获取），版权归原权利人所有，**仅用于个人作品集 / 非商业展示**，页面保留来源声明；商用需替换为授权或自绘素材。
+- **场景底图**：3 张战斗场景底图经 Real-ESRGAN 4x 超分后压成 1280 宽 webp。
+- 其余图标、印章、剪影、动效均为本项目自绘 CSS / 内联 SVG，无外链字体与图片。
+
+## 当前状态
+
+可玩闭环已完成：推图战斗、升级升星、挂机离线结算、抽卡保底、108 图鉴、场景与动效、朱印导航与喽啰占位卡。
+待办：在线部署链接、录屏演示；Q 版立绘 / 动态 2D 等美术增强暂缓。

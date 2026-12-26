@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>十连结果弹窗 · 视觉样张 A / B</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #14110f; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .sheet { display: flex; gap: 28px; padding: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .cap { color: #e9dcc2; font-size: 15px; letter-spacing: 1px; }
+  .frame { width: 390px; height: 844px; position: relative; overflow: hidden; border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  .kai { font-family: "KaiTi", "STKaiti", "楷体", serif; }
+
+  .frame.a { background: linear-gradient(180deg, #f7f1e4, #eee3cd); color: #241913; }
+  .frame.b { background: radial-gradient(90% 50% at 50% 30%, #221a3a 0%, #0d0a14 70%); color: #f3e6c8; }
+
+  .backdrop { position: absolute; inset: 0;
+    background: radial-gradient(80% 50% at 50% 45%, rgba(20,12,8,.35), rgba(20,12,8,.72)); }
+  .frame.b .backdrop { background: radial-gradient(80% 50% at 50% 45%, rgba(0,0,0,.35), rgba(0,0,0,.78)); }
+
+  .modal { position: absolute; left: 14px; right: 14px; top: 50%; transform: translateY(-50%); border-radius: 22px; padding: 18px 14px 16px; }
+  .frame.a .modal { background: linear-gradient(180deg, #fdf9ef, #f5ebd7); border: 1.5px solid #d9bd84;
+    box-shadow: 0 22px 46px rgba(40,24,10,.45), inset 0 0 0 4px rgba(255,252,244,.7), inset 0 0 0 5px rgba(198,141,30,.3); }
+  .frame.b .modal { background: linear-gradient(180deg, rgba(26,20,40,.96), rgba(14,11,24,.97));
+    border: 1.5px solid rgba(240,198,96,.55); box-shadow: 0 22px 48px rgba(0,0,0,.7), 0 0 36px rgba(227,178,71,.18),
+    inset 0 1px 0 rgba(255,255,255,.06); }
+
+  .mhead { display: flex; align-items: center; gap: 10px; }
+  .mseal { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-family: "KaiTi", serif; font-size: 14px; letter-spacing: 1px; }
+  .frame.a .mseal { background: linear-gradient(160deg, #b3302a, #8a1f1b); color: #fff3dc; box-shadow: inset 0 0 0 1px rgba(255,220,160,.55); }
+  .frame.b .mseal { background: linear-gradient(160deg, #e0a93c, #a76c10); color: #2a1607; box-shadow: 0 0 14px rgba(240,190,90,.5); }
+  .mhead h2 { font-family: "KaiTi", serif; font-size: 22px; letter-spacing: 3px; }
+  .frame.b .mhead h2 { color: #ffd77a; text-shadow: 0 0 16px rgba(255,190,80,.4); }
+  .mclose { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; }
+  .frame.a .mclose { background: #efe2c8; color: #6c5746; }
+  .frame.b .mclose { background: rgba(255,240,205,.08); color: #cfbfa0; border: 1px solid rgba(227,178,71,.3); }
+
+  .sum { display: flex; gap: 6px; margin: 12px 0 2px; flex-wrap: wrap; }
+  .chip { font-size: 11px; padding: 4px 9px; border-radius: 999px; letter-spacing: .5px; }
+  .frame.a .chip { background: #efe4cd; color: #6c5746; border: 1px solid #dcc9a4; }
+  .frame.b .chip { background: rgba(255,240,205,.06); color: #d5c4a1; border: 1px solid rgba(227,178,71,.25); }
+  .chip.gold { font-weight: 700; }
+  .frame.a .chip.gold { background: linear-gradient(180deg, #ffe9a8, #e3b247); color: #6b2a12; border-color: #b27a12; }
+  .frame.b .chip.gold { background: linear-gradient(180deg, #ffe9a8, #e3b247); color: #4a2408; border-color: #b27a12; }
+
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+  .cell { position: relative; border-radius: 8px; }
+  .cell .pic { width: 100%; aspect-ratio: 2/3; border-radius: 7px; overflow: hidden; }
+  .cell .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cell .pic.rph { display:flex; align-items:center; justify-content:center; font-family:"KaiTi",serif; font-size:22px; }
+  .frame.a .cell .pic.rph { background:#efe2c8; color:#9d7f4e; }
+  .frame.b .cell .pic.rph { background:rgba(255,240,205,.07); color:#c8a45c; }
+  .cell .nm { margin-top: 4px; font-size: 10.5px; text-align: center; }
+  .frame.a .cell .nm { color: #4a3a2e; }
+  .frame.b .cell .nm { color: #d9c9a8; }
+  .cell.ssr .pic { border: 1.5px solid #e3b247; box-shadow: 0 0 0 3px rgba(227,178,71,.22), 0 0 16px rgba(255,200,90,.75); }
+  .cell.sr .pic { border: 1.5px solid #8a5cc0; box-shadow: 0 0 10px rgba(140,90,200,.45); }
+  .frame.a .cell.r .pic { border: 1.5px solid #d9c49b; }
+  .frame.b .cell.r .pic { border: 1.5px solid rgba(227,178,71,.22); }
+  .cell .mark { position: absolute; top: -5px; right: -5px; font-size: 9px; padding: 1px 5px; border-radius: 999px;
+    font-weight: 700; letter-spacing: .5px; }
+  .frame.a .cell .mark.new { background: #2c6e49; color: #eafbe f; color: #eafbf0; }
+  .cell .mark.new { background: #2c6e49; color: #eafbf0; }
+  .cell .mark.dup { background: #6c5746; color: #f6ecd8; }
+  .frame.b .cell .mark.dup { background: rgba(255,240,205,.16); color: #e6d6b4; }
+  .cell .seal { position: absolute; left: 50%; top: 38%; transform: translate(-50%,-50%) rotate(-8deg);
+    width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-family: "KaiTi", serif; font-size: 17px; color: #fff2e4; background: rgba(168,40,36,.9); border: 1px solid rgba(255,225,190,.7);
+    box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+
+  .mfoot { display: flex; gap: 10px; margin-top: 16px; }
+  .mbtn { flex: 1; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-family: "KaiTi", serif; font-size: 18px; letter-spacing: 3px; }
+  .frame.a .mbtn.ghost { background: #fbf6ea; border: 1.5px solid #d9c49b; color: #5c4936; }
+  .frame.a .mbtn.main { background: linear-gradient(180deg, #c0392f, #8a1f1b); border: 1.5px solid #f0c660; color: #fff4dd;
+    box-shadow: 0 8px 16px rgba(140,30,20,.35), inset 0 1px 0 rgba(255,236,190,.4); }
+  .frame.b .mbtn.ghost { background: rgba(24,19,34,.9); border: 1.5px solid rgba(227,178,71,.45); color: #e6d6b4; }
+  .frame.b .mbtn.main { background: linear-gradient(180deg, #e0a93c, #a76c10); border: 1.5px solid #ffe6a8; color: #2a1607;
+    box-shadow: 0 10px 22px rgba(200,140,30,.4), inset 0 1px 0 rgba(255,255,255,.45); }
+  .pityline { text-align: center; font-size: 11px; margin-top: 12px; }
+  .frame.a .pityline { color: #8a7259; }
+  .frame.b .pityline { color: #b6a586; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="col">
+    <div class="cap">A · 宣纸金线 · 十连结果</div>
+    <div class="frame a">
+      <div class="backdrop"></div>
+      <div class="modal">
+        <div class="mhead">
+          <div class="mseal">天书</div>
+          <h2>十连寻访结果</h2>
+          <div class="mclose">✕</div>
+        </div>
+        <div class="sum">
+          <span class="chip gold">SSR 1</span><span class="chip">SR 2</span><span class="chip">R 7</span>
+          <span class="chip">新获得 2</span><span class="chip">同名卡 +8</span>
+        </div>
+        <div class="grid">
+          <div class="cell ssr"><div class="pic"><img src="宋江.webp"></div><div class="seal">罡</div><span class="mark new">NEW</span><div class="nm">宋江</div></div>
+          <div class="cell sr"><div class="pic"><img src="扈三娘.webp"></div><span class="mark new">NEW</span><div class="nm">扈三娘</div></div>
+          <div class="cell sr"><div class="pic"><img src="鲁智深.webp"></div><span class="mark dup">+1</span><div class="nm">鲁智深</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">武松</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+        </div>
+        <div class="pityline">距 60 抽大保底 SSR 还差 49 抽 · 已抽 11 / 60</div>
+        <div class="mfoot">
+          <div class="mbtn ghost">收下</div>
+          <div class="mbtn main">再来十连</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">B · 天书夜色 · 十连结果</div>
+    <div class="frame b">
+      <div class="backdrop"></div>
+      <div class="modal">
+        <div class="mhead">
+          <div class="mseal">天书</div>
+          <h2>十连寻访结果</h2>
+          <div class="mclose">✕</div>
+        </div>
+        <div class="sum">
+          <span class="chip gold">SSR 1</span><span class="chip">SR 2</span><span class="chip">R 7</span>
+          <span class="chip">新获得 2</span><span class="chip">同名卡 +8</span>
+        </div>
+        <div class="grid">
+          <div class="cell ssr"><div class="pic"><img src="宋江.webp"></div><div class="seal">罡</div><span class="mark new">NEW</span><div class="nm">宋江</div></div>
+          <div class="cell sr"><div class="pic"><img src="扈三娘.webp"></div><span class="mark new">NEW</span><div class="nm">扈三娘</div></div>
+          <div class="cell sr"><div class="pic"><img src="鲁智深.webp"></div><span class="mark dup">+1</span><div class="nm">鲁智深</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">武松</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+          <div class="cell r"><div class="pic rph"><span>义</span></div><span class="mark dup">+1</span><div class="nm">喽啰</div></div>
+        </div>
+        <div class="pityline">距 60 抽大保底 SSR 还差 49 抽 · 已抽 11 / 60</div>
+        <div class="mfoot">
+          <div class="mbtn ghost">收下</div>
+          <div class="mbtn main">再来十连</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

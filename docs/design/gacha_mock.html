@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>石碣天书 · 抽卡页视觉样张 A / B</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #14110f; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .sheet { display: flex; gap: 28px; padding: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .cap { color: #e9dcc2; font-size: 15px; letter-spacing: 1px; }
+  .frame {
+    width: 390px; height: 844px; position: relative; overflow: hidden;
+    border-radius: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .kai { font-family: "KaiTi", "STKaiti", "楷体", serif; }
+
+  /* ============ A 宣纸金线 ============ */
+  .frame.a { background:
+      radial-gradient(120% 60% at 50% 0%, #fdf9ef 0%, rgba(253,249,239,0) 60%),
+      linear-gradient(180deg, #f7f1e4 0%, #f1e7d3 100%);
+    color: #241913; }
+  .topbar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 12px 14px 0; }
+  .seal { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(160deg, #b3302a, #8a1f1b);
+    color: #fff3dc; font-family: "KaiTi", serif; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 0 0 1px rgba(255,220,160,.55), 0 2px 6px rgba(120,30,20,.3); letter-spacing: 1px; }
+  .tb-title { font-weight: 700; font-size: 16px; letter-spacing: 1px; }
+  .tb-right { margin-left: auto; display: flex; gap: 8px; }
+  .coin { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: #fbf6ea; border: 1px solid #d8c39a;
+    color: #6c5746; box-shadow: 0 1px 0 #fff inset; }
+  .coin b { color: #a82824; }
+
+  .stage { height: 340px; margin: 10px 14px 0; border-radius: 22px; position: relative; overflow: hidden;
+    background: linear-gradient(165deg, #fbf6ea 0%, #f3e8d2 55%, #ecdfc4 100%);
+    border: 1px solid #d9c49b;
+    box-shadow: 0 2px 10px rgba(70,45,20,.10), inset 0 0 0 4px rgba(255,252,244,.85), inset 0 0 0 5px rgba(198,141,30,.35); }
+  .stage .glow { position: absolute; inset: 0;
+    background: radial-gradient(70% 55% at 52% 34%, rgba(255,214,120,.55), rgba(255,214,120,0) 70%); }
+  .starmap { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .75; }
+  .stele { position: absolute; left: 62px; top: 28px; width: 104px; height: 196px;
+    border-radius: 46px 46px 10px 10px / 34px 34px 8px 8px;
+    background: linear-gradient(155deg, #4a3a2f 0%, #2a1e18 55%, #17110d 100%);
+    box-shadow: 0 16px 26px rgba(60,36,14,.35), inset 0 0 0 1px rgba(227,178,71,.55);
+    display: flex; align-items: center; justify-content: center; gap: 8px; color: #e8bd5c;
+    font-family: "KaiTi", serif; font-size: 27px; letter-spacing: 6px; writing-mode: vertical-rl;
+    text-shadow: 0 0 10px rgba(232,189,92,.55); }
+  .stele::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 124px; height: 14px; transform: translateX(-50%);
+    border-radius: 50%; background: rgba(60,36,14,.25); filter: blur(4px); }
+  .vcap { position: absolute; left: 18px; top: 34px; writing-mode: vertical-rl; font-family: "KaiTi", serif;
+    font-size: 13px; letter-spacing: 4px; color: #9d7f4e; }
+  .hero { position: absolute; right: 18px; top: 14px; width: 124px; transform: rotate(3.5deg); }
+  .hero .card { width: 124px; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden;
+    border: 1.5px solid #e3b247;
+    box-shadow: 0 14px 24px rgba(60,36,14,.32), 0 0 0 4px rgba(227,178,71,.20), 0 0 22px rgba(255,206,110,.55); }
+  .hero .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero .tag { margin: 12px auto 0; width: fit-content; font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(36,25,19,.85); color: #f7e6bd; letter-spacing: 1px; border: 1px solid rgba(227,178,71,.55); }
+  .stage-copy { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; }
+  .kicker { font-size: 11px; letter-spacing: 4px; color: #a17c3e; margin-bottom: 4px; }
+  .stage-copy h1 { font-family: "KaiTi", serif; font-size: 34px; letter-spacing: 8px; color: #7d1f1c;
+    text-shadow: 0 1px 0 #fff7e6; }
+  .stage-copy p { margin-top: 6px; font-size: 11.5px; color: #7a6450; letter-spacing: 1px; }
+
+  .pity { margin: 12px 14px 0; padding: 12px 14px; border-radius: 16px; background: #fcf8ef;
+    border: 1px solid #e0cfb0; box-shadow: 0 1px 4px rgba(70,45,20,.06); }
+  .pity-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: #6c5746; }
+  .pity-head b { color: #a82824; font-size: 14px; }
+  .trail { position: relative; height: 26px; margin-top: 8px; }
+  .trail .line { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, #e3b247 0%, #e3b247 16%, #e6d7ba 16%, #e6d7ba 100%); }
+  .trail .line::after { content: ""; position: absolute; left: 16%; top: -4px; width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle, #fff3c9 0%, #e3b247 60%, rgba(227,178,71,0) 72%); box-shadow: 0 0 10px #e3b247; }
+  .trail .dots { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #e6d7ba; box-shadow: 0 0 0 2px #fcf8ef; }
+  .dot.on { background: #c68d1e; box-shadow: 0 0 0 2px #fcf8ef, 0 0 8px rgba(198,141,30,.8); }
+  .pity-foot { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #8a7259; }
+
+  .btns { margin: 12px 14px 0; display: flex; gap: 10px; }
+  .btn { flex: 1; height: 66px; border-radius: 16px; position: relative; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; }
+  .btn .t { font-family: "KaiTi", serif; font-size: 20px; letter-spacing: 3px; }
+  .btn .c { font-size: 11px; letter-spacing: .5px; }
+  .btn-single { background: linear-gradient(180deg, #3a2b22, #241913); color: #f6e7c6;
+    border: 1.5px solid #c68d1e; box-shadow: 0 6px 14px rgba(50,30,12,.28), inset 0 0 0 1px rgba(255,236,190,.18); }
+  .btn-single .c { color: #e0c48f; }
+  .btn-ten { background: linear-gradient(180deg, #c0392f 0%, #9c231e 60%, #7f1a16 100%); color: #fff4dd;
+    border: 1.5px solid #f0c660; box-shadow: 0 8px 18px rgba(140,30,20,.38), inset 0 1px 0 rgba(255,236,190,.45); }
+  .btn-ten .c { color: #ffe2ad; }
+  .btn-ten .ribbon { position: absolute; top: -9px; right: 10px; font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe9a8, #e3b247); color: #6b2a12; font-weight: 700; border: 1px solid #b27a12;
+    box-shadow: 0 2px 6px rgba(120,60,10,.35); }
+
+  .rates { margin: 12px 14px 0; height: 46px; border-radius: 14px; background: #fcf8ef; border: 1px solid #e0cfb0;
+    display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: #6c5746; }
+  .rates .grow { flex: 1; }
+  .rates .chev { color: #a82824; font-size: 11px; letter-spacing: 1px; }
+
+  .recent { margin: 12px 14px 0; }
+  .recent h3 { font-size: 12px; color: #7a6450; font-weight: 400; letter-spacing: 1px; margin-bottom: 8px; }
+  .recent-row { display: flex; gap: 8px; }
+  .mini { width: 46px; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; border: 1px solid #d8c39a; }
+  .mini.ssr { border-color: #e3b247; box-shadow: 0 0 8px rgba(227,178,71,.7); }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: #fbf6ea; border-top: 1px solid #e0cfb0;
+    display: flex; align-items: center; }
+  .nav div { flex: 1; text-align: center; font-size: 11px; color: #8a7259; }
+  .nav div.on { color: #a82824; font-weight: 700; }
+  .nav div .ic { display: block; width: 26px; height: 5px; border-radius: 3px; margin: 0 auto 6px; background: currentColor; opacity: .55; }
+  .nav div.on .ic { opacity: 1; }
+
+  /* ============ B 天书夜色 ============ */
+  .frame.b { background: #0d0a14; color: #f3e6c8; }
+  .frame.b .topbar .tb-title { color: #f3e6c8; }
+  .frame.b .coin { background: rgba(255,240,205,.07); border-color: rgba(227,178,71,.35); color: #d9c7a2; }
+  .frame.b .coin b { color: #f0c660; }
+  .frame.b .stage { border: 1px solid rgba(227,178,71,.45);
+    background: #0b0a16; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.6), inset 0 0 40px rgba(120,90,200,.18); }
+  .frame.b .stage .sky { position: absolute; inset: 0; background: url("月夜石台.webp") center 34%/cover no-repeat; opacity: .55; filter: saturate(.85) brightness(.75); }
+  .frame.b .stage .veil { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(9,8,20,.72) 0%, rgba(12,10,24,.25) 42%, rgba(9,7,16,.88) 100%); }
+  .frame.b .stage .glow { background: radial-gradient(58% 46% at 50% 40%, rgba(255,198,96,.32), rgba(255,198,96,0) 70%); }
+  .frame.b .starmap circle, .frame.b .starmap path { stroke: #e3b247; }
+  .frame.b .starmap .star { fill: #ffe6a8; }
+  .frame.b .stele { background: linear-gradient(155deg, #2c2740 0%, #16131f 60%, #0a0810 100%);
+    box-shadow: 0 18px 30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(227,178,71,.65), 0 0 26px rgba(227,178,71,.28);
+    color: #ffd77a; text-shadow: 0 0 14px rgba(255,200,90,.85); }
+  .frame.b .stele::after { background: rgba(0,0,0,.55); }
+  .frame.b .vcap { color: rgba(227,178,71,.7); }
+  .frame.b .hero .card { border-color: #f0c660;
+    box-shadow: 0 16px 30px rgba(0,0,0,.7), 0 0 0 4px rgba(240,198,96,.22), 0 0 34px rgba(255,196,90,.65); }
+  .frame.b .hero .tag { background: rgba(16,12,26,.85); color: #ffe6b3; border-color: rgba(240,198,96,.55); }
+  .frame.b .kicker { color: #c8a45c; }
+  .frame.b .stage-copy h1 { color: #ffd77a; text-shadow: 0 0 22px rgba(255,190,80,.55), 0 1px 0 #3a2408; }
+  .frame.b .stage-copy p { color: #cfbfa0; }
+  .frame.b .pity { background: rgba(20,16,30,.78); border-color: rgba(227,178,71,.32); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+  .frame.b .pity-head { color: #d5c4a1; }
+  .frame.b .pity-head b { color: #ffd77a; }
+  .frame.b .trail .line { background: linear-gradient(90deg, #f0c660 0%, #f0c660 16%, rgba(255,255,255,.12) 16%, rgba(255,255,255,.12) 100%); }
+  .frame.b .trail .line::after { box-shadow: 0 0 14px #ffd77a; }
+  .frame.b .dot { background: rgba(255,255,255,.16); box-shadow: 0 0 0 2px rgba(20,16,30,.9); }
+  .frame.b .dot.on { background: #ffd77a; box-shadow: 0 0 0 2px rgba(20,16,30,.9), 0 0 10px #ffd77a; }
+  .frame.b .pity-foot { color: #b6a586; }
+  .frame.b .btn-single { background: rgba(24,19,34,.9); color: #f6e7c6; border-color: rgba(227,178,71,.6);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 18px rgba(0,0,0,.5); }
+  .frame.b .btn-ten { background: linear-gradient(180deg, #e0a93c 0%, #c88a1e 55%, #a76c10 100%); color: #2a1607;
+    border-color: #ffe6a8; box-shadow: 0 10px 24px rgba(200,140,30,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+  .frame.b .btn-ten .c { color: #4a2a08; }
+  .frame.b .btn-ten .ribbon { background: linear-gradient(180deg, #fff1c4, #ffd77a); color: #7a1d16; border-color: #b27a12; }
+  .frame.b .rates { background: rgba(20,16,30,.78); border-color: rgba(227,178,71,.28); color: #cfbfa0; }
+  .frame.b .rates .chev { color: #ffd77a; }
+  .frame.b .recent h3 { color: #b6a586; }
+  .frame.b .mini { border-color: rgba(227,178,71,.35); }
+  .frame.b .nav { background: rgba(12,10,20,.95); border-top-color: rgba(227,178,71,.25); }
+  .frame.b .nav div { color: #9c8d74; }
+  .frame.b .nav div.on { color: #ffd77a; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <!-- ================= A ================= -->
+  <div class="col">
+    <div class="cap">A · 宣纸金线（延续现站风，更精致）</div>
+    <div class="frame a">
+      <div class="topbar">
+        <div class="seal">梁山</div>
+        <div class="tb-title">水浒·聚义堂</div>
+        <div class="tb-right"><span class="coin">银两 <b>1,280</b></span></div>
+      </div>
+
+      <div class="stage">
+        <div class="glow"></div>
+        <svg class="starmap" viewBox="0 0 358 340" fill="none">
+          <circle cx="196" cy="120" r="96" stroke="#c9a24a" stroke-opacity=".28" stroke-width="1" stroke-dasharray="2 5"/>
+          <circle cx="196" cy="120" r="138" stroke="#c9a24a" stroke-opacity=".18" stroke-width="1"/>
+          <path d="M20 150 C 80 60, 250 40, 344 120" stroke="#c9a24a" stroke-opacity=".45" stroke-width="1.2"/>
+          <path d="M14 200 C 110 120, 250 150, 348 190" stroke="#c9a24a" stroke-opacity=".28" stroke-width="1"/>
+          <circle cx="62" cy="112" r="3" fill="#c9a24a" fill-opacity=".8"/>
+          <circle cx="288" cy="64" r="2.5" fill="#c9a24a" fill-opacity=".7"/>
+          <circle cx="330" cy="150" r="3" fill="#c9a24a" fill-opacity=".75"/>
+          <circle cx="36" cy="176" r="2.5" fill="#c9a24a" fill-opacity=".6"/>
+        </svg>
+        <div class="vcap">三十六天罡 · 七十二地煞</div>
+        <div class="stele">替天行道</div>
+        <div class="hero">
+          <div class="card"><img src="武松.webp" alt=""></div>
+          <div class="tag">天伤星 · 行者武松</div>
+        </div>
+        <div class="stage-copy">
+          <div class="kicker">忠 义 堂 · 天 罡 星 宿</div>
+          <h1 class="kai">石碣天书</h1>
+          <p>启天书，召三十六天罡、七十二地煞</p>
+        </div>
+      </div>
+
+      <div class="pity">
+        <div class="pity-head">
+          <span>距 60 抽大保底 <b>SSR</b> 还差 <b>55</b> 抽</span>
+          <span>5 / 60</span>
+        </div>
+        <div class="trail">
+          <div class="line"></div>
+          <div class="dots">
+            <span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          </div>
+        </div>
+        <div class="pity-foot"><span>十连必出至少 1 位 SR 及以上</span><span>累计已抽 5 次</span></div>
+      </div>
+
+      <div class="btns">
+        <div class="btn btn-single"><span class="t kai">单抽</span><span class="c">100 银两</span></div>
+        <div class="btn btn-ten"><span class="ribbon">必出 SR</span><span class="t kai">十连抽</span><span class="c">1000 银两</span></div>
+      </div>
+
+      <div class="rates">
+        <span class="grow">概率公示：SSR 2% · SR 18% · R 80%</span>
+        <span class="chev">展开 ▾</span>
+      </div>
+
+      <div class="recent">
+        <h3>最近获得</h3>
+        <div class="recent-row">
+          <div class="mini ssr"><img src="宋江.webp" alt=""></div>
+          <div class="mini"><img src="扈三娘.webp" alt=""></div>
+          <div class="mini"><img src="鲁智深.webp" alt=""></div>
+          <div class="mini"><img src="武松.webp" alt=""></div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <div><span class="ic"></span>聚义堂</div>
+        <div><span class="ic"></span>好汉</div>
+        <div class="on"><span class="ic"></span>石碣天书</div>
+        <div><span class="ic"></span>图鉴</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= B ================= -->
+  <div class="col">
+    <div class="cap">B · 天书夜色（深色星空 + 金线星盘，仪式感最强）</div>
+    <div class="frame b">
+      <div class="topbar">
+        <div class="seal">梁山</div>
+        <div class="tb-title">水浒·聚义堂</div>
+        <div class="tb-right"><span class="coin">银两 <b>1,280</b></span></div>
+      </div>
+
+      <div class="stage">
+        <div class="sky"></div>
+        <div class="veil"></div>
+        <div class="glow"></div>
+        <svg class="starmap" viewBox="0 0 358 340" fill="none">
+          <circle cx="196" cy="120" r="96" stroke-opacity=".38" stroke-width="1" stroke-dasharray="2 5"/>
+          <circle cx="196" cy="120" r="138" stroke-opacity=".22" stroke-width="1"/>
+          <path d="M20 150 C 80 60, 250 40, 344 120" stroke-opacity=".55" stroke-width="1.2"/>
+          <path d="M14 200 C 110 120, 250 150, 348 190" stroke-opacity=".32" stroke-width="1"/>
+          <circle class="star" cx="62" cy="112" r="3"/>
+          <circle class="star" cx="288" cy="64" r="2.5"/>
+          <circle class="star" cx="330" cy="150" r="3"/>
+          <circle class="star" cx="36" cy="176" r="2.5"/>
+          <circle class="star" cx="150" cy="40" r="2"/>
+        </svg>
+        <div class="vcap">三十六天罡 · 七十二地煞</div>
+        <div class="stele">替天行道</div>
+        <div class="hero">
+          <div class="card"><img src="武松.webp" alt=""></div>
+          <div class="tag">天伤星 · 行者武松</div>
+        </div>
+        <div class="stage-copy">
+          <div class="kicker">忠 义 堂 · 天 罡 星 宿</div>
+          <h1 class="kai">石碣天书</h1>
+          <p>启天书，召三十六天罡、七十二地煞</p>
+        </div>
+      </div>
+
+      <div class="pity">
+        <div class="pity-head">
+          <span>距 60 抽大保底 <b>SSR</b> 还差 <b>55</b> 抽</span>
+          <span>5 / 60</span>
+        </div>
+        <div class="trail">
+          <div class="line"></div>
+          <div class="dots">
+            <span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          </div>
+        </div>
+        <div class="pity-foot"><span>十连必出至少 1 位 SR 及以上</span><span>累计已抽 5 次</span></div>
+      </div>
+
+      <div class="btns">
+        <div class="btn btn-single"><span class="t kai">单抽</span><span class="c">100 银两</span></div>
+        <div class="btn btn-ten"><span class="ribbon">必出 SR</span><span class="t kai">十连抽</span><span class="c">1000 银两</span></div>
+      </div>
+
+      <div class="rates">
+        <span class="grow">概率公示：SSR 2% · SR 18% · R 80%</span>
+        <span class="chev">展开 ▾</span>
+      </div>
+
+      <div class="recent">
+        <h3>最近获得</h3>
+        <div class="recent-row">
+          <div class="mini ssr"><img src="宋江.webp" alt=""></div>
+          <div class="mini"><img src="扈三娘.webp" alt=""></div>
+          <div class="mini"><img src="鲁智深.webp" alt=""></div>
+          <div class="mini"><img src="武松.webp" alt=""></div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <div><span class="ic"></span>聚义堂</div>
+        <div><span class="ic"></span>好汉</div>
+        <div class="on"><span class="ic"></span>石碣天书</div>
+        <div><span class="ic"></span>图鉴</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

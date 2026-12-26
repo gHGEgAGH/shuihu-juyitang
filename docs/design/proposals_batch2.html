@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>《水浒·聚义堂》设计提案样张 · 底部导航图标 & 喽啰占位卡</title>
+<style>
+  :root {
+    --studio-bg: #121017;
+    --studio-panel: #1b1724;
+    --studio-panel-2: #221d2d;
+    --studio-border: rgba(227, 178, 71, 0.22);
+    --studio-border-soft: rgba(255, 240, 205, 0.1);
+    --text-main: #f3e8d2;
+    --text-muted: #b6a68a;
+    --text-dim: #8b7c65;
+    --gold: #e3b247;
+    --gold-bright: #ffd77a;
+    --crimson: #a82824;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+    --font-kai: "STKaiti", "KaiTi", "DFKai-SB", "BiauKai", "Songti SC", "SimSun", serif;
+    --font-song: "Songti SC", "STSong", "SimSun", "NSimSun", "Noto Serif CJK SC", serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: radial-gradient(120% 70% at 50% 0%, #1e182c 0%, var(--studio-bg) 55%);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 24px 72px;
+  }
+
+  /* 顶部说明条 */
+  .top-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(227, 178, 71, 0.14), rgba(227, 178, 71, 0.05));
+    border: 1px solid rgba(227, 178, 71, 0.34);
+    color: var(--gold-bright);
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    margin-bottom: 22px;
+  }
+  .top-notice-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    margin-right: 8px;
+    box-shadow: 0 0 8px rgba(255, 215, 122, 0.7);
+  }
+  .top-notice-meta {
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* 页头 */
+  .hero-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--studio-border);
+    margin-bottom: 28px;
+  }
+  .hero-kicker {
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .hero-title {
+    font-family: var(--font-kai);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #fff3d6;
+  }
+  .hero-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .hero-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hero-pill {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 240, 205, 0.06);
+    border: 1px solid var(--studio-border-soft);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: border-color 160ms, color 160ms;
+  }
+  .hero-pill:hover {
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  /* 板块标题 */
+  .section-block {
+    margin-bottom: 44px;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .section-head h2 {
+    font-family: var(--font-kai);
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    color: var(--gold-bright);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-badge {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: rgba(227, 178, 71, 0.16);
+    border: 1px solid rgba(227, 178, 71, 0.35);
+    color: var(--gold-bright);
+  }
+  .section-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* 提案大卡片 */
+  .proposal-card {
+    background: linear-gradient(180deg, rgba(31, 26, 43, 0.94), rgba(22, 18, 31, 0.96));
+    border: 1px solid var(--studio-border);
+    border-radius: 16px;
+    padding: 20px 22px 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+  .proposal-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed rgba(227, 178, 71, 0.2);
+  }
+  .proposal-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .proposal-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #c4362d, #8c1e1a);
+    color: #fff2dc;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    border: 1px solid rgba(255, 224, 170, 0.45);
+  }
+  .proposal-name h3 {
+    font-family: var(--font-kai);
+    font-size: 20px;
+    letter-spacing: 1.5px;
+    color: #fff4dd;
+  }
+  .proposal-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  /* 放大 56px 图标展示行 */
+  .zoom-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .zoom-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 245, 224, 0.035);
+    border: 1px solid rgba(255, 240, 205, 0.08);
+  }
+  .zoom-icon-box {
+    width: 68px;
+    height: 68px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 215, 122, 0.1), rgba(14, 11, 22, 0.55));
+    border: 1px solid rgba(227, 178, 71, 0.18);
+    color: #ffd77a;
+  }
+  .zoom-icon-box svg {
+    width: 56px;
+    height: 56px;
+    display: block;
+  }
+  .zoom-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    letter-spacing: 0.5px;
+  }
+  .zoom-motif {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* 双底色导航栏预览区 */
+  .nav-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .nav-preview-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .nav-preview-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+  .nav-preview-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  /* 模拟手机底部容器（露出一点内容区底色 + 62px 底部导航） */
+  .phone-footer-mock {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 240, 205, 0.14);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  }
+  .phone-stage-strip {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+  }
+  .phone-footer-mock.theme-light .phone-stage-strip {
+    background: linear-gradient(180deg, #f8f2e4, #efe4ce);
+    color: #8c7a63;
+  }
+  .phone-footer-mock.theme-dark .phone-stage-strip {
+    background: linear-gradient(180deg, #1b162b, #151123);
+    color: #9c8d74;
+  }
+
+  /* 复刻现有底部导航结构：4列等宽、高62px、图标26px + 下方12px文字、选中顶部3px色条 + 加粗 */
+  .mock-bottom-nav {
+    height: 62px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  .mock-bottom-nav.theme-light {
+    background: #f5ebd8;
+    border-top: 1.5px solid #c9b48f;
+  }
+  .mock-bottom-nav.theme-dark {
+    background: #141021;
+    border-top: 1.5px solid rgba(227, 178, 71, 0.3);
+  }
+
+  .mock-nav-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    border-top: 3px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    padding: 2px 4px 4px;
+    transition: background-color 140ms, color 140ms;
+  }
+  .mock-nav-icon {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mock-nav-icon svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+  }
+  .mock-nav-label {
+    font-size: 12px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* 浅宣纸版配色 */
+  .theme-light .mock-nav-btn {
+    color: #8c7a63;
+  }
+  .theme-light .mock-nav-btn:hover {
+    background: rgba(251, 244, 230, 0.55);
+  }
+  .theme-light .mock-nav-btn.is-active {
+    color: #a82824;
+    background: #fbf4e6;
+    border-top-color: #a82824;
+  }
+  .theme-light .mock-nav-btn.is-active .mock-nav-label {
+    font-weight: 800;
+  }
+
+  /* 夜色版配色 */
+  .theme-dark .mock-nav-btn {
+    color: #9c8d74;
+  }
+  .theme-dark .mock-nav-btn:hover {
+    background: rgba(28, 24, 48, 0.6);
+  }
+  .theme-dark .mock-nav-btn.is-active {
+    color: #ffd77a;
+    background: #1c1830;
+    border-top-color: #ffd77a;
+  }
+  .theme-dark .mock-nav-btn.is-active .mock-nav-label {
+    font-weight: 800;
+  }
+
+  /* 方案 2 朱印篆字：朱文(未选) vs 白文满印(选中/放大) 语义配色 */
+  .seal-svg {
+    --seal-bg: #a82621;
+    --seal-bg-deep: #7d1915;
+    --seal-outer: #e8be62;
+    --seal-inner: rgba(255, 224, 152, 0.72);
+    --seal-char: #fff4dd;
+    --seal-fill-op: 1;
+  }
+  /* 浅宣纸未选中：雅致朱文细印 */
+  .theme-light .mock-nav-btn:not(.is-active) .seal-svg {
+    --seal-bg: rgba(168, 40, 36, 0.08);
+    --seal-bg-deep: rgba(168, 40, 36, 0.03);
+    --seal-outer: #9c7a62;
+    --seal-inner: rgba(140, 122, 99, 0.45);
+    --seal-char: #8c6a55;
+    --seal-fill-op: 1;
+  }
+  /* 浅宣纸选中：饱满朱砂金边印 */
+  .theme-light .mock-nav-btn.is-active .seal-svg {
+    --seal-bg: #bc2f28;
+    --seal-bg-deep: #8d1c18;
+    --seal-outer: #dca842;
+    --seal-inner: rgba(255, 232, 178, 0.78);
+    --seal-char: #fff5e1;
+  }
+  /* 夜色未选中：暗金朱文印 */
+  .theme-dark .mock-nav-btn:not(.is-active) .seal-svg {
+    --seal-bg: rgba(168, 45, 38, 0.14);
+    --seal-bg-deep: rgba(120, 26, 22, 0.08);
+    --seal-outer: rgba(180, 154, 114, 0.65);
+    --seal-inner: rgba(156, 141, 116, 0.35);
+    --seal-char: #b39f81;
+  }
+  /* 夜色选中：流金朱砂印 */
+  .theme-dark .mock-nav-btn.is-active .seal-svg {
+    --seal-bg: #c9332b;
+    --seal-bg-deep: #8f1b16;
+    --seal-outer: #ffd77a;
+    --seal-inner: rgba(255, 228, 154, 0.82);
+    --seal-char: #fff4d8;
+  }
+
+  /* 方案 3 放大区：浅底/深底都能清晰看镂空 */
+  .zoom-icon-box.is-papercut {
+    background: radial-gradient(circle at 50% 35%, rgba(245, 235, 216, 0.96), rgba(232, 217, 190, 0.94));
+    border-color: rgba(201, 180, 143, 0.7);
+    color: #2c201b;
+  }
+
+  /* =========================================================
+     Part B：喽啰占位卡样式
+     ========================================================= */
+  .baseline-strip {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(22, 18, 31, 0.85);
+    border: 1px dashed rgba(227, 178, 71, 0.25);
+    margin-bottom: 22px;
+  }
+  .baseline-card-wrap {
+    flex-shrink: 0;
+    width: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .baseline-pic {
+    width: 66px;
+    height: 99px;
+    border-radius: 8px;
+    border: 1px solid rgba(227, 178, 71, 0.22);
+    background: linear-gradient(160deg, rgba(255, 240, 205, 0.08), rgba(14, 11, 24, 0.75));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-kai);
+    font-size: 22px;
+    color: #c8a45c;
+  }
+  .baseline-nm {
+    font-size: 11px;
+    color: #b6a586;
+  }
+  .baseline-copy h4 {
+    font-size: 14px;
+    color: #f3e6c8;
+    margin-bottom: 4px;
+  }
+  .baseline-copy p {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  /* 喽啰方案双栏布局：左放大卡(120x180) + 右 5x2 十连结果弹窗 */
+  .minion-layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .minion-zoom-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 16px;
+    border-radius: 14px;
+    background: radial-gradient(80% 70% at 50% 40%, #231b35 0%, #14101f 100%);
+    border: 1px solid rgba(227, 178, 71, 0.2);
+  }
+  .minion-zoom-tag {
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.8px;
+  }
+  .minion-big-card {
+    width: 120px;
+    height: 180px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.2px solid rgba(227, 178, 71, 0.34);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  }
+  .minion-big-card svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .minion-zoom-notes {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* 仿真夜色十连结果弹窗（5x2 格子，每格约 66x99） */
+  .gacha-modal-mock {
+    background: linear-gradient(180deg, #1b152a 0%, #141020 100%);
+    border: 1.5px solid rgba(240, 198, 96, 0.5);
+    border-radius: 18px;
+    padding: 16px 18px 18px;
+    box-shadow:
+      0 18px 40px rgba(0, 0, 0, 0.6),
+      0 0 30px rgba(227, 178, 71, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .gm-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+  .gm-seal {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-kai);
+    font-size: 12px;
+    font-weight: 700;
+    background: linear-gradient(160deg, #e0a93c, #a76c10);
+    color: #2a1607;
+    box-shadow: 0 0 12px rgba(240, 190, 90, 0.42);
+  }
+  .gm-title {
+    font-family: var(--font-kai);
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: #ffd77a;
+    text-shadow: 0 0 14px rgba(255, 190, 80, 0.35);
+  }
+  .gm-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .gm-chip {
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 240, 205, 0.06);
+    color: #d5c4a1;
+    border: 1px solid rgba(227, 178, 71, 0.24);
+  }
+  .gm-chip.gold {
+    background: linear-gradient(180deg, #ffe9a8, #e3b247);
+    color: #4a2408;
+    border-color: #b27a12;
+    font-weight: 700;
+  }
+  .gm-chip.sr {
+    background: rgba(138, 92, 192, 0.24);
+    color: #dfc6ff;
+    border-color: rgba(162, 118, 224, 0.55);
+    font-weight: 700;
+  }
+
+  /* 5x2 格子：固定列宽让单格贴近 66x99 */
+  .gm-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 66px);
+    justify-content: space-between;
+    gap: 12px 10px;
+    margin-top: 12px;
+    padding: 4px 4px 2px;
+  }
+  .gm-cell {
+    position: relative;
+    width: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .gm-pic {
+    position: relative;
+    width: 66px;
+    height: 99px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #171222;
+  }
+  .gm-pic svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .gm-cell.ssr .gm-pic {
+    border: 1.5px solid #e3b247;
+    box-shadow: 0 0 0 2.5px rgba(227, 178, 71, 0.22), 0 0 16px rgba(255, 200, 90, 0.68);
+  }
+  .gm-cell.sr .gm-pic {
+    border: 1.5px solid #9262d6;
+    box-shadow: 0 0 12px rgba(146, 98, 214, 0.48);
+  }
+  .gm-cell.r .gm-pic {
+    border: 1px solid rgba(227, 178, 71, 0.24);
+  }
+  .gm-cell-seal {
+    position: absolute;
+    left: -4px;
+    top: -5px;
+    z-index: 3;
+    width: 21px;
+    height: 21px;
+    border-radius: 5px;
+    transform: rotate(-8deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-kai);
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff2e4;
+    background: rgba(176, 44, 38, 0.94);
+    border: 1px solid rgba(255, 225, 190, 0.78);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  }
+  .gm-mark {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    z-index: 3;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    padding: 1px 5px;
+    border-radius: 999px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  }
+  .gm-mark.new {
+    background: #2c6e49;
+    color: #ecfff4;
+    border: 1px solid rgba(166, 245, 201, 0.45);
+  }
+  .gm-nm {
+    margin-top: 5px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    color: #d9c9a8;
+  }
+  .gm-cell.ssr .gm-nm {
+    color: #ffd77a;
+    font-weight: 700;
+  }
+  .gm-cell.sr .gm-nm {
+    color: #e2ccff;
+    font-weight: 600;
+  }
+  .gm-pity {
+    text-align: center;
+    font-size: 11px;
+    color: #9e8e74;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(227, 178, 71, 0.12);
+  }
+
+  /* 页脚 */
+  .page-foot {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--studio-border-soft);
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 860px) {
+    .nav-preview-grid { grid-template-columns: 1fr; }
+    .minion-layout { grid-template-columns: 1fr; }
+    .gm-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .gm-cell, .gm-pic { width: 100%; height: auto; }
+    .gm-pic { aspect-ratio: 2 / 3; }
+    .proposal-head { flex-direction: column; align-items: flex-start; }
+    .proposal-desc { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     共享内联 SVG 图形库（零外链，不设 display:none 以兼容全浏览器渐变/引用）
+     ========================================================= -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none;" aria-hidden="true">
+  <defs>
+    <!-- 方案 1：金线细描（viewBox 24x24, stroke 1.7, 圆头圆角） -->
+    <symbol id="i1-juyitang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 上重檐屋顶 -->
+      <path d="M9.2 4.4 H14.8" />
+      <path d="M4.2 8.2 Q7.4 7.7 9.2 4.4" />
+      <path d="M19.8 8.2 Q16.6 7.7 14.8 4.4" />
+      <path d="M5.2 8.2 H18.8" />
+      <!-- 牌匾与下重檐 -->
+      <path d="M9.5 8.2 V11.9 M14.5 8.2 V11.9" />
+      <path d="M2.6 12.1 Q4.6 12.0 5.6 11.4 H18.4 Q19.4 12.0 21.4 12.1" />
+      <!-- 双立柱、拱门与台基 -->
+      <path d="M6.4 12.0 V20.2 M17.6 12.0 V20.2" />
+      <path d="M9.8 20.2 V17.1 A2.2 2.2 0 0 1 14.2 17.1 V20.2" />
+      <path d="M3.6 20.2 H20.4" />
+    </symbol>
+
+    <symbol id="i1-heroes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 右上画戟杆与尖锋 -->
+      <path d="M5.2 18.8 L19.4 4.6" />
+      <path d="M17.1 4.4 L19.6 4.2 L19.4 6.7" />
+      <!-- 右上外侧月牙小枝 -->
+      <path d="M15.4 8.6 L17.1 10.3" />
+      <path d="M19.2 8.9 C19.5 10.6 18.2 12.0 16.4 11.8" />
+      <!-- 右上柄尾护手 -->
+      <path d="M4.3 16.7 L7.1 19.5" />
+      <!-- 左上画戟杆与尖锋（镜像对称） -->
+      <path d="M18.8 18.8 L4.6 4.6" />
+      <path d="M6.9 4.4 L4.4 4.2 L4.6 6.7" />
+      <!-- 左上外侧月牙小枝 -->
+      <path d="M8.6 8.6 L6.9 10.3" />
+      <path d="M4.8 8.9 C4.5 10.6 5.8 12.0 7.6 11.8" />
+      <!-- 左上柄尾护手 -->
+      <path d="M19.7 16.7 L16.9 19.5" />
+    </symbol>
+
+    <symbol id="i1-gacha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 左右卷轴筒与轴头 -->
+      <rect x="3" y="4.8" width="3" height="14.4" rx="1.4" />
+      <path d="M4.5 3.3 V4.8 M4.5 19.2 V20.7" />
+      <rect x="18" y="4.8" width="3" height="14.4" rx="1.4" />
+      <path d="M19.5 3.3 V4.8 M19.5 19.2 V20.7" />
+      <!-- 展开卷面 -->
+      <path d="M6 6.4 H18 M6 17.6 H18" />
+      <!-- 天罡四角星芒 -->
+      <path d="M12 8.7 Q12.5 11.5 15.3 12 Q12.5 12.5 12 15.3 Q11.5 12.5 8.7 12 Q11.5 11.5 12 8.7 Z" stroke-width="1.5" />
+    </symbol>
+
+    <symbol id="i1-codex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 线装书外框 -->
+      <path d="M5.4 3.6 H17.4 A1.8 1.8 0 0 1 19.2 5.4 V18.6 A1.8 1.8 0 0 1 17.4 20.4 H5.4 A0.9 0.9 0 0 1 4.5 19.5 V4.5 A0.9 0.9 0 0 1 5.4 3.6 Z" />
+      <!-- 装订书脊与三针线结 -->
+      <path d="M8.3 3.6 V20.4" />
+      <path d="M4.5 7.7 H8.3 M4.5 12 H8.3 M4.5 16.3 H8.3" />
+      <!-- 题签竖框与落款细线 -->
+      <rect x="12.2" y="6.6" width="3.8" height="7.4" rx="0.7" />
+      <path d="M12.9 17.1 H15.3" />
+    </symbol>
+
+    <!-- 方案 2：朱印篆字（viewBox 32x32，通过 CSS 变量自适应选中/未选中） -->
+    <symbol id="i2-juyitang" viewBox="0 0 32 32">
+      <rect x="3" y="3" width="26" height="26" rx="5.5" fill="var(--seal-bg)" stroke="var(--seal-outer)" stroke-width="1.6" />
+      <rect x="5.6" y="5.6" width="20.8" height="20.8" rx="3.2" fill="none" stroke="var(--seal-inner)" stroke-width="0.9" stroke-dasharray="16 2 16 2" />
+      <path d="M3 10.5 L4.2 11.2 L3 12 Z M29 19.5 L27.8 20.2 L29 21 Z" fill="var(--seal-outer)" opacity="0.65" />
+      <text x="16" y="21.4" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="16.5" font-weight="700" fill="var(--seal-char)">聚</text>
+    </symbol>
+
+    <symbol id="i2-heroes" viewBox="0 0 32 32">
+      <rect x="3" y="3" width="26" height="26" rx="5.5" fill="var(--seal-bg)" stroke="var(--seal-outer)" stroke-width="1.6" />
+      <rect x="5.6" y="5.6" width="20.8" height="20.8" rx="3.2" fill="none" stroke="var(--seal-inner)" stroke-width="0.9" stroke-dasharray="18 2 14 2" />
+      <path d="M29 10 L27.8 10.8 L29 11.6 Z M3 20.5 L4.2 21.2 L3 22 Z" fill="var(--seal-outer)" opacity="0.65" />
+      <text x="16" y="21.5" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="16.2" font-weight="700" fill="var(--seal-char)">將</text>
+    </symbol>
+
+    <symbol id="i2-gacha" viewBox="0 0 32 32">
+      <rect x="3" y="3" width="26" height="26" rx="5.5" fill="var(--seal-bg)" stroke="var(--seal-outer)" stroke-width="1.6" />
+      <rect x="5.6" y="5.6" width="20.8" height="20.8" rx="3.2" fill="none" stroke="var(--seal-inner)" stroke-width="0.9" stroke-dasharray="15 2 17 2" />
+      <path d="M10.5 3 L11.2 4.2 L12 3 Z M20 29 L20.8 27.8 L21.6 29 Z" fill="var(--seal-outer)" opacity="0.65" />
+      <text x="16" y="21.4" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="16.2" font-weight="700" fill="var(--seal-char)">書</text>
+    </symbol>
+
+    <symbol id="i2-codex" viewBox="0 0 32 32">
+      <rect x="3" y="3" width="26" height="26" rx="5.5" fill="var(--seal-bg)" stroke="var(--seal-outer)" stroke-width="1.6" />
+      <rect x="5.6" y="5.6" width="20.8" height="20.8" rx="3.2" fill="none" stroke="var(--seal-inner)" stroke-width="0.9" stroke-dasharray="17 2 15 2" />
+      <path d="M20 3 L20.8 4.2 L21.6 3 Z M10 29 L10.8 27.8 L11.6 29 Z" fill="var(--seal-outer)" opacity="0.65" />
+      <text x="16" y="21.4" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="16.5" font-weight="700" fill="var(--seal-char)">鉴</text>
+    </symbol>
+
+    <!-- 方案 3：墨色剪影·剪纸（viewBox 32x32, fill=currentColor + evenodd 真镂空刻线） -->
+    <symbol id="i3-juyitang" viewBox="0 0 32 32" fill="currentColor">
+      <!-- 上重檐屋顶 + 屋脊宝珠 + 瓦梁镂空 -->
+      <path fill-rule="evenodd" d="M16 3.2 L17.4 5 H20.8 C22.3 7.5 24.4 9.0 27.4 9.4 L26.5 11.4 H5.5 L4.6 9.4 C7.6 9.0 9.7 7.5 11.2 5 H14.6 Z M11.4 8.2 H20.6 V9.4 H11.4 Z" />
+      <!-- 下重檐牌楼主体 + 匾额镂空 + 拱门与两侧花窗镂空 -->
+      <path fill-rule="evenodd" d="M3 13.4 C5.4 13.4 7.0 12.8 8.0 12.2 H24.0 C25.0 12.8 26.6 13.4 29 13.4 L28.2 15.6 H25.2 V25.4 H27.8 V27.8 H4.2 V25.4 H6.8 V15.6 H3.8 Z M12.2 13.4 V15.4 H19.8 V13.4 Z M12.4 25.4 V20.4 A3.6 3.6 0 0 1 19.6 20.4 V25.4 Z M8.8 18.2 V22.6 H10.5 V18.2 Z M21.5 18.2 V22.6 H23.2 V18.2 Z" />
+    </symbol>
+
+    <symbol id="i3-heroes" viewBox="0 0 32 32" fill="currentColor">
+      <!-- 武将凤翅兜鍪剪影（威武顿项底座 + 上扬凤翅 + 眉庇与护鼻镂空） -->
+      <path fill-rule="evenodd" d="M16 3.0 C17.6 4.5 18.2 6.0 17.4 7.8 C20.8 8.3 23.3 10.6 24.0 13.8 C25.7 13.3 27.1 12.2 28.2 10.6 C28.7 13.9 27.5 16.8 25.0 18.3 L25.8 25.2 Q20.9 27.6 16 27.6 Q11.1 27.6 6.2 25.2 L7.0 18.3 C4.5 16.8 3.3 13.9 3.8 10.6 C4.9 12.2 6.3 13.3 8.0 13.8 C8.7 10.6 11.2 8.3 14.6 7.8 C13.8 6.0 14.4 4.5 16 3.0 Z M16 9.8 L17.9 11.9 L16 13.8 L14.1 11.9 Z M9.6 15.8 Q16 14.0 22.4 15.8 L22.0 17.8 Q16 16.3 10.0 17.8 Z M11.2 19.6 H20.8 V21.4 H17.1 V24.8 H14.9 V21.4 H11.2 Z" />
+    </symbol>
+
+    <symbol id="i3-gacha" viewBox="0 0 32 32" fill="currentColor">
+      <!-- 左右实心卷轴筒 -->
+      <path d="M5.8 4.2 A1.2 1.2 0 0 1 7.0 5.4 V6.2 H7.8 A1.1 1.1 0 0 1 8.9 7.3 V24.7 A1.1 1.1 0 0 1 7.8 25.8 H7.0 V26.6 A1.2 1.2 0 0 1 4.6 26.6 V25.8 H3.8 A1.1 1.1 0 0 1 2.7 24.7 V7.3 A1.1 1.1 0 0 1 3.8 6.2 H4.6 V5.4 A1.2 1.2 0 0 1 5.8 4.2 Z" />
+      <path d="M26.2 4.2 A1.2 1.2 0 0 1 27.4 5.4 V6.2 H28.2 A1.1 1.1 0 0 1 29.3 7.3 V24.7 A1.1 1.1 0 0 1 28.2 25.8 H27.4 V26.6 A1.2 1.2 0 0 1 25.0 26.6 V25.8 H24.2 A1.1 1.1 0 0 1 23.1 24.7 V7.3 A1.1 1.1 0 0 1 24.2 6.2 H25.0 V5.4 A1.2 1.2 0 0 1 26.2 4.2 Z" />
+      <!-- 中间实心卷面 + 镂空四角天罡星芒 + 镂空小星 -->
+      <path fill-rule="evenodd" d="M10.2 7.8 H21.8 V24.2 H10.2 Z M16 11.2 Q16.8 15.2 20.6 16 Q16.8 16.8 16 20.8 Q15.2 16.8 11.4 16 Q15.2 15.2 16 11.2 Z M12.4 10.1 L13.4 11.1 L12.4 12.1 L11.4 11.1 Z M19.6 19.9 L20.6 20.9 L19.6 21.9 L18.6 20.9 Z" />
+    </symbol>
+
+    <symbol id="i3-codex" viewBox="0 0 32 32" fill="currentColor">
+      <!-- 线装古籍剪影 + 镂空书脊线/装订线孔/题签/书页底纹 -->
+      <path fill-rule="evenodd" d="M6.4 4.2 H23.6 A2.6 2.6 0 0 1 26.2 6.8 V25.2 A2.6 2.6 0 0 1 23.6 27.8 H6.4 A1.2 1.2 0 0 1 5.2 26.6 V5.4 A1.2 1.2 0 0 1 6.4 4.2 Z M10.2 4.2 V27.8 H11.7 V4.2 Z M5.2 9.4 H10.2 V10.9 H5.2 Z M5.2 15.2 H10.2 V16.7 H5.2 Z M5.2 21.0 H10.2 V22.5 H5.2 Z M16.4 7.8 V18.2 H22.0 V7.8 Z M14.2 23.4 H23.6 V24.8 H14.2 Z" />
+    </symbol>
+
+    <!-- =========================================================
+         Part B：SSR 宋江 & SR 扈三娘 仿真内联插画（供 5x2 协调度对比）
+         ========================================================= -->
+    <linearGradient id="ssrBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e2618" />
+      <stop offset="52%" stop-color="#2e1518" />
+      <stop offset="100%" stop-color="#170d14" />
+    </linearGradient>
+    <radialGradient id="ssrSun" cx="50%" cy="34%" r="48%">
+      <stop offset="0%" stop-color="#ffea9f" stop-opacity="0.95" />
+      <stop offset="48%" stop-color="#e39d36" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#4e2618" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ssrRobe" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9c231f" />
+      <stop offset="60%" stop-color="#611414" />
+      <stop offset="100%" stop-color="#380c0f" />
+    </linearGradient>
+
+    <symbol id="card-ssr-songjiang" viewBox="0 0 120 180">
+      <rect width="120" height="180" fill="url(#ssrBg)" />
+      <circle cx="60" cy="60" r="52" fill="url(#ssrSun)" />
+      <!-- 天罡金轮 -->
+      <circle cx="60" cy="60" r="36" fill="none" stroke="#ffd77a" stroke-opacity="0.48" stroke-width="1" stroke-dasharray="3 4" />
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#f0c660" stroke-opacity="0.26" stroke-width="0.8" />
+      <!-- 远山墨雾 -->
+      <path d="M0 124 Q28 104 60 116 T120 110 V180 H0 Z" fill="#1e0f14" opacity="0.7" />
+      <!-- 宋江官帽 / 儒巾 -->
+      <path d="M40 50 Q60 32 80 50 L76 58 H44 Z" fill="#1b141a" stroke="#e3b247" stroke-width="1" />
+      <path d="M26 52 Q36 48 44 52 M94 52 Q84 48 76 52" stroke="#1b141a" stroke-width="4" stroke-linecap="round" />
+      <path d="M27 52 Q36 48 43 52 M93 52 Q84 48 77 52" stroke="#e3b247" stroke-width="0.9" stroke-linecap="round" />
+      <!-- 面部与须髯剪影 -->
+      <ellipse cx="60" cy="69" rx="13" ry="15" fill="#e8c39e" />
+      <path d="M49 74 Q60 92 71 74 Q66 84 60 85 Q54 84 49 74 Z" fill="#23191c" />
+      <path d="M53 66 Q56 64 58 66 M62 66 Q64 64 67 66" stroke="#2a1d1c" stroke-width="1.3" fill="none" stroke-linecap="round" />
+      <!-- 绯红金边战袍 -->
+      <path d="M16 180 L25 110 Q42 94 60 96 Q78 94 95 110 L104 180 Z" fill="url(#ssrRobe)" stroke="#e3b247" stroke-width="1.2" />
+      <!-- 金线交领与玉带 -->
+      <path d="M44 96 L64 134 L76 96" fill="none" stroke="#ffd77a" stroke-width="2.2" />
+      <path d="M26 146 H94" stroke="#e3b247" stroke-width="4" />
+      <rect x="52" y="140" width="16" height="12" rx="2" fill="#ffd77a" stroke="#7a3e0e" stroke-width="1" />
+      <!-- 题字星宿微光 -->
+      <path d="M18 24 L20 28 L24 30 L20 32 L18 36 L16 32 L12 30 L16 28 Z" fill="#fff2c2" opacity="0.85" />
+      <path d="M98 34 L99.5 37 L102.5 38.5 L99.5 40 L98 43 L96.5 40 L93.5 38.5 L96.5 37 Z" fill="#ffd77a" opacity="0.7" />
+      <!-- 底部渐变暗角 -->
+      <rect y="142" width="120" height="38" fill="url(#cardBottomShade)" />
+    </symbol>
+
+    <linearGradient id="srBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e1d4a" />
+      <stop offset="55%" stop-color="#1e1533" />
+      <stop offset="100%" stop-color="#110d1e" />
+    </linearGradient>
+    <radialGradient id="srMoon" cx="50%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="#e3ccff" stop-opacity="0.78" />
+      <stop offset="50%" stop-color="#8b5cc4" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#2e1d4a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cardBottomShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f0b18" stop-opacity="0" />
+      <stop offset="100%" stop-color="#0f0b18" stop-opacity="0.72" />
+    </linearGradient>
+
+    <symbol id="card-sr-husanniang" viewBox="0 0 120 180">
+      <rect width="120" height="180" fill="url(#srBg)" />
+      <circle cx="60" cy="56" r="46" fill="url(#srMoon)" />
+      <!-- 月轮弧光 -->
+      <circle cx="60" cy="58" r="32" fill="none" stroke="#cfa8ff" stroke-opacity="0.35" stroke-width="1" />
+      <!-- 双弯刀剪影（日月双刀） -->
+      <path d="M16 126 C12 92 22 66 36 48 C30 74 28 96 34 122 Z" fill="#d9e0f2" opacity="0.82" />
+      <path d="M104 126 C108 92 98 66 84 48 C90 74 92 96 86 122 Z" fill="#d9e0f2" opacity="0.82" />
+      <!-- 绯红飘带 -->
+      <path d="M36 98 Q18 112 10 138 M84 98 Q102 112 110 138" stroke="#c83c48" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.85" />
+      <!-- 发髻与金步摇 -->
+      <circle cx="60" cy="46" r="10" fill="#181224" />
+      <path d="M48 44 L72 44" stroke="#ffd77a" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M44 58 Q60 40 76 58 L78 88 Q60 80 42 88 Z" fill="#1a1326" />
+      <!-- 面庞 -->
+      <ellipse cx="60" cy="67" rx="11.5" ry="13.5" fill="#f3d4be" />
+      <path d="M54 65 Q56.5 63.5 58.5 65 M61.5 65 Q63.5 63.5 66 65" stroke="#2d1d33" stroke-width="1.2" fill="none" stroke-linecap="round" />
+      <path d="M57.5 73 Q60 74.5 62.5 73" stroke="#b9424d" stroke-width="1.2" fill="none" stroke-linecap="round" />
+      <!-- 紫银轻甲与红领 -->
+      <path d="M24 180 L34 106 Q48 94 60 96 Q72 94 86 106 L96 180 Z" fill="#3a275c" stroke="#c49cff" stroke-width="1.2" />
+      <path d="M46 96 L60 124 L74 96" fill="#a82834" stroke="#f0c660" stroke-width="1" />
+      <path d="M38 136 H82" stroke="#c49cff" stroke-width="2.5" opacity="0.7" />
+      <rect y="142" width="120" height="38" fill="url(#cardBottomShade)" />
+    </symbol>
+
+    <!-- =========================================================
+         Part B · 喽啰占位卡 方案 ①「朱印令牌」
+         ========================================================= -->
+    <linearGradient id="m1Bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#291a24" />
+      <stop offset="48%" stop-color="#1c1421" />
+      <stop offset="100%" stop-color="#130e19" />
+    </linearGradient>
+    <radialGradient id="m1Glow" cx="50%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#b83228" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#130e19" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="m1SealFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ab2b24" />
+      <stop offset="55%" stop-color="#881e19" />
+      <stop offset="100%" stop-color="#681512" />
+    </linearGradient>
+
+    <symbol id="minion-1" viewBox="0 0 120 180">
+      <!-- 深木漆底色 + 暗红微晕 -->
+      <rect width="120" height="180" fill="url(#m1Bg)" />
+      <rect width="120" height="180" fill="url(#m1Glow)" />
+      <!-- 细腻竖向木牌暗纹 -->
+      <g stroke="#e3b247" stroke-opacity="0.05" stroke-width="1">
+        <line x1="18" y1="8" x2="18" y2="172" />
+        <line x1="34" y1="8" x2="34" y2="172" />
+        <line x1="50" y1="8" x2="50" y2="172" />
+        <line x1="70" y1="8" x2="70" y2="172" />
+        <line x1="86" y1="8" x2="86" y2="172" />
+        <line x1="102" y1="8" x2="102" y2="172" />
+      </g>
+      <!-- 令牌金线内框与四角回纹切角 -->
+      <path d="M15 9 H105 L111 15 V165 L105 171 H15 L9 165 V15 Z" fill="none" stroke="#e3b247" stroke-opacity="0.46" stroke-width="1.2" />
+      <path d="M18 13 H102 L107 18 V162 L102 167 H18 L13 162 V18 Z" fill="none" stroke="#e3b247" stroke-opacity="0.18" stroke-width="0.8" />
+      <!-- 四角小钉饰 -->
+      <circle cx="17" cy="17" r="1.4" fill="#e3b247" opacity="0.55" />
+      <circle cx="103" cy="17" r="1.4" fill="#e3b247" opacity="0.55" />
+      <circle cx="17" cy="163" r="1.4" fill="#e3b247" opacity="0.55" />
+      <circle cx="103" cy="163" r="1.4" fill="#e3b247" opacity="0.55" />
+      <!-- 顶部令牌穿绳金环孔 -->
+      <circle cx="60" cy="24" r="5.5" fill="#140f1b" stroke="#e3b247" stroke-opacity="0.65" stroke-width="1.3" />
+      <path d="M52 24 H34 M68 24 H86" stroke="#e3b247" stroke-opacity="0.28" stroke-width="0.9" />
+      <!-- 令牌中心朱印方框（带斑驳印边） -->
+      <g transform="translate(60, 88) rotate(-2.5)">
+        <rect x="-32" y="-32" width="64" height="64" rx="7" fill="url(#m1SealFill)" stroke="#d96a54" stroke-opacity="0.58" stroke-width="1.4" />
+        <!-- 内层印边与手刻斑驳微缺口 -->
+        <rect x="-27.5" y="-27.5" width="55" height="55" rx="4.5" fill="none" stroke="#f5d28c" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="22 2.5 18 2 24 3" />
+        <path d="M-32 -12 L-29.5 -10.5 L-32 -9 Z M32 8 L29.2 9.8 L32 11.4 Z M-8 32 L-6.2 29.4 L-4.5 32 Z M11 -32 L12.5 -29.5 L14.2 -32 Z" fill="#1d1421" opacity="0.72" />
+        <!-- 印中楷/篆风「義」字 -->
+        <text x="0" y="14" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="40" font-weight="700" fill="#fae7bf" letter-spacing="1">義</text>
+      </g>
+      <!-- 令牌下方小铭文 -->
+      <path d="M28 139 H92" stroke="#e3b247" stroke-opacity="0.28" stroke-width="0.9" />
+      <circle cx="34" cy="153" r="1.2" fill="#e3b247" opacity="0.55" />
+      <circle cx="86" cy="153" r="1.2" fill="#e3b247" opacity="0.55" />
+      <text x="60" y="157" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC',serif" font-size="13.5" letter-spacing="6" fill="#d4bc8c" opacity="0.9">腰牌</text>
+    </symbol>
+
+    <!-- =========================================================
+         Part B · 喽啰占位卡 方案 ②「小卒剪影」
+         ========================================================= -->
+    <linearGradient id="m2Sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e1528" />
+      <stop offset="46%" stop-color="#3c1d24" />
+      <stop offset="78%" stop-color="#24141d" />
+      <stop offset="100%" stop-color="#130e19" />
+    </linearGradient>
+    <radialGradient id="m2DuskSun" cx="56%" cy="38%" r="36%">
+      <stop offset="0%" stop-color="#f0a860" stop-opacity="0.72" />
+      <stop offset="45%" stop-color="#b84836" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#3c1d24" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="m2Hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1220" />
+      <stop offset="100%" stop-color="#0f0b15" />
+    </linearGradient>
+
+    <symbol id="minion-2" viewBox="0 0 120 180">
+      <!-- 夕阳暗红/墨色渐变底 -->
+      <rect width="120" height="180" fill="url(#m2Sky)" />
+      <!-- 残阳晕影 -->
+      <circle cx="68" cy="64" r="38" fill="url(#m2DuskSun)" />
+      <circle cx="68" cy="64" r="20" fill="#e68a52" opacity="0.22" />
+      <!-- 远山与芦苇水泊剪影 -->
+      <path d="M0 126 Q26 112 52 122 T120 116 V180 H0 Z" fill="#1d1322" opacity="0.82" />
+      <!-- 细金边角框 -->
+      <path d="M8 20 V8 H20 M100 8 H112 V20 M8 160 V172 H20 M100 172 H112 V160" fill="none" stroke="#e3b247" stroke-opacity="0.45" stroke-width="1.2" />
+
+      <!-- 持枪头巾小卒剪影（极简有神） -->
+      <!-- 头巾飘带（迎风扬起） -->
+      <path d="M44 58 C33 56 24 61 16 68 C25 65 34 64 43 64 Z" fill="#140f19" />
+      <path d="M43 62 C34 66 27 72 23 79 C31 74 37 70 44 67 Z" fill="#140f19" />
+      <!-- 小卒头部与红布抹额 -->
+      <circle cx="55" cy="65" r="13.5" fill="#130e18" />
+      <path d="M41 61 Q55 55 68 62" stroke="#c84336" stroke-width="2.6" fill="none" stroke-linecap="round" />
+      <!-- 额前与肩部残阳逆光轮廓线 -->
+      <path d="M63 55 A13.5 13.5 0 0 1 67 72" fill="none" stroke="#f0a860" stroke-opacity="0.52" stroke-width="1.3" stroke-linecap="round" />
+
+      <!-- 护肩与精干短打身躯 -->
+      <path d="M23 154 L30 101 C34 88 43 82 55 82 C67 82 77 89 82 103 L90 154 Z" fill="url(#m2Hill)" />
+      <!-- 护肩与斜挎布带金线微描 -->
+      <path d="M34 97 Q55 89 77 97" fill="none" stroke="#e3b247" stroke-opacity="0.34" stroke-width="1.1" />
+      <path d="M42 88 L74 146" fill="none" stroke="#a8342c" stroke-opacity="0.45" stroke-width="3.2" stroke-linecap="round" />
+
+      <!-- 长枪杆（斜贯身前，层次清晰） -->
+      <line x1="18" y1="156" x2="96" y2="28" stroke="#100b14" stroke-width="3.6" stroke-linecap="round" />
+      <line x1="18" y1="156" x2="96" y2="28" stroke="#e0a95e" stroke-opacity="0.58" stroke-width="1.0" stroke-linecap="round" />
+      <!-- 枪尖 -->
+      <path d="M96 28 L105 15 L99 31 L93 29 Z" fill="#f0d9ac" opacity="0.92" />
+      <!-- 红缨枪穗 -->
+      <path d="M90 36 C82 37 77 44 75 51 C82 48 86 45 92 40 Z" fill="#b82f28" />
+      <path d="M92 38 C87 43 86 49 87 54 C91 49 93 45 94 40 Z" fill="#d84f3e" opacity="0.88" />
+
+      <!-- 底部暗带与「喽啰」小字 -->
+      <rect x="0" y="142" width="120" height="38" fill="url(#cardBottomShade)" />
+      <path d="M26 148 H94" stroke="#e3b247" stroke-opacity="0.3" stroke-width="0.85" />
+      <text x="60" y="166" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC',serif" font-size="13.5" letter-spacing="6" fill="#dec69a" opacity="0.92">喽啰</text>
+    </symbol>
+
+    <!-- =========================================================
+         Part B · 喽啰占位卡 方案 ③「寨字大印 + 云纹」
+         ========================================================= -->
+    <linearGradient id="m3Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#221c36" />
+      <stop offset="50%" stop-color="#171326" />
+      <stop offset="100%" stop-color="#100d1a" />
+    </linearGradient>
+    <radialGradient id="m3Halo" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#e3b247" stop-opacity="0.18" />
+      <stop offset="65%" stop-color="#8c2620" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#100d1a" stop-opacity="0" />
+    </radialGradient>
+
+    <symbol id="minion-3" viewBox="0 0 120 180">
+      <!-- 深靛墨锦底 -->
+      <rect width="120" height="180" fill="url(#m3Bg)" />
+      <rect width="120" height="180" fill="url(#m3Halo)" />
+      <!-- 双层细金线框 -->
+      <rect x="7" y="7" width="106" height="166" rx="5" fill="none" stroke="#e3b247" stroke-opacity="0.4" stroke-width="1.1" />
+      <rect x="11" y="11" width="98" height="158" rx="3" fill="none" stroke="#e3b247" stroke-opacity="0.16" stroke-width="0.8" />
+
+      <!-- 顶部对称祥云纹 -->
+      <g fill="none" stroke="#e3b247" stroke-opacity="0.44" stroke-width="1.2" stroke-linecap="round">
+        <path d="M22 28 C28 21 39 21 43 27 C46 21 54 19 60 23 C66 19 74 21 77 27 C81 21 92 21 98 28" />
+        <path d="M32 33 C38 29 46 31 50 35 M88 33 C82 29 74 31 70 35" stroke-opacity="0.3" />
+      </g>
+      <!-- 底部对称祥云纹 -->
+      <g fill="none" stroke="#e3b247" stroke-opacity="0.44" stroke-width="1.2" stroke-linecap="round">
+        <path d="M22 152 C28 159 39 159 43 153 C46 159 54 161 60 157 C66 161 74 159 77 153 C81 159 92 159 98 152" />
+        <path d="M32 147 C38 151 46 149 50 145 M88 147 C82 151 74 149 70 145" stroke-opacity="0.3" />
+      </g>
+
+      <!-- 中央星轨圆环 -->
+      <circle cx="60" cy="90" r="42" fill="none" stroke="#e3b247" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 4" />
+      <circle cx="60" cy="90" r="37" fill="none" stroke="#e3b247" stroke-opacity="0.34" stroke-width="0.9" />
+      <!-- 方位四星点 -->
+      <circle cx="60" cy="48" r="1.8" fill="#ffd77a" opacity="0.65" />
+      <circle cx="60" cy="132" r="1.8" fill="#ffd77a" opacity="0.65" />
+      <circle cx="18" cy="90" r="1.5" fill="#ffd77a" opacity="0.45" />
+      <circle cx="102" cy="90" r="1.5" fill="#ffd77a" opacity="0.45" />
+
+      <!-- 八角朱砂「寨」字大印 -->
+      <path d="M43 60 H77 L90 73 V107 L77 120 H43 L30 107 V73 Z" fill="url(#m1SealFill)" stroke="#e8be62" stroke-opacity="0.72" stroke-width="1.4" />
+      <path d="M45.5 64 H74.5 L86 75.5 V104.5 L74.5 116 H45.5 L34 104.5 V75.5 Z" fill="none" stroke="#ffe1a0" stroke-opacity="0.42" stroke-width="0.85" />
+      <text x="60" y="103" text-anchor="middle" font-family="'STKaiti','KaiTi','Songti SC','SimSun',serif" font-size="37" font-weight="700" fill="#fff0cf">寨</text>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="page">
+  <!-- 顶部必留说明 -->
+  <div class="top-notice">
+    <div><span class="top-notice-dot"></span>方案 1/2/3 为自绘；方案 4 开源图标另见对比图</div>
+    <span class="top-notice-meta">纯静态设计提案 · 点击下方导航可交互试看选中态</span>
+  </div>
+
+  <!-- 页头 -->
+  <header class="hero-header">
+    <div>
+      <div class="hero-kicker">SHUIHU · JUYITANG · DESIGN PROPOSALS BATCH 2</div>
+      <h1 class="hero-title">《水浒·聚义堂》图标与喽啰卡设计提案</h1>
+      <p class="hero-sub">对比选型用样张（自包含内联 SVG，未改动任何游戏源码）</p>
+    </div>
+    <nav class="hero-pills" aria-label="快捷跳转">
+      <a class="hero-pill" href="#part-a">A · 底部导航图标（3套）</a>
+      <a class="hero-pill" href="#part-b">B · 喽啰占位卡（3套）</a>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       PART A：底部导航图标 3 套自绘方案
+       ========================================================= -->
+  <section id="part-a" class="section-block">
+    <div class="section-head">
+      <h2><span class="section-badge">PART A</span>底部导航图标 · 3 套自绘方案</h2>
+      <span class="section-hint">每套 4 枚：聚义堂 / 好汉 / 石碣天书 / 图鉴 · 复刻 62px 导航与 26px 图标实寸</span>
+    </div>
+
+    <!-- 方案 1：金线细描 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 1</span>
+          <h3>金线细描</h3>
+        </div>
+        <p class="proposal-desc">1.7px 圆头圆角统一线宽（24×24 网格），轻盈克制，浅宣纸呈墨朱工笔感，夜色下呈流金星线感。</p>
+      </div>
+
+      <!-- 放大 56px 展示 -->
+      <div class="zoom-row">
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg><use href="#i1-juyitang" /></svg></div>
+          <span class="zoom-label">聚义堂</span>
+          <span class="zoom-motif">重檐牌楼 · 匾额立柱</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg><use href="#i1-heroes" /></svg></div>
+          <span class="zoom-label">好汉</span>
+          <span class="zoom-motif">交叉双戟 · 月牙锋刃</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg><use href="#i1-gacha" /></svg></div>
+          <span class="zoom-label">石碣天书</span>
+          <span class="zoom-motif">展开卷轴 · 天罡星芒</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg><use href="#i1-codex" /></svg></div>
+          <span class="zoom-label">图鉴</span>
+          <span class="zoom-motif">线装书册 · 书脊题签</span>
+        </div>
+      </div>
+
+      <!-- 双底色实寸导航预览 -->
+      <div class="nav-preview-grid">
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>浅宣纸版预览（62px 高 · 26px 图标）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#f5ebd8"></i>底
+              <i class="swatch" style="background:#8c7a63"></i>未选
+              <i class="swatch" style="background:#a82824"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-light">
+            <div class="phone-stage-strip"><span>聚义堂 · 浅宣纸主界面</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-light" data-interactive-nav>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg><use href="#i1-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>夜色版预览（62px 高 · 26px 图标）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#141021"></i>底
+              <i class="swatch" style="background:#9c8d74"></i>未选
+              <i class="swatch" style="background:#ffd77a"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-dark">
+            <div class="phone-stage-strip"><span>石碣天书 · 夜色星盘页</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-dark" data-interactive-nav>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg><use href="#i1-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i1-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 方案 2：朱印篆字 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 2</span>
+          <h3>朱印篆字</h3>
+        </div>
+        <p class="proposal-desc">方印金边配单字楷宋（聚 / 將 / 書 / 鉴），未选中呈雅致朱文细印，选中切为饱满白文满印，国风辨识度最稳。</p>
+      </div>
+
+      <!-- 放大 56px 展示 -->
+      <div class="zoom-row">
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg class="seal-svg"><use href="#i2-juyitang" /></svg></div>
+          <span class="zoom-label">聚义堂 · 「聚」</span>
+          <span class="zoom-motif">忠义堂聚 · 满印金框</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg class="seal-svg"><use href="#i2-heroes" /></svg></div>
+          <span class="zoom-label">好汉 · 「將」</span>
+          <span class="zoom-motif">梁山猛将 · 斑驳印边</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg class="seal-svg"><use href="#i2-gacha" /></svg></div>
+          <span class="zoom-label">石碣天书 · 「書」</span>
+          <span class="zoom-motif">天书降星 · 朱砂金线</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box"><svg class="seal-svg"><use href="#i2-codex" /></svg></div>
+          <span class="zoom-label">图鉴 · 「鉴」</span>
+          <span class="zoom-motif">笔画均衡 · 26px 清晰</span>
+        </div>
+      </div>
+
+      <!-- 双底色实寸导航预览 -->
+      <div class="nav-preview-grid">
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>浅宣纸版预览（未选朱文 / 选中满印）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#f5ebd8"></i>底
+              <i class="swatch" style="background:#8c7a63"></i>未选
+              <i class="swatch" style="background:#a82824"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-light">
+            <div class="phone-stage-strip"><span>聚义堂 · 浅宣纸主界面</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-light" data-interactive-nav>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>夜色版预览（未选暗金 / 选中流金朱印）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#141021"></i>底
+              <i class="swatch" style="background:#9c8d74"></i>未选
+              <i class="swatch" style="background:#ffd77a"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-dark">
+            <div class="phone-stage-strip"><span>石碣天书 · 夜色星盘页</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-dark" data-interactive-nav>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg class="seal-svg"><use href="#i2-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 方案 3：墨色剪影·剪纸 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 3</span>
+          <h3>墨色剪影·剪纸</h3>
+        </div>
+        <p class="proposal-desc">实心剪影（fill currentColor）配真镂空留白刻线，传统剪纸/徽章体量扎实，小尺寸轮廓识别力最强。</p>
+      </div>
+
+      <!-- 放大 56px 展示 -->
+      <div class="zoom-row">
+        <div class="zoom-tile">
+          <div class="zoom-icon-box is-papercut"><svg><use href="#i3-juyitang" /></svg></div>
+          <span class="zoom-label">聚义堂</span>
+          <span class="zoom-motif">牌楼剪影 · 拱门花窗刻线</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box is-papercut"><svg><use href="#i3-heroes" /></svg></div>
+          <span class="zoom-label">好汉</span>
+          <span class="zoom-motif">凤翅兜鍪 · 面甲镂空</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box is-papercut"><svg><use href="#i3-gacha" /></svg></div>
+          <span class="zoom-label">石碣天书</span>
+          <span class="zoom-motif">卷轴剪影 · 镂空天罡星</span>
+        </div>
+        <div class="zoom-tile">
+          <div class="zoom-icon-box is-papercut"><svg><use href="#i3-codex" /></svg></div>
+          <span class="zoom-label">图鉴</span>
+          <span class="zoom-motif">古籍剪影 · 线装刻槽</span>
+        </div>
+      </div>
+
+      <!-- 双底色实寸导航预览 -->
+      <div class="nav-preview-grid">
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>浅宣纸版预览（剪纸墨印感）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#f5ebd8"></i>底
+              <i class="swatch" style="background:#8c7a63"></i>未选
+              <i class="swatch" style="background:#a82824"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-light">
+            <div class="phone-stage-strip"><span>聚义堂 · 浅宣纸主界面</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-light" data-interactive-nav>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg><use href="#i3-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-preview-col">
+          <div class="nav-preview-meta">
+            <span>夜色版预览（金箔徽章感）</span>
+            <span class="nav-preview-swatches">
+              <i class="swatch" style="background:#141021"></i>底
+              <i class="swatch" style="background:#9c8d74"></i>未选
+              <i class="swatch" style="background:#ffd77a"></i>选中
+            </span>
+          </div>
+          <div class="phone-footer-mock theme-dark">
+            <div class="phone-stage-strip"><span>石碣天书 · 夜色星盘页</span><span>可点按切换选中态</span></div>
+            <div class="mock-bottom-nav theme-dark" data-interactive-nav>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-juyitang" /></svg></span><span class="mock-nav-label">聚义堂</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-heroes" /></svg></span><span class="mock-nav-label">好汉</span></button>
+              <button type="button" class="mock-nav-btn is-active"><span class="mock-nav-icon"><svg><use href="#i3-gacha" /></svg></span><span class="mock-nav-label">石碣天书</span></button>
+              <button type="button" class="mock-nav-btn"><span class="mock-nav-icon"><svg><use href="#i3-codex" /></svg></span><span class="mock-nav-label">图鉴</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- =========================================================
+       PART B：喽啰占位卡 3 套方案（放大 120x180 + 5x2 实寸十连对比）
+       ========================================================= -->
+  <section id="part-b" class="section-block">
+    <div class="section-head">
+      <h2><span class="section-badge">PART B</span>R 喽啰占位卡 · 3 套方案对比</h2>
+      <span class="section-hint">比例 2:3 · 圆角 8~10px · 夜色抽卡弹窗（1 SSR + 1 SR + 8 R 实寸 66×99）</span>
+    </div>
+
+    <!-- 现状对照条 -->
+    <div class="baseline-strip">
+      <div class="baseline-card-wrap">
+        <div class="baseline-pic">义</div>
+        <div class="baseline-nm">喽啰</div>
+      </div>
+      <div class="baseline-copy">
+        <h4>当前现状（gacha-cell-fallback）</h4>
+        <p>十连结果中 6~8 张 R 喽啰卡仅显示半透明底框 + 单字「义」，与有完整人物卡面的 SSR 金边卡、SR 紫边卡同屏时对比落差较大。以下 3 套方案均为纯内联 SVG（零图片体积负担），分别探索「器物令牌 / 人物剪影 / 纹章大印」三种方向。</p>
+      </div>
+    </div>
+
+    <!-- 喽啰方案 ①：朱印令牌 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 ①</span>
+          <h3>朱印令牌</h3>
+        </div>
+        <p class="proposal-desc">木漆暗纹底 + 穿绳金环 + 斑驳朱印「義」字，质感像一块水泊腰牌，稳重古典且不抢 SSR/SR 风头。</p>
+      </div>
+
+      <div class="minion-layout">
+        <div class="minion-zoom-col">
+          <span class="minion-zoom-tag">放大详情 · 120×180 (2:3)</span>
+          <div class="minion-big-card"><svg><use href="#minion-1" /></svg></div>
+          <p class="minion-zoom-notes">暗红朱印微倾 2.5° 打破机械感，金线切角边框与抽卡夜色弹窗同频。</p>
+        </div>
+
+        <div class="gacha-modal-mock">
+          <div class="gm-head">
+            <span class="gm-seal">天书</span>
+            <span class="gm-title">十连寻访结果</span>
+            <div class="gm-chips">
+              <span class="gm-chip gold">SSR 1</span>
+              <span class="gm-chip sr">SR 1</span>
+              <span class="gm-chip">R 8</span>
+            </div>
+          </div>
+          <div class="gm-grid">
+            <div class="gm-cell ssr">
+              <div class="gm-pic"><svg><use href="#card-ssr-songjiang" /></svg></div>
+              <span class="gm-cell-seal">罡</span><span class="gm-mark new">NEW</span>
+              <div class="gm-nm">宋江</div>
+            </div>
+            <div class="gm-cell sr">
+              <div class="gm-pic"><svg><use href="#card-sr-husanniang" /></svg></div>
+              <span class="gm-mark new">NEW</span>
+              <div class="gm-nm">扈三娘</div>
+            </div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-1" /></svg></div><div class="gm-nm">喽啰</div></div>
+          </div>
+          <div class="gm-pity">实寸 66×99 对比 · 8 张朱印令牌并排形成沉稳阵势，金边 SSR 与紫边 SR 一眼跳出</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 喽啰方案 ②：小卒剪影 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 ②</span>
+          <h3>小卒剪影</h3>
+        </div>
+        <p class="proposal-desc">残阳暗红墨底 + 飘带头巾持枪小兵剪影，与有立绘的好汉卡同属「角色卡面」体系，毫无缺失占位感。</p>
+      </div>
+
+      <div class="minion-layout">
+        <div class="minion-zoom-col">
+          <span class="minion-zoom-tag">放大详情 · 120×180 (2:3)</span>
+          <div class="minion-big-card"><svg><use href="#minion-2" /></svg></div>
+          <p class="minion-zoom-notes">斜贯红缨长枪与逆光微轮廓线提升气势，底部沉暗压住视觉重心。</p>
+        </div>
+
+        <div class="gacha-modal-mock">
+          <div class="gm-head">
+            <span class="gm-seal">天书</span>
+            <span class="gm-title">十连寻访结果</span>
+            <div class="gm-chips">
+              <span class="gm-chip gold">SSR 1</span>
+              <span class="gm-chip sr">SR 1</span>
+              <span class="gm-chip">R 8</span>
+            </div>
+          </div>
+          <div class="gm-grid">
+            <div class="gm-cell ssr">
+              <div class="gm-pic"><svg><use href="#card-ssr-songjiang" /></svg></div>
+              <span class="gm-cell-seal">罡</span><span class="gm-mark new">NEW</span>
+              <div class="gm-nm">宋江</div>
+            </div>
+            <div class="gm-cell sr">
+              <div class="gm-pic"><svg><use href="#card-sr-husanniang" /></svg></div>
+              <span class="gm-mark new">NEW</span>
+              <div class="gm-nm">扈三娘</div>
+            </div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-2" /></svg></div><div class="gm-nm">喽啰</div></div>
+          </div>
+          <div class="gm-pity">实寸 66×99 对比 · 角色感最完整，和人物立绘放在一起像同一套水墨卡牌体系</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 喽啰方案 ③：寨字大印 + 云纹 -->
+    <article class="proposal-card">
+      <div class="proposal-head">
+        <div class="proposal-name">
+          <span class="proposal-num">方案 ③</span>
+          <h3>寨字大印 + 云纹</h3>
+        </div>
+        <p class="proposal-desc">深靛星轨锦底 + 上下对称祥云金纹 + 八角朱砂「寨」印，典雅牌背/纹章气质，多张连出依然整洁耐看。</p>
+      </div>
+
+      <div class="minion-layout">
+        <div class="minion-zoom-col">
+          <span class="minion-zoom-tag">放大详情 · 120×180 (2:3)</span>
+          <div class="minion-big-card"><svg><use href="#minion-3" /></svg></div>
+          <p class="minion-zoom-notes">延续「石碣天书」星盘虚线轨元素，与弹窗整体夜色金线融为一体。</p>
+        </div>
+
+        <div class="gacha-modal-mock">
+          <div class="gm-head">
+            <span class="gm-seal">天书</span>
+            <span class="gm-title">十连寻访结果</span>
+            <div class="gm-chips">
+              <span class="gm-chip gold">SSR 1</span>
+              <span class="gm-chip sr">SR 1</span>
+              <span class="gm-chip">R 8</span>
+            </div>
+          </div>
+          <div class="gm-grid">
+            <div class="gm-cell ssr">
+              <div class="gm-pic"><svg><use href="#card-ssr-songjiang" /></svg></div>
+              <span class="gm-cell-seal">罡</span><span class="gm-mark new">NEW</span>
+              <div class="gm-nm">宋江</div>
+            </div>
+            <div class="gm-cell sr">
+              <div class="gm-pic"><svg><use href="#card-sr-husanniang" /></svg></div>
+              <span class="gm-mark new">NEW</span>
+              <div class="gm-nm">扈三娘</div>
+            </div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+            <div class="gm-cell r"><div class="gm-pic"><svg><use href="#minion-3" /></svg></div><div class="gm-nm">喽啰</div></div>
+          </div>
+          <div class="gm-pity">实寸 66×99 对比 · 几何对称度最高，多张重复出现时视觉噪声最小</div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>《水浒·聚义堂》UI 设计提案样张（Batch 2）</span>
+    <span>自包含 HTML · 内联 SVG · 零外链资源</span>
+  </footer>
+</main>
+
+<script>
+  // 交互小增强：点击任意底部导航预览项可切换选中状态，便于逐一检视选中/未选中效果
+  document.querySelectorAll('[data-interactive-nav]').forEach(function (nav) {
+    nav.addEventListener('click', function (e) {
+      var btn = e.target.closest('.mock-nav-btn');
+      if (!btn || !nav.contains(btn)) return;
+      nav.querySelectorAll('.mock-nav-btn').forEach(function (el) {
+        el.classList.remove('is-active');
+      });
+      btn.classList.add('is-active');
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { OfflineSettleResult } from './engine/types.ts';
+import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
+import {
+  challengeStage,
+  collectIdle,
+  createNewGame,
+  DEFAULT_CONFIG,
+  DEFAULT_HEROES,
+  DEFAULT_STAGES,
+  getLineupBonds,
+  levelUpHero,
+  pullGacha,
+  starUpHero,
+  teamPower,
+  toggleLineup,
+} from './state/gameState.ts';
+import { load, reset, save } from './state/storage.ts';
+import BattleView from './ui/BattleView.tsx';
+import BottomNav, { type TabId } from './ui/BottomNav.tsx';
+import CodexTab from './ui/CodexTab.tsx';
+import GachaTab from './ui/GachaTab.tsx';
+import HeroesTab from './ui/HeroesTab.tsx';
+import JuyitangTab from './ui/JuyitangTab.tsx';
+import OfflineModal from './ui/OfflineModal.tsx';
+import TopBar from './ui/TopBar.tsx';
+
+function initGame(): {
+  initialState: PlayerState;
+  initialOffline: OfflineSettleResult | null;
+} {
+  const now = Date.now();
+  const loaded = load();
+  if (!loaded) {
+    return {
+      initialState: createNewGame(now),
+      initialOffline: null,
+    };
+  }
+  const { nextState, settle } = collectIdle(loaded, now, undefined, DEFAULT_CONFIG);
+  return {
+    initialState: nextState,
+    initialOffline: settle.silver > 0 ? settle : null,
+  };
+}
+
+export default function App() {
+  const initRef = useRef<ReturnType<typeof initGame> | null>(null);
+  if (initRef.current === null) {
+    initRef.current = initGame();
+  }
+
+  const [state, setState] = useState<PlayerState>(initRef.current.initialState);
+  const [offlineSettle, setOfflineSettle] = useState<OfflineSettleResult | null>(
+    initRef.current.initialOffline,
+  );
+  const [activeTab, setActiveTab] = useState<TabId>('juyitang');
+  const [selectedStageId, setSelectedStageId] = useState<number>(() =>
+    Math.min(DEFAULT_STAGES.length, initRef.current!.initialState.maxStage + 1),
+  );
+  const [battleState, setBattleState] = useState<{
+    id: number;
+    session: ChallengeStageResult;
+  } | null>(null);
+  const battleSeqRef = useRef(0);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // Auto-save on every state change
+  useEffect(() => {
+    save(state);
+  }, [state]);
+
+  // Settle offline idle income whenever the tab becomes visible again
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      const { nextState, settle } = collectIdle(
+        stateRef.current,
+        Date.now(),
+        undefined,
+        DEFAULT_CONFIG,
+      );
+      if (settle.silver > 0) {
+        setState(nextState);
+        setOfflineSettle(settle);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
+
+  const power = useMemo(
+    () => teamPower(state, DEFAULT_CONFIG, DEFAULT_HEROES),
+    [state],
+  );
+  const bondBonusPct = useMemo(
+    () => Math.round(getLineupBonds(state, DEFAULT_CONFIG, DEFAULT_HEROES).totalBonus * 100),
+    [state],
+  );
+
+  const handleStartBattle = useCallback((stageId: number) => {
+    const current = stateRef.current;
+    if (current.lineup.length === 0) return;
+    const session = challengeStage(
+      current,
+      stageId,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_STAGES,
+      Date.now(),
+    );
+    battleSeqRef.current += 1;
+    setBattleState({ id: battleSeqRef.current, session });
+  }, []);
+
+  const handleCommitBattle = useCallback((nextState: PlayerState) => {
+    setState(nextState);
+    setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
+  }, []);
+
+  const handleManualCollectIdle = useCallback(() => {
+    const { nextState, settle } = collectIdle(
+      stateRef.current,
+      Date.now(),
+      undefined,
+      DEFAULT_CONFIG,
+    );
+    if (settle.silver > 0) {
+      setState(nextState);
+      setOfflineSettle(settle);
+    }
+  }, []);
+
+  const handleLevelUp = useCallback((heroId: string) => {
+    const res = levelUpHero(stateRef.current, heroId, DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handleStarUp = useCallback((heroId: string) => {
+    const res = starUpHero(stateRef.current, heroId, DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handleToggleLineup = useCallback((heroId: string) => {
+    const res = toggleLineup(stateRef.current, heroId);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, error: res.error };
+  }, []);
+
+  const handlePullGacha = useCallback((count: 1 | 10) => {
+    const res = pullGacha(
+      stateRef.current,
+      count,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleResetSave = useCallback(() => {
+    reset();
+    const fresh = createNewGame(Date.now());
+    setState(fresh);
+    setSelectedStageId(1);
+    setBattleState(null);
+    setOfflineSettle(null);
+    setActiveTab('juyitang');
+  }, []);
+
+  return (
+    <div className="viewport-bg">
+      <div className="app-frame">
+        <TopBar
+          silver={state.silver}
+          power={power}
+          bondBonusPct={bondBonusPct}
+          maxStage={state.maxStage}
+          totalStages={DEFAULT_STAGES.length}
+        />
+
+        <main className="app-main">
+          {activeTab === 'juyitang' && (
+            <JuyitangTab
+              state={state}
+              config={DEFAULT_CONFIG}
+              heroes={DEFAULT_HEROES}
+              stages={DEFAULT_STAGES}
+              selectedStageId={selectedStageId}
+              onSelectStage={setSelectedStageId}
+              onChallenge={handleStartBattle}
+              onManualCollectIdle={handleManualCollectIdle}
+            />
+          )}
+
+          {activeTab === 'heroes' && (
+            <HeroesTab
+              state={state}
+              config={DEFAULT_CONFIG}
+              heroes={DEFAULT_HEROES}
+              onLevelUp={handleLevelUp}
+              onStarUp={handleStarUp}
+              onToggleLineup={handleToggleLineup}
+            />
+          )}
+
+          {activeTab === 'gacha' && (
+            <GachaTab
+              state={state}
+              config={DEFAULT_CONFIG}
+              onPull={handlePullGacha}
+            />
+          )}
+
+          {activeTab === 'codex' && (
+            <CodexTab
+              roster={state.roster}
+              heroes={DEFAULT_HEROES}
+              onResetSave={handleResetSave}
+            />
+          )}
+        </main>
+
+        <BottomNav activeTab={activeTab} onSelect={setActiveTab} />
+
+        {battleState && (
+          <BattleView
+            key={battleState.id}
+            session={battleState.session}
+            totalStages={DEFAULT_STAGES.length}
+            onCommitResult={handleCommitBattle}
+            onClose={() => setBattleState(null)}
+            onRetry={(stageId) => handleStartBattle(stageId)}
+            onNextStage={(nextStageId) => {
+              setSelectedStageId(nextStageId);
+              handleStartBattle(nextStageId);
+            }}
+          />
+        )}
+
+        {offlineSettle && (
+          <OfflineModal
+            settle={offlineSettle}
+            capHours={DEFAULT_CONFIG.offlineCapHours}
+            onClose={() => setOfflineSettle(null)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

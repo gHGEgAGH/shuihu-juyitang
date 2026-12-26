@@ -1,0 +1,311 @@
+import { useEffect, useState } from 'react';
+import { idleIncome, offlineSettle } from '../engine/progress.ts';
+import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
+import type { PlayerState } from '../state/gameState.ts';
+import { getLineupBonds } from '../state/gameState.ts';
+import { DEFAULT_STAGE_BG, resolveStageBg, stageBgUrl } from './stageBg.ts';
+
+interface JuyitangTabProps {
+  state: PlayerState;
+  config: GameConfig;
+  heroes: ReadonlyArray<HeroDef>;
+  stages: ReadonlyArray<StageDef>;
+  selectedStageId: number;
+  onSelectStage: (stageId: number) => void;
+  onChallenge: (stageId: number) => void;
+  onManualCollectIdle: () => void;
+}
+
+const SAMPLE_FORMATIONS: ReadonlyArray<{
+  name: string;
+  faction: string;
+  members: string;
+  desc: string;
+}> = [
+  {
+    name: '步战肉搏（初始阵容）',
+    faction: '步战×5 +20%',
+    members: '鲁智深 · 武松 · 李逵 · 石秀 · 燕青',
+    desc: '坦度、群伤、爆发与切后排俱全',
+  },
+  {
+    name: '五虎速攻',
+    faction: '马军×5 +20%',
+    members: '关胜 · 林冲 · 秦明 · 呼延灼 · 董平',
+    desc: '双坦前排配高爆发连击与群攻',
+  },
+  {
+    name: '水军控场',
+    faction: '水军×5 +20%',
+    members: '李俊 · 张顺 · 阮小七 · 张横 · 阮小五',
+    desc: '减速群伤配全体治疗与回怒续航',
+  },
+  {
+    name: '智谋法伤',
+    faction: '智谋×5 +20%',
+    members: '公孙胜 · 吴用 · 戴宗 · 朱武 · 安道全',
+    desc: '群体眩晕控场配法术轰炸与强奶',
+  },
+  {
+    name: '混搭中军',
+    faction: '聚义×5 +20%',
+    members: '宋江 · 卢俊义 · 柴进 · 李应 · 朱仝',
+    desc: '全队加攻回怒护盾，铁桶推进',
+  },
+];
+
+function formatTime(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+export default function JuyitangTab({
+  state,
+  config,
+  heroes,
+  stages,
+  selectedStageId,
+  onSelectStage,
+  onChallenge,
+  onManualCollectIdle,
+}: JuyitangTabProps) {
+  const [now, setNow] = useState(() => Date.now());
+  const [showFormations, setShowFormations] = useState(false);
+  const [bannerBgFailed, setBannerBgFailed] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const heroMap = new Map(heroes.map((h) => [h.id, h]));
+  const maxUnlockedStage = Math.min(stages.length, state.maxStage + 1);
+  const clampedStageId = Math.max(1, Math.min(maxUnlockedStage, selectedStageId));
+  const stage = stages.find((s) => s.id === clampedStageId) ?? stages[0];
+  const stageBgName = resolveStageBg(stage as { bg?: string });
+  const hallBannerBgSrc = stageBgUrl(DEFAULT_STAGE_BG);
+
+  const isFirstClear = stage.id === state.maxStage + 1;
+  const isCleared = stage.id <= state.maxStage;
+  const previewReward = isFirstClear ? 30 * stage.id : 10 * stage.id;
+
+  const effectiveIdleStage = Math.max(1, state.maxStage);
+  const ratePerMin = idleIncome(effectiveIdleStage, 1, config);
+  const pendingIdle = offlineSettle(state.lastTickTs, now, effectiveIdleStage, config);
+  const bondInfo = getLineupBonds(state, config, heroes);
+
+  return (
+    <section className="tab-panel juyitang-panel">
+      {/* 聚义堂山寨氛围 Banner */}
+      <div className="juyitang-banner" aria-label="水泊梁山聚义堂">
+        {!bannerBgFailed && hallBannerBgSrc && (
+          <img
+            src={hallBannerBgSrc}
+            alt=""
+            aria-hidden="true"
+            className="juyitang-banner-bg"
+            onError={() => setBannerBgFailed(true)}
+          />
+        )}
+        <div className="juyitang-banner-scrim" aria-hidden="true" />
+        <div className="juyitang-banner-content">
+          <div className="juyitang-banner-left">
+            <span className="juyitang-banner-seal">忠义堂</span>
+            <div>
+              <div className="juyitang-banner-title">水泊梁山 · 聚义厅</div>
+              <div className="juyitang-banner-sub">
+                征战 {stage.chapter} · 战场「{stageBgName}」
+              </div>
+            </div>
+          </div>
+          <span className="juyitang-progress-pill">
+            已克 {state.maxStage} / {stages.length}
+          </span>
+        </div>
+      </div>
+
+      {/* 关卡卡片 */}
+      <div className={`paper-card stage-card ${stage.isBoss ? 'stage-card-boss' : ''}`}>
+        <div className="stage-header">
+          <div className="stage-badges-row">
+            <span className="chapter-tag">{stage.chapter}</span>
+            <span className="stage-scene-tag">{stageBgName}</span>
+            {stage.isBoss && <span className="boss-badge">🔥 首领关</span>}
+            {isCleared && <span className="cleared-badge">已通关</span>}
+          </div>
+          <div className="stage-nav">
+            <button
+              type="button"
+              className="btn-icon"
+              disabled={clampedStageId <= 1}
+              onClick={() => onSelectStage(clampedStageId - 1)}
+              aria-label="上一关"
+            >
+              ‹
+            </button>
+            <span className="stage-index">
+              第 {stage.id} 关
+            </span>
+            <button
+              type="button"
+              className="btn-icon"
+              disabled={clampedStageId >= maxUnlockedStage}
+              onClick={() => onSelectStage(clampedStageId + 1)}
+              aria-label="下一关"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        <h2 className="stage-title">{stage.name}</h2>
+
+        <div className="stage-reward-line">
+          <span>
+            {isFirstClear ? '🏆 首通奖励' : '💰 复战奖励'}：
+            <strong>+{previewReward} 两银子</strong>
+          </span>
+          {clampedStageId < maxUnlockedStage && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => onSelectStage(maxUnlockedStage)}
+            >
+              前往最新关（第 {maxUnlockedStage} 关）
+            </button>
+          )}
+        </div>
+
+        <div className="enemy-section">
+          <div className="section-mini-label">敌阵五将</div>
+          <div className="enemy-grid">
+            {stage.enemies.map((enemy, idx) => {
+              const def = heroMap.get(enemy.heroId);
+              return (
+                <div key={`${enemy.heroId}-${idx}`} className="enemy-chip">
+                  <span className="enemy-name">{def?.name ?? enemy.heroId}</span>
+                  <span className="enemy-meta">Lv.{enemy.level}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {state.lineup.length === 0 ? (
+          <div className="inline-warning">
+            当前未上阵任何好汉，请先前往「好汉」页派遣出战人马。
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          className="btn-primary challenge-btn"
+          disabled={state.lineup.length === 0}
+          onClick={() => onChallenge(stage.id)}
+        >
+          ⚔️ {isCleared ? '再次挑战' : '出兵挑战'}
+        </button>
+      </div>
+
+      {/* 出战阵容速览 */}
+      <div className="paper-card lineup-summary-card">
+        <div className="card-title-row">
+          <h3>出战阵容（{state.lineup.length} / 5）</h3>
+          {bondInfo.details.length > 0 ? (
+            <div className="bond-list">
+              {bondInfo.details.map((b) => (
+                <span key={b.faction} className="bond-tag">
+                  {b.faction}×{b.count} +{Math.round(b.bonus * 100)}%
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="muted-small">同阵营 2/3/5 人激活羁绊</span>
+          )}
+        </div>
+        <div className="lineup-strip">
+          {Array.from({ length: 5 }).map((_, idx) => {
+            const heroId = state.lineup[idx];
+            const hero = heroId ? heroMap.get(heroId) : null;
+            const entry = heroId ? state.roster[heroId] : null;
+            return (
+              <div
+                key={idx}
+                className={`lineup-slot ${hero ? 'lineup-slot-filled' : ''}`}
+              >
+                {hero && entry ? (
+                  <>
+                    <span className="slot-name">{hero.name}</span>
+                    <span className="slot-sub">
+                      Lv.{entry.level} · {entry.star}★
+                    </span>
+                  </>
+                ) : (
+                  <span className="slot-empty">空位</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 挂机收益卡片 */}
+      <div className="paper-card idle-card">
+        <div className="card-title-row">
+          <h3>⏳ 山寨挂机</h3>
+          <span className="idle-rate-badge">{ratePerMin.toFixed(1)} 银两/分</span>
+        </div>
+        <div className="idle-info-row">
+          <div>
+            <div className="muted-small">
+              按第 {effectiveIdleStage} 关计息（{config.offlineCapHours > 0 ? `离线封顶 ${config.offlineCapHours} 小时` : '离线收益不封顶'}）
+            </div>
+            <div className="muted-small">
+              上次结算：{formatTime(state.lastTickTs)} · 已累积约{' '}
+              {Math.floor(pendingIdle.effectiveMinutes)} 分
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pendingIdle.silver <= 0}
+            onClick={onManualCollectIdle}
+          >
+            {pendingIdle.silver > 0
+              ? `领取 +${pendingIdle.silver} 两`
+              : '积攒中...'}
+          </button>
+        </div>
+      </div>
+
+      {/* 推荐阵容参考 */}
+      <div className="paper-card formations-card">
+        <button
+          type="button"
+          className="collapse-toggle"
+          onClick={() => setShowFormations((prev) => !prev)}
+          aria-expanded={showFormations}
+        >
+          <span>📋 梁山五套示例阵容参考</span>
+          <span>{showFormations ? '收起 ▲' : '展开 ▼'}</span>
+        </button>
+
+        {showFormations && (
+          <div className="formations-list">
+            {SAMPLE_FORMATIONS.map((f) => (
+              <div key={f.name} className="formation-item">
+                <div className="formation-head">
+                  <strong>{f.name}</strong>
+                  <span className="bond-tag">{f.faction}</span>
+                </div>
+                <div className="formation-members">{f.members}</div>
+                <div className="muted-small">{f.desc}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

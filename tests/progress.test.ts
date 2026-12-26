@@ -1,0 +1,219 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
+import configRaw from '../src/data/config.json' with { type: 'json' };
+import {
+  applyBondBonus,
+  bondBonus,
+  calcPower,
+  canStarUp,
+  gachaPull,
+  idleIncome,
+  levelStats,
+  offlineSettle,
+  starUp,
+  starUpCost,
+} from '../src/engine/progress.ts';
+import type { GameConfig, HeroDef } from '../src/engine/types.ts';
+
+const heroes = heroesRaw as HeroDef[];
+const config = configRaw as GameConfig;
+const wusong = heroes.find((h) => h.name === '武松')!;
+
+test('calcPower and levelStats scale accurately with level and star', () => {
+  const lv1 = levelStats(wusong, 1, config, 1);
+  assert.deepEqual(lv1, { atk: 160, hp: 1200, def: 70, spd: 105 });
+  assert.equal(calcPower(lv1, config), 980);
+
+  // Lv11: 1 + 0.06 * 10 = 1.6x
+  const lv11 = levelStats(wusong, 11, config, 1);
+  assert.deepEqual(lv11, {
+    atk: Math.round(160 * 1.6),
+    hp: Math.round(1200 * 1.6),
+    def: Math.round(70 * 1.6),
+    spd: Math.round(105 * 1.6),
+  });
+
+  // Clamped at levelCap (60)
+  const lv60 = levelStats(wusong, 60, config, 1);
+  const lv99 = levelStats(wusong, 99, config, 1);
+  assert.deepEqual(lv99, lv60);
+
+  // 5-star multiplier: 1.25^4 = 2.44140625
+  const lv1Star5 = levelStats(wusong, 1, config, 5);
+  assert.equal(lv1Star5.atk, Math.round(160 * Math.pow(1.25, 4)));
+  assert.equal(lv1Star5.hp, Math.round(1200 * Math.pow(1.25, 4)));
+  assert.ok(calcPower(lv1Star5, config) > calcPower(lv1, config) * 2.4);
+});
+
+test('bondBonus computes 2 / 3 / 5 faction thresholds and combinations', () => {
+  assert.equal(
+    bondBonus(
+      [
+        { faction: '聚义' },
+        { faction: '马军' },
+        { faction: '水军' },
+        { faction: '智谋' },
+        { faction: '步战' },
+      ],
+      config,
+    ),
+    0,
+  );
+  assert.equal(
+    bondBonus([{ faction: '马军' }, { faction: '马军' }], config),
+    0.05,
+  );
+  assert.equal(
+    bondBonus(
+      [{ faction: '步战' }, { faction: '步战' }, { faction: '步战' }],
+      config,
+    ),
+    0.1,
+  );
+  assert.equal(
+    bondBonus(
+      [
+        { faction: '马军' },
+        { faction: '马军' },
+        { faction: '马军' },
+        { faction: '马军' },
+        { faction: '马军' },
+      ],
+      config,
+    ),
+    0.2,
+  );
+  // 2 + 3 combo = 0.05 + 0.10 = 0.15
+  assert.equal(
+    bondBonus(
+      [
+        { faction: '聚义' },
+        { faction: '聚义' },
+        { faction: '水军' },
+        { faction: '水军' },
+        { faction: '水军' },
+      ],
+      config,
+    ),
+    0.15,
+  );
+
+  const boosted = applyBondBonus(wusong.base, 0.2);
+  assert.equal(boosted.atk, 192);
+  assert.equal(boosted.hp, 1440);
+});
+
+test('starUpCost, canStarUp, and starUp enforce requirements and max star', () => {
+  assert.deepEqual(starUpCost(1, config), { dup: 1, silver: 500 });
+  assert.deepEqual(starUpCost(2, config), { dup: 2, silver: 2000 });
+  assert.deepEqual(starUpCost(3, config), { dup: 3, silver: 6000 });
+  assert.deepEqual(starUpCost(4, config), { dup: 3, silver: 15000 });
+  assert.equal(starUpCost(5, config), null);
+
+  assert.equal(canStarUp(1, 0, 500, config), false);
+  assert.equal(canStarUp(1, 1, 499, config), false);
+  assert.equal(canStarUp(1, 1, 500, config), true);
+  assert.equal(canStarUp(5, 99, 999999, config), false);
+
+  const initial = { star: 1, duplicates: 3, silver: 3000 };
+  const step1 = starUp(initial, config);
+  assert.equal(step1.ok, true);
+  assert.equal(step1.star, 2);
+  assert.equal(step1.duplicates, 2);
+  assert.equal(step1.silver, 2500);
+  // Original state is not mutated
+  assert.equal(initial.star, 1);
+
+  const step2 = starUp(
+    { star: step1.star, duplicates: step1.duplicates, silver: step1.silver },
+    config,
+  );
+  assert.equal(step2.ok, true);
+  assert.equal(step2.star, 3);
+  assert.equal(step2.duplicates, 0);
+  assert.equal(step2.silver, 500);
+
+  const step3 = starUp(
+    { star: step2.star, duplicates: step2.duplicates, silver: step2.silver },
+    config,
+  );
+  assert.equal(step3.ok, false);
+  assert.equal(step3.star, 3);
+});
+
+test('idleIncome and offlineSettle respect rate with no offline cap', () => {
+  assert.equal(idleIncome(10, 60, config), 240);
+  assert.equal(idleIncome(1, 5, config), 2);
+
+  const t0 = 1_700_000_000_000;
+  // 2 hours = 120 min, stage 5 -> 5 * 120 * 0.4 = 240 silver
+  const twoHours = offlineSettle(t0, t0 + 2 * 3600 * 1000, 5, config);
+  assert.equal(twoHours.capped, false);
+  assert.equal(twoHours.effectiveMinutes, 120);
+  assert.equal(twoHours.silver, 240);
+
+  // 12 hours is NOT capped (offlineCapHours <= 0 means unlimited): stage 5 -> 5 * 720 * 0.4 = 1440
+  const twelveHours = offlineSettle(t0, t0 + 12 * 3600 * 1000, 5, config);
+  assert.equal(twelveHours.capped, false);
+  assert.equal(twelveHours.effectiveMinutes, 720);
+  assert.equal(twelveHours.silver, 1440);
+
+  // Positive cap still works when configured explicitly
+  const cappedConfig = { ...config, offlineCapHours: 8 };
+  const cappedRes = offlineSettle(t0, t0 + 12 * 3600 * 1000, 5, cappedConfig);
+  assert.equal(cappedRes.capped, true);
+  assert.equal(cappedRes.effectiveMinutes, 480);
+  assert.equal(cappedRes.silver, 960);
+
+  // Negative elapsed time yields 0
+  const backInTime = offlineSettle(t0, t0 - 60000, 10, config);
+  assert.equal(backInTime.silver, 0);
+  assert.equal(backInTime.effectiveMinutes, 0);
+});
+
+test('gachaPull enforces ten-pull SR guarantee and 60-pull hard SSR pity', () => {
+  const alwaysHighRng = () => 0.99; // Always rolls R naturally
+
+  // Ten-pull guarantee: 10 pulls with worst RNG must include at least 1 SR
+  const tenPull = gachaPull(
+    { pityCount: 0, totalPulls: 0 },
+    10,
+    config,
+    alwaysHighRng,
+    heroes,
+  );
+  assert.equal(tenPull.results.length, 10);
+  assert.equal(tenPull.silverCost, 1000);
+  assert.equal(tenPull.nextState.pityCount, 10);
+  assert.equal(tenPull.nextState.totalPulls, 10);
+  assert.ok(
+    tenPull.results.some((r) => r.rarity === 'SR' || r.rarity === 'SSR'),
+    'Ten pull must guarantee at least one SR',
+  );
+  assert.equal(tenPull.results[9].rarity, 'SR');
+  assert.equal(tenPull.results[9].isTenPullGuarantee, true);
+  assert.ok(tenPull.results[9].heroId !== null);
+
+  // Hard pity across persistent state: 59 single pulls -> all R, 60th pull -> guaranteed SSR
+  let gachaState = { pityCount: 0, totalPulls: 0 };
+  for (let i = 1; i <= 59; i++) {
+    const res = gachaPull(gachaState, 1, config, alwaysHighRng, heroes);
+    assert.equal(res.results[0].rarity, 'R');
+    gachaState = res.nextState;
+    assert.equal(gachaState.pityCount, i);
+  }
+  const sixtieth = gachaPull(gachaState, 1, config, alwaysHighRng, heroes);
+  assert.equal(sixtieth.results[0].rarity, 'SSR');
+  assert.equal(sixtieth.results[0].isPity, true);
+  assert.ok(sixtieth.results[0].heroId !== null);
+  assert.equal(sixtieth.nextState.pityCount, 0);
+  assert.equal(sixtieth.nextState.totalPulls, 60);
+
+  // Natural SSR resets pity count immediately
+  const luckyRng = () => 0.005; // < 0.02 -> SSR
+  const lucky = gachaPull({ pityCount: 25, totalPulls: 25 }, 1, config, luckyRng, heroes);
+  assert.equal(lucky.results[0].rarity, 'SSR');
+  assert.equal(lucky.results[0].isPity, false);
+  assert.equal(lucky.nextState.pityCount, 0);
+});

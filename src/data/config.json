@@ -1,0 +1,45 @@
+{
+  "powerWeights": {
+    "atk": 2,
+    "hp": 0.2,
+    "def": 3,
+    "spd": 2
+  },
+  "levelGrowth": 0.06,
+  "levelCap": 60,
+  "starMult": 1.25,
+  "starMax": 5,
+  "rarityMult": {
+    "SSR": 1.0,
+    "SR": 0.8,
+    "R": 0.65
+  },
+  "factions": ["聚义", "马军", "水军", "智谋", "步战"],
+  "bonds": [
+    { "count": 2, "bonus": 0.05 },
+    { "count": 3, "bonus": 0.1 },
+    { "count": 5, "bonus": 0.2 }
+  ],
+  "stageGrowth": 1.04,
+  "bossMult": 1.5,
+  "idlePerMinPerStage": 0.4,
+  "offlineCapHours": 0,
+  "gacha": {
+    "cost": 100,
+    "rates": {
+      "SSR": 0.02,
+      "SR": 0.18,
+      "R": 0.8
+    },
+    "tenPullGuaranteeSR": true,
+    "hardPity": 60
+  },
+  "starUpCost": {
+    "2": { "dup": 1, "silver": 500 },
+    "3": { "dup": 2, "silver": 2000 },
+    "4": { "dup": 3, "silver": 6000 },
+    "5": { "dup": 3, "silver": 15000 }
+  },
+  "maxRounds": 20,
+  "rageMax": 100
+}
