@@ -2,7 +2,7 @@
 
 水浒题材的纯前端单机放置卡牌网页游戏。浏览器打开即玩，React + TypeScript + Vite，localStorage 存档，无后端依赖。
 
-**在线体验**：https://ghgegagh.github.io/shuihu-juyitang/
+**在线体验**：https://shuihu-juyitang.onrender.com/ ｜ 备用 https://ghgegagh.github.io/shuihu-juyitang/
 
 > 挂机攒银两 → 石碣天书抽卡 → 好汉升级 / 升星（排座次）→ 战力跳涨 → 推图闯关 → 挂机收益更高 → 点亮 108 将图鉴
 
@@ -81,7 +81,8 @@ public/art/      shuihu_card/（108 张图鉴卡面）、bg/（3 张场景底图
 
 - **GitHub Pages**：`main` 分支源码 → `npm run build` → 构建产物推到 `gh-pages` 分支（仓库已启用 Pages，地址见上）。
   `vite.config.ts` 用 `base: './'` 相对路径，构建产物既能放域名根目录，也能放 GitHub Pages 子路径（`/shuihu-juyitang/`）。
-- 任意静态托管（Render Static Site 等）：Build Command `npm run build`，Publish Directory `dist` 即可。
+- **Render Static Site**：已部署 https://shuihu-juyitang.onrender.com/（Public Git Repository 方式接入 `main`，Build Command `npm install && npm run build`，Publish Directory `dist`；未授权 GitHub App 所以 push 不自动部署，更新后在 Render 面板点 Manual Deploy 即可）。
+- 任意静态托管：Build Command `npm run build`，Publish Directory `dist` 即可。
 
 ## 当前状态
 
