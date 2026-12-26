@@ -8,6 +8,8 @@ import {
   DEFAULT_CONFIG,
   DEFAULT_HEROES,
   DEFAULT_STAGES,
+  exchangeMinionsPick,
+  exchangeMinionsRandomSr,
   getLineupBonds,
   levelUpHero,
   pendingIdleAmount,
@@ -182,6 +184,28 @@ export default function App() {
     return res;
   }, []);
 
+  const handleExchangeMinionsRandomSr = useCallback(() => {
+    const res = exchangeMinionsRandomSr(
+      stateRef.current,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleExchangeMinionsPick = useCallback((heroId: string) => {
+    const res = exchangeMinionsPick(
+      stateRef.current,
+      heroId,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   const handleResetSave = useCallback(() => {
     reset();
     const fresh = createNewGame(Date.now());
@@ -233,6 +257,8 @@ export default function App() {
               state={state}
               config={DEFAULT_CONFIG}
               onPull={handlePullGacha}
+              onExchangeRandomSr={handleExchangeMinionsRandomSr}
+              onExchangePick={handleExchangeMinionsPick}
             />
           )}
 

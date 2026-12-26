@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { GameConfig } from '../engine/types.ts';
+import type { GameConfig, HeroDef } from '../engine/types.ts';
 import {
   DEFAULT_HEROES,
+  MINION_COST_PICK,
+  MINION_COST_RANDOM_SR,
   type EnrichedGachaItem,
+  type ExchangeMinionsResult,
   type PlayerState,
   type PullGachaActionResult,
 } from '../state/gameState.ts';
@@ -110,13 +113,61 @@ function RecentMiniCard({ entry }: { entry: RecentGachaHero }) {
   );
 }
 
+function PickHeroThumb({ hero }: { hero: HeroDef }) {
+  const src = heroArtUrl(hero.name);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImg = Boolean(src) && failedSrc !== src;
+
+  return showImg ? (
+    <img
+      src={src}
+      alt={`${hero.nickname}·${hero.name}`}
+      className="gacha-pick-img"
+      loading="lazy"
+      onError={() => setFailedSrc(src)}
+    />
+  ) : (
+    <span className="gacha-pick-fallback" aria-label={hero.name}>
+      {hero.name.slice(0, 1)}
+    </span>
+  );
+}
+
+function formatExchangeFeedback(res: ExchangeMinionsResult): {
+  ok: boolean;
+  text: string;
+} {
+  if (!res.ok || !res.hero) {
+    return { ok: false, text: res.error ?? '兑换失败' };
+  }
+  const rankLabel = res.hero.rarity === 'SSR' ? '天罡' : '地煞';
+  if (res.isNew) {
+    return {
+      ok: true,
+      text: `${rankLabel} ${res.hero.name} 加入名册并获同名碎片 ×1`,
+    };
+  }
+  return {
+    ok: true,
+    text: `获得：${rankLabel} ${res.hero.name} · 同名碎片 ×1`,
+  };
+}
+
 interface GachaTabProps {
   state: PlayerState;
   config: GameConfig;
   onPull: (count: 1 | 10) => PullGachaActionResult;
+  onExchangeRandomSr: () => ExchangeMinionsResult;
+  onExchangePick: (heroId: string) => ExchangeMinionsResult;
 }
 
-export default function GachaTab({ state, config, onPull }: GachaTabProps) {
+export default function GachaTab({
+  state,
+  config,
+  onPull,
+  onExchangeRandomSr,
+  onExchangePick,
+}: GachaTabProps) {
   const [modalItems, setModalItems] = useState<EnrichedGachaItem[] | null>(null);
   const [lastCount, setLastCount] = useState<1 | 10>(1);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -128,6 +179,15 @@ export default function GachaTab({ state, config, onPull }: GachaTabProps) {
     loadRecentPulls(),
   );
   const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
+  const [exchangeFeedback, setExchangeFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [pickModalOpen, setPickModalOpen] = useState(false);
+  const [selectedPickHeroId, setSelectedPickHeroId] = useState<string | null>(null);
+  const [pickRarityFilter, setPickRarityFilter] = useState<'ALL' | 'SSR' | 'SR'>(
+    'ALL',
+  );
 
   const featured = useMemo(() => resolveFeaturedHero(DEFAULT_HEROES), []);
   const featuredArtSrc = heroArtUrl(featured.name);
@@ -198,6 +258,64 @@ export default function GachaTab({ state, config, onPull }: GachaTabProps) {
     setModalItems(null);
     setShowSsrFlash(false);
     setRevealPhase('revealed');
+  };
+
+  useEffect(() => {
+    if (!pickModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPickModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pickModalOpen]);
+
+  const canRandomSr = state.minions >= MINION_COST_RANDOM_SR;
+  const canPick = state.minions >= MINION_COST_PICK;
+  const randomSrMissing = Math.max(0, MINION_COST_RANDOM_SR - state.minions);
+  const pickMissing = Math.max(0, MINION_COST_PICK - state.minions);
+
+  const pickHeroes = useMemo(() => {
+    if (pickRarityFilter === 'ALL') return DEFAULT_HEROES;
+    return DEFAULT_HEROES.filter((h) => h.rarity === pickRarityFilter);
+  }, [pickRarityFilter]);
+
+  const selectedPickHero = useMemo(
+    () =>
+      selectedPickHeroId
+        ? DEFAULT_HEROES.find((h) => h.id === selectedPickHeroId) ?? null
+        : null,
+    [selectedPickHeroId],
+  );
+  const selectedPickRoster = selectedPickHero
+    ? state.roster[selectedPickHero.id]
+    : undefined;
+
+  const handleRandomSrExchange = () => {
+    const res = onExchangeRandomSr();
+    setExchangeFeedback(formatExchangeFeedback(res));
+  };
+
+  const openPickModal = () => {
+    if (!canPick) return;
+    setPickRarityFilter('ALL');
+    setSelectedPickHeroId(null);
+    setPickModalOpen(true);
+  };
+
+  const closePickModal = () => {
+    setPickModalOpen(false);
+  };
+
+  const handleConfirmPickExchange = () => {
+    if (!selectedPickHeroId) return;
+    const res = onExchangePick(selectedPickHeroId);
+    setExchangeFeedback(formatExchangeFeedback(res));
+    if (res.ok) {
+      setPickModalOpen(false);
+      setSelectedPickHeroId(null);
+    }
   };
 
   const openingTierClass = hasSSR
@@ -481,6 +599,76 @@ export default function GachaTab({ state, config, onPull }: GachaTabProps) {
           <span className="gacha-act-title">十连抽</span>
           <span className="gacha-act-cost gacha-num">{tenCost} 银两</span>
         </button>
+      </div>
+
+      {/* 3.5 聚义换将（喽啰兑换好汉碎片） */}
+      <div className="gacha-exchange" aria-label="聚义换将">
+        <div className="gacha-exchange-head">
+          <div className="gacha-exchange-title-row">
+            <span className="gacha-exchange-seal">换将</span>
+            <h3 className="gacha-exchange-title">聚义换将</h3>
+          </div>
+          <span
+            className={`gacha-exchange-count gacha-num ${
+              canRandomSr ? 'is-ready' : ''
+            }`}
+          >
+            喽啰 {state.minions} 张
+          </span>
+        </div>
+
+        <p className="gacha-exchange-desc">
+          抽到 R 喽啰自动累计，可兑换好汉同名碎片
+        </p>
+
+        {exchangeFeedback && (
+          <div
+            className={`gacha-exchange-feedback ${
+              exchangeFeedback.ok ? 'is-ok' : 'is-err'
+            }`}
+            role={exchangeFeedback.ok ? 'status' : 'alert'}
+          >
+            <span>{exchangeFeedback.text}</span>
+            <button
+              type="button"
+              className="gacha-exchange-feedback-close"
+              aria-label="关闭提示"
+              onClick={() => setExchangeFeedback(null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div className="gacha-exchange-actions">
+          <button
+            type="button"
+            className="gacha-exchange-btn gacha-exchange-btn-sr"
+            disabled={!canRandomSr}
+            onClick={handleRandomSrExchange}
+          >
+            <span className="gacha-exchange-btn-title gacha-num">
+              {MINION_COST_RANDOM_SR} 喽啰 · 随机地煞碎片
+            </span>
+            <span className="gacha-exchange-btn-sub gacha-num">
+              {canRandomSr ? '随机 12 位地煞 SR' : `还差 ${randomSrMissing} 张`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="gacha-exchange-btn gacha-exchange-btn-pick"
+            disabled={!canPick}
+            onClick={openPickModal}
+          >
+            <span className="gacha-exchange-btn-title gacha-num">
+              {MINION_COST_PICK} 喽啰 · 自选好汉碎片
+            </span>
+            <span className="gacha-exchange-btn-sub gacha-num">
+              {canPick ? '48 位好汉任选' : `还差 ${pickMissing} 张`}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* 4. 概率公示折叠 */}
@@ -771,6 +959,153 @@ export default function GachaTab({ state, config, onPull }: GachaTabProps) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* 7. 聚义换将 · 自选好汉弹窗 */}
+      {pickModalOpen && (
+        <div
+          className="modal-backdrop gacha-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="自选好汉碎片"
+          onClick={closePickModal}
+        >
+          <div
+            className="modal-card gacha-pick-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="gacha-pick-head">
+              <div className="gacha-pick-head-left">
+                <span className="gacha-exchange-seal">换将</span>
+                <h2 className="gacha-pick-title">自选好汉碎片</h2>
+              </div>
+              <div className="gacha-pick-head-right">
+                <span className="gacha-exchange-count is-ready gacha-num">
+                  喽啰 {state.minions} 张
+                </span>
+                <button
+                  type="button"
+                  className="gacha-modal-close"
+                  aria-label="关闭自选弹窗"
+                  onClick={closePickModal}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="gacha-pick-filters" role="tablist" aria-label="按稀有度筛选">
+              {(['ALL', 'SSR', 'SR'] as const).map((tier) => {
+                const count =
+                  tier === 'ALL'
+                    ? DEFAULT_HEROES.length
+                    : DEFAULT_HEROES.filter((h) => h.rarity === tier).length;
+                const label =
+                  tier === 'ALL'
+                    ? `全部 (${count})`
+                    : tier === 'SSR'
+                      ? `天罡 SSR (${count})`
+                      : `地煞 SR (${count})`;
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    role="tab"
+                    aria-selected={pickRarityFilter === tier}
+                    className={`gacha-pick-filter-btn gacha-num ${
+                      pickRarityFilter === tier ? 'is-active' : ''
+                    }`}
+                    onClick={() => setPickRarityFilter(tier)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="gacha-pick-grid">
+              {pickHeroes.map((hero) => {
+                const owned = state.roster[hero.id];
+                const isSelected = selectedPickHeroId === hero.id;
+                const dupCount = owned ? owned.duplicates : 0;
+                return (
+                  <button
+                    key={hero.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`gacha-pick-item gacha-pick-item-${hero.rarity} ${
+                      isSelected ? 'is-selected' : ''
+                    } ${owned ? 'is-owned' : 'is-unowned'}`}
+                    onClick={() => setSelectedPickHeroId(hero.id)}
+                  >
+                    <div className="gacha-pick-media">
+                      <PickHeroThumb hero={hero} />
+                      <span
+                        className={`gacha-pick-rarity gacha-pick-rarity-${hero.rarity}`}
+                      >
+                        {hero.rarity}
+                      </span>
+                      <span
+                        className={`gacha-pick-own ${
+                          owned ? 'is-owned' : 'is-new'
+                        }`}
+                      >
+                        {owned ? '已有' : '未拥'}
+                      </span>
+                    </div>
+                    <div className="gacha-pick-info">
+                      <span className="gacha-pick-name">{hero.name}</span>
+                      <span className="gacha-pick-frag gacha-num">
+                        碎片 ×{dupCount}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="gacha-pick-footer">
+              <div className="gacha-pick-selection gacha-num">
+                {selectedPickHero ? (
+                  <>
+                    已选：
+                    <strong>
+                      {selectedPickHero.rarity === 'SSR' ? '天罡' : '地煞'} ·{' '}
+                      {selectedPickHero.name}
+                    </strong>
+                    （
+                    {selectedPickRoster
+                      ? `已有碎片 ${selectedPickRoster.duplicates}`
+                      : '未拥有，兑换后加入名册'}
+                    ）
+                  </>
+                ) : (
+                  `请点选一位好汉（消耗 ${MINION_COST_PICK} 喽啰）`
+                )}
+              </div>
+              <div className="gacha-pick-footer-btns">
+                <button
+                  type="button"
+                  className="gacha-modal-btn gacha-modal-btn-ghost"
+                  onClick={closePickModal}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="gacha-modal-btn gacha-modal-btn-main"
+                  disabled={!selectedPickHero || !canPick}
+                  onClick={handleConfirmPickExchange}
+                >
+                  <span className="gacha-modal-btn-label">确认兑换</span>
+                  <span className="gacha-modal-btn-cost gacha-num">
+                    消耗 {MINION_COST_PICK} 喽啰
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </section>

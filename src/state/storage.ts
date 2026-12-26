@@ -90,6 +90,15 @@ function isValidPlayerState(value: unknown): value is PlayerState {
   ) {
     return false;
   }
+  // minions 为后加字段：老存档缺省视为 0，存在时必须是非负有限数
+  if (
+    v.minions !== undefined &&
+    (typeof v.minions !== 'number' ||
+      !Number.isFinite(v.minions) ||
+      v.minions < 0)
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -101,10 +110,11 @@ export function load(storage?: StorageLike): PlayerState | null {
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isValidPlayerState(parsed)) return null;
-    // 老存档迁移：补 pendingIdle 默认值
+    // 老存档迁移：补 pendingIdle / minions 默认值
     return {
       ...parsed,
       pendingIdle: typeof parsed.pendingIdle === 'number' ? parsed.pendingIdle : 0,
+      minions: typeof parsed.minions === 'number' ? parsed.minions : 0,
     };
   } catch {
     return null;

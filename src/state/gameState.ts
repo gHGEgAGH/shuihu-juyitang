@@ -44,6 +44,8 @@ export const STARTER_HERO_IDS = [
 /** 测试期初始银两（原 500）：方便直接体验抽卡/升星/推图 */
 export const INITIAL_SILVER = 100000;
 export const MAX_LINEUP_SIZE = 5;
+export const MINION_COST_RANDOM_SR = 10;
+export const MINION_COST_PICK = 40;
 
 export interface RosterHero {
   level: number;
@@ -64,6 +66,8 @@ export interface PlayerState {
   lastTickTs: number;
   /** 待领取挂机银两（含离线自动闯关战利品），点「领取」才计入 silver */
   pendingIdle: number;
+  /** 喽啰累计数（抽到 R 档喽啰自动累计，可用于聚义换将兑换好汉同名碎片） */
+  minions: number;
 }
 
 export interface LevelUpHeroResult {
@@ -98,6 +102,15 @@ export interface PullGachaActionResult {
   items: EnrichedGachaItem[];
   pullResult?: GachaPullResult;
   silverCost: number;
+  error?: string;
+}
+
+export interface ExchangeMinionsResult {
+  ok: boolean;
+  nextState: PlayerState;
+  hero: HeroDef | null;
+  isNew: boolean;
+  cost: number;
   error?: string;
 }
 
@@ -145,6 +158,7 @@ export function createNewGame(now: number = Date.now()): PlayerState {
     },
     lastTickTs: now,
     pendingIdle: 0,
+    minions: 0,
   };
 }
 
@@ -342,6 +356,7 @@ export function pullGacha(
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
   const nextRoster: Record<string, RosterHero> = { ...state.roster };
   const items: EnrichedGachaItem[] = [];
+  let addedMinions = 0;
 
   for (const item of pullResult.results) {
     if (item.heroId) {
@@ -369,6 +384,7 @@ export function pullGacha(
         });
       }
     } else {
+      addedMinions += 1;
       items.push({
         ...item,
         isDuplicate: false,
@@ -382,6 +398,7 @@ export function pullGacha(
     silver: state.silver - pullResult.silverCost,
     roster: nextRoster,
     gacha: pullResult.nextState,
+    minions: state.minions + addedMinions,
   };
 
   return {
@@ -391,6 +408,112 @@ export function pullGacha(
     pullResult,
     silverCost: pullResult.silverCost,
   };
+}
+
+function grantHeroFragment(
+  state: PlayerState,
+  hero: HeroDef,
+  cost: number,
+): ExchangeMinionsResult {
+  const existing = state.roster[hero.id];
+  const isNew = !existing;
+  const nextEntry: RosterHero = existing
+    ? {
+        ...existing,
+        duplicates: existing.duplicates + 1,
+      }
+    : {
+        level: 1,
+        star: 1,
+        duplicates: 1,
+      };
+
+  const nextState: PlayerState = {
+    ...state,
+    minions: state.minions - cost,
+    roster: {
+      ...state.roster,
+      [hero.id]: nextEntry,
+    },
+  };
+
+  return {
+    ok: true,
+    nextState,
+    hero,
+    isNew,
+    cost,
+  };
+}
+
+export function exchangeMinionsRandomSr(
+  state: PlayerState,
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): ExchangeMinionsResult {
+  void config;
+  if (state.minions < MINION_COST_RANDOM_SR) {
+    return {
+      ok: false,
+      nextState: state,
+      hero: null,
+      isNew: false,
+      cost: MINION_COST_RANDOM_SR,
+      error: `喽啰不足（需 ${MINION_COST_RANDOM_SR} 张）`,
+    };
+  }
+
+  const srPool = heroes.filter((h) => h.rarity === 'SR');
+  if (srPool.length === 0) {
+    return {
+      ok: false,
+      nextState: state,
+      hero: null,
+      isNew: false,
+      cost: MINION_COST_RANDOM_SR,
+      error: '暂无可兑换地煞好汉',
+    };
+  }
+
+  const rawIdx = Math.floor(rng() * srPool.length);
+  const idx = Math.max(0, Math.min(srPool.length - 1, rawIdx));
+  const hero = srPool[idx];
+
+  return grantHeroFragment(state, hero, MINION_COST_RANDOM_SR);
+}
+
+export function exchangeMinionsPick(
+  state: PlayerState,
+  heroId: string,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): ExchangeMinionsResult {
+  void config;
+  if (state.minions < MINION_COST_PICK) {
+    return {
+      ok: false,
+      nextState: state,
+      hero: null,
+      isNew: false,
+      cost: MINION_COST_PICK,
+      error: `喽啰不足（需 ${MINION_COST_PICK} 张）`,
+    };
+  }
+
+  const hero = heroes.find((h) => h.id === heroId);
+  if (!hero) {
+    return {
+      ok: false,
+      nextState: state,
+      hero: null,
+      isNew: false,
+      cost: MINION_COST_PICK,
+      error: '无效好汉',
+    };
+  }
+
+  return grantHeroFragment(state, hero, MINION_COST_PICK);
 }
 
 export function challengeStage(
