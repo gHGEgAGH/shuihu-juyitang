@@ -5,6 +5,7 @@ import {
 } from '../engine/economy.ts';
 import { FORMATION_SLOTS } from '../engine/formation.ts';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
+import { TOWER_MAX_FLOOR, TOWER_UNLOCK_STAGE } from '../engine/tower.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import {
@@ -15,6 +16,7 @@ import {
   getModeModifiers,
   getStage,
   isQuickIdleAvailable,
+  isTowerSalaryAvailable,
   pendingIdleAmount,
   QUICK_IDLE_MINUTES,
   targetStageEnemyPower,
@@ -33,6 +35,7 @@ interface JuyitangTabProps {
   onManualCollectIdle: () => void;
   onClaimQuickIdle?: () => { ok: boolean; silverGained: number; error?: string };
   onOpenFormation: (slotIdx?: number) => void;
+  onOpenTower?: () => void;
   onOpenDailyTasks: () => void;
   onOpenConvoy: () => void;
   onOpenBlackMarket: () => void;
@@ -93,6 +96,7 @@ export default function JuyitangTab({
   onManualCollectIdle,
   onClaimQuickIdle,
   onOpenFormation,
+  onOpenTower,
   onOpenDailyTasks,
   onOpenConvoy,
   onOpenBlackMarket,
@@ -151,6 +155,9 @@ export default function JuyitangTab({
   const allCleared = !isEndless && state.maxStage >= stages.length;
 
   const dailyRedDots = getDailyRedDotCount(state, now);
+  const towerMaxFloor = state.towerMaxFloor ?? 0;
+  const towerUnlocked = state.maxStage >= TOWER_UNLOCK_STAGE || towerMaxFloor > 0;
+  const towerSalaryDot = isTowerSalaryAvailable(state, now);
   const convoyLeft = Math.max(
     0,
     DEFAULT_ECONOMY_CONFIG.convoy.dailyLimit - (state.economy?.convoyRunsUsed ?? 0),
@@ -306,8 +313,29 @@ export default function JuyitangTab({
         </button>
       </div>
 
-      {/* 江湖营生快捷三连入口：日课 / 生辰纲 / 限时黑市 */}
-      <div className="econ-activity-strip" aria-label="江湖营生活动">
+      {/* 江湖营生快捷入口：试炼塔 / 日课 / 生辰纲 / 限时黑市 */}
+      <div className="econ-activity-strip econ-activity-strip-4" aria-label="江湖营生活动">
+        {onOpenTower && (
+          <button
+            type="button"
+            className="econ-tile econ-tile-tower"
+            onClick={onOpenTower}
+          >
+            {towerSalaryDot && (
+              <span className="econ-red-dot" aria-label="镇塔俸禄可领取">
+                俸
+              </span>
+            )}
+            <span className="econ-tile-icon">🏯</span>
+            <strong className="econ-tile-title">聚义试炼塔</strong>
+            <span className="econ-tile-sub">
+              {towerUnlocked
+                ? `${towerMaxFloor}/${TOWER_MAX_FLOOR} 层`
+                : `第${TOWER_UNLOCK_STAGE}关解锁`}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           className="econ-tile"

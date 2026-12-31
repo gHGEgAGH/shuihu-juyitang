@@ -224,6 +224,17 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   if (v.quickIdleUsedDay !== undefined && typeof v.quickIdleUsedDay !== 'string') {
     return false;
   }
+  if (
+    v.towerMaxFloor !== undefined &&
+    (typeof v.towerMaxFloor !== 'number' ||
+      !Number.isFinite(v.towerMaxFloor) ||
+      v.towerMaxFloor < 0)
+  ) {
+    return false;
+  }
+  if (v.towerSalaryDay !== undefined && typeof v.towerSalaryDay !== 'string') {
+    return false;
+  }
   return true;
 }
 
@@ -284,6 +295,11 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
         : [],
       ...(typeof parsed.quickIdleUsedDay === 'string'
         ? { quickIdleUsedDay: parsed.quickIdleUsedDay }
+        : {}),
+      towerMaxFloor:
+        typeof parsed.towerMaxFloor === 'number' ? Math.floor(parsed.towerMaxFloor) : 0,
+      ...(typeof parsed.towerSalaryDay === 'string'
+        ? { towerSalaryDay: parsed.towerSalaryDay }
         : {}),
     };
   } catch {

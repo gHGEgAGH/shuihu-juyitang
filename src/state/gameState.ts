@@ -52,6 +52,15 @@ import {
   starUpCost,
 } from '../engine/progress.ts';
 import { getStage, targetStageEnemyPower } from '../engine/stages.ts';
+import {
+  buildTowerEnemies,
+  calcTowerDailySalary,
+  getTowerFloor,
+  TOWER_MAX_FLOOR,
+  TOWER_UNLOCK_STAGE,
+  towerFloorToStageDef,
+  type TowerFloorDef,
+} from '../engine/tower.ts';
 import type {
   AccountMode,
   AscendCostEntry,
@@ -197,6 +206,10 @@ export interface PlayerState {
   codexClaimed?: string[];
   /** 每日免费急行军（2 小时挂机）已使用的日期键（YYYY-MM-DD） */
   quickIdleUsedDay?: string;
+  /** 300 层聚义试炼塔已通关最高层（0..300；老存档缺省视为 0） */
+  towerMaxFloor?: number;
+  /** 每日镇塔俸禄已领取日期键（YYYY-MM-DD） */
+  towerSalaryDay?: string;
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -397,6 +410,7 @@ export function createNewGame(
     ...(options?.faction ? { starterFaction: options.faction } : {}),
     firstTenDone: false,
     codexClaimed: [],
+    towerMaxFloor: 0,
   };
 }
 
@@ -2121,6 +2135,316 @@ export function claimQuickIdle(
       quickIdleUsedDay: dayKey,
     },
     silverGained,
+  };
+}
+
+// =========================================================
+// P1-2: 300 层「聚义试炼塔」（无体力无限重试 + 仅首通领奖 + 每日镇塔俸禄）
+// =========================================================
+
+export interface ChallengeTowerResult extends ChallengeStageResult {
+  towerFloor: TowerFloorDef;
+  wishlistShardsGained: number;
+  wishlistHeroId: string | null;
+}
+
+export interface TowerAutoClimbResult {
+  ok: boolean;
+  nextState: PlayerState;
+  floorsCleared: number;
+  startFloor: number;
+  endFloor: number;
+  totalSilver: number;
+  totalTokens: number;
+  totalTalismans: number;
+  totalWishlistShards: number;
+  error?: string;
+}
+
+export interface TowerSalaryResult {
+  ok: boolean;
+  nextState: PlayerState;
+  silver: number;
+  tokens: number;
+  talismans: number;
+  error?: string;
+}
+
+export function isTowerSalaryAvailable(state: PlayerState, now: number = Date.now()): boolean {
+  return (state.towerMaxFloor ?? 0) > 0 && state.towerSalaryDay !== getDayKey(now);
+}
+
+/** 挑战聚义试炼塔指定层（无体力限制，败北不扣任何次数，仅首通发奖，复刷旧层全 0 收益） */
+export function challengeTowerFloor(
+  state: PlayerState,
+  floor: number,
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  dropRng: () => number = rng,
+): ChallengeTowerResult {
+  const curMaxFloor = state.towerMaxFloor ?? 0;
+  if (state.maxStage < TOWER_UNLOCK_STAGE && curMaxFloor <= 0) {
+    throw new Error(`主线通关第 ${TOWER_UNLOCK_STAGE} 关后解锁聚义试炼塔`);
+  }
+  if (!Number.isInteger(floor) || floor < 1 || floor > TOWER_MAX_FLOOR) {
+    throw new Error(`无效塔层：第 ${floor} 层不存在`);
+  }
+  if (floor > curMaxFloor + 1) {
+    throw new Error(`第 ${floor} 层尚未解锁（请先通关第 ${curMaxFloor + 1} 层）`);
+  }
+  if (state.lineup.length === 0) {
+    throw new Error('请至少上阵一位好汉后再挑战试炼塔');
+  }
+
+  const floorDef = getTowerFloor(floor, heroes);
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
+  const members: TeamMemberSpec[] = state.lineup.map((heroId, idx) => {
+    const owned = state.roster[heroId];
+    if (!owned) throw new Error(`上阵好汉 ${heroId} 不在名册中`);
+    return {
+      heroId,
+      level: owned.level,
+      star: owned.star,
+      ascend: owned.ascend ?? 0,
+      equipBonus: equipBonusOf(owned.equip, state.equipment, equipmentDefs, stepBonus),
+      position: idx,
+    };
+  });
+
+  const allyUnits = buildAllyTeam(members, heroes, config, codexStatBonus(state, heroes));
+  const enemyUnits = buildTowerEnemies(floorDef, heroes, config);
+  const result = simulateBattle(allyUnits, enemyUnits, config, rng);
+
+  const won = result.winner === 'ally';
+  const isFirstClear = won && floor === curMaxFloor + 1;
+  const mods = getModeModifiers(state.mode);
+
+  let rewardSilver = 0;
+  let dropTokens = 0;
+  let dropTalismans = 0;
+  let dropEquip: EquipInstance | null = null;
+  let wishlistShardsGained = 0;
+  let wishlistHeroId: string | null = null;
+  let nextRoster = state.roster;
+  let nextEquipment = state.equipment;
+  let nextEquipUid = state.nextEquipUid;
+
+  if (isFirstClear) {
+    const rw = floorDef.reward;
+    rewardSilver = Math.round(rw.silver * mods.rewardMult);
+    dropTokens = rw.tokens;
+    dropTalismans = rw.talismans;
+
+    if (rw.wishlistShards > 0) {
+      const targetId =
+        state.gacha.wishlist?.[0] ??
+        state.lineup.find((id) => heroes.find((h) => h.id === id)?.rarity === 'SSR') ??
+        'hero-14';
+      const existing = state.roster[targetId];
+      wishlistHeroId = targetId;
+      wishlistShardsGained = rw.wishlistShards;
+      if (existing) {
+        nextRoster = {
+          ...state.roster,
+          [targetId]: { ...existing, duplicates: existing.duplicates + rw.wishlistShards },
+        };
+      } else {
+        nextRoster = {
+          ...state.roster,
+          [targetId]: {
+            level: 1,
+            star: 1,
+            duplicates: Math.max(0, rw.wishlistShards - 1),
+            ascend: 0,
+            equip: createEmptyEquipRefs(),
+          },
+        };
+      }
+    }
+
+    if (rw.equipMinQuality) {
+      const candidates = equipmentDefs.filter((e) => e.quality >= rw.equipMinQuality!);
+      const picked =
+        candidates.length > 0
+          ? candidates[Math.floor(dropRng() * candidates.length)]
+          : null;
+      if (picked) {
+        dropEquip = { uid: nextEquipUid, defId: picked.id, level: 0 };
+        nextEquipment = [...state.equipment, dropEquip];
+        nextEquipUid += 1;
+      }
+    }
+  }
+
+  const nextMaxFloor = isFirstClear ? floor : curMaxFloor;
+  const baseNext: PlayerState = {
+    ...state,
+    silver: state.silver + rewardSilver,
+    tokens: state.tokens + dropTokens,
+    talismans: (state.talismans ?? 0) + dropTalismans,
+    towerMaxFloor: nextMaxFloor,
+    roster: nextRoster,
+    equipment: nextEquipment,
+    nextEquipUid,
+  };
+  // 挑战试炼塔（无论胜负）计入日课 battle 进度，彻底防止卡关日课死锁
+  const nextState = bumpDailyProgress(baseNext, 'battle', 1);
+
+  return {
+    result,
+    nextState,
+    rewardSilver,
+    isFirstClear,
+    drop: {
+      tokens: dropTokens,
+      talismans: dropTalismans,
+      equip: dropEquip,
+    },
+    stage: towerFloorToStageDef(floorDef),
+    allyUnits,
+    enemyUnits,
+    towerFloor: floorDef,
+    wishlistShardsGained,
+    wishlistHeroId,
+  };
+}
+
+/** 一键连续爬塔（连续挑战未通新层，遇首败或达上限即停） */
+export function autoClimbTower(
+  state: PlayerState,
+  maxSteps = 10,
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): TowerAutoClimbResult {
+  const startFloor = state.towerMaxFloor ?? 0;
+  if (state.maxStage < TOWER_UNLOCK_STAGE && startFloor <= 0) {
+    return {
+      ok: false,
+      nextState: state,
+      floorsCleared: 0,
+      startFloor,
+      endFloor: startFloor,
+      totalSilver: 0,
+      totalTokens: 0,
+      totalTalismans: 0,
+      totalWishlistShards: 0,
+      error: `主线通关第 ${TOWER_UNLOCK_STAGE} 关解锁聚义试炼塔`,
+    };
+  }
+  if (startFloor >= TOWER_MAX_FLOOR) {
+    return {
+      ok: false,
+      nextState: state,
+      floorsCleared: 0,
+      startFloor,
+      endFloor: startFloor,
+      totalSilver: 0,
+      totalTokens: 0,
+      totalTalismans: 0,
+      totalWishlistShards: 0,
+      error: '已登顶 300 层！',
+    };
+  }
+
+  let cur = state;
+  let floorsCleared = 0;
+  let totalSilver = 0;
+  let totalTokens = 0;
+  let totalTalismans = 0;
+  let totalWishlistShards = 0;
+  const limit = Math.max(1, Math.min(30, Math.floor(maxSteps)));
+
+  for (let i = 0; i < limit; i += 1) {
+    const nextFloor = (cur.towerMaxFloor ?? 0) + 1;
+    if (nextFloor > TOWER_MAX_FLOOR) break;
+    const res = challengeTowerFloor(cur, nextFloor, rng, config, heroes, equipmentDefs, rng);
+    if (res.result.winner !== 'ally') {
+      // 保留日课计数但不扣任何次数
+      cur = res.nextState;
+      break;
+    }
+    cur = res.nextState;
+    floorsCleared += 1;
+    totalSilver += res.rewardSilver;
+    totalTokens += res.drop.tokens;
+    totalTalismans += res.drop.talismans;
+    totalWishlistShards += res.wishlistShardsGained;
+  }
+
+  if (floorsCleared === 0) {
+    return {
+      ok: false,
+      nextState: cur,
+      floorsCleared: 0,
+      startFloor,
+      endFloor: startFloor,
+      totalSilver: 0,
+      totalTokens: 0,
+      totalTalismans: 0,
+      totalWishlistShards: 0,
+      error: `第 ${startFloor + 1} 层挑战失利，建议调换挂件或强化主 C 后再试（不扣次数）`,
+    };
+  }
+
+  return {
+    ok: true,
+    nextState: cur,
+    floorsCleared,
+    startFloor,
+    endFloor: cur.towerMaxFloor ?? startFloor,
+    totalSilver,
+    totalTokens,
+    totalTalismans,
+    totalWishlistShards,
+  };
+}
+
+/** 每日一键领取镇塔俸禄 */
+export function claimTowerDailySalary(
+  state: PlayerState,
+  now: number = Date.now(),
+): TowerSalaryResult {
+  const maxFloor = state.towerMaxFloor ?? 0;
+  if (maxFloor <= 0) {
+    return {
+      ok: false,
+      nextState: state,
+      silver: 0,
+      tokens: 0,
+      talismans: 0,
+      error: '请先通关试炼塔第 1 层后再领每日俸禄',
+    };
+  }
+  const dayKey = getDayKey(now);
+  if (state.towerSalaryDay === dayKey) {
+    return {
+      ok: false,
+      nextState: state,
+      silver: 0,
+      tokens: 0,
+      talismans: 0,
+      error: '今日镇塔俸禄已领取，明日零点重置',
+    };
+  }
+  const salary = calcTowerDailySalary(maxFloor);
+  const mods = getModeModifiers(state.mode);
+  const silver = Math.round(salary.silver * mods.rewardMult);
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      silver: state.silver + silver,
+      tokens: state.tokens + salary.tokens,
+      talismans: (state.talismans ?? 0) + salary.talismans,
+      towerSalaryDay: dayKey,
+    },
+    silver,
+    tokens: salary.tokens,
+    talismans: salary.talismans,
   };
 }
 

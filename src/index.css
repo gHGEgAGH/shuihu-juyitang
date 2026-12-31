@@ -11548,3 +11548,182 @@ button:disabled {
   font-weight: 600;
   color: #f6d57a;
 }
+
+/* === P1-2: 300 层聚义试炼塔 === */
+.econ-activity-strip-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.econ-tile-tower {
+  border-color: rgba(212, 162, 76, 0.45);
+  background: linear-gradient(145deg, rgba(212, 162, 76, 0.16), rgba(30, 26, 22, 0.72));
+}
+
+.tower-modal-card {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.tower-locked-box {
+  padding: 18px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(212, 162, 76, 0.35);
+  text-align: center;
+}
+
+.tower-summary-strip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.tower-progress-col {
+  flex: 1;
+}
+
+.tower-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.tower-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.tower-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d4a24c, #ffda7a);
+}
+
+.tower-salary-btn {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.tower-band-strip {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.tower-step-dot {
+  text-align: center;
+  font-size: 10px;
+  padding: 4px 1px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(240, 232, 214, 0.55);
+}
+
+.tower-step-done {
+  background: rgba(89, 181, 131, 0.24);
+  color: #9bf2be;
+}
+
+.tower-step-cur {
+  background: rgba(212, 162, 76, 0.32);
+  color: #ffe7a8;
+  font-weight: 700;
+  border: 1px solid rgba(255, 215, 122, 0.7);
+}
+
+.tower-step-boss {
+  border: 1px solid rgba(212, 162, 76, 0.45);
+}
+
+.tower-floor-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 12px;
+}
+
+.tower-floor-boss {
+  border-color: rgba(212, 162, 76, 0.55);
+  background: linear-gradient(180deg, rgba(212, 162, 76, 0.1), rgba(255, 255, 255, 0.03));
+}
+
+.tower-floor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tower-floor-title {
+  margin: 6px 0 4px;
+  font-size: 16px;
+}
+
+.tower-tip-line {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #f3d796;
+}
+
+.tower-reward-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 10px;
+  font-size: 12px;
+}
+
+.tower-shard-tag {
+  color: #e2b8ff;
+}
+
+.tower-action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tower-fight-btn,
+.tower-auto-btn {
+  flex: 1;
+  min-width: 120px;
+}
+
+.tower-cleared-banner {
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(212, 162, 76, 0.15);
+  border: 1px solid rgba(255, 215, 122, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.tower-upcoming-box {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tower-upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tower-upcoming-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}

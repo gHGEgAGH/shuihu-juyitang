@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyTaskId } from './engine/economy.ts';
+import { TOWER_MAX_FLOOR } from './engine/tower.ts';
 import type { AccountMode, EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
 import {
   accountGachaRecentKey,
@@ -19,9 +20,11 @@ import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
   ascendHero,
   autoArrangeLineupState,
+  autoClimbTower,
   autoEquipBestForHero,
   buyBlackMarketOffer,
   challengeStage,
+  challengeTowerFloor,
   claimAllCodexRewards,
   claimCodexHeroReward,
   claimCodexMilestone,
@@ -29,6 +32,7 @@ import {
   claimDailyTask,
   claimPendingIdle,
   claimQuickIdle,
+  claimTowerDailySalary,
   createNewGame,
   DEFAULT_CONFIG,
   DEFAULT_EQUIPMENT,
@@ -72,6 +76,7 @@ import JuyitangTab from './ui/JuyitangTab.tsx';
 import LoginScreen from './ui/LoginScreen.tsx';
 import OfflineModal from './ui/OfflineModal.tsx';
 import TopBar from './ui/TopBar.tsx';
+import TowerModal from './ui/TowerModal.tsx';
 
 export default function App() {
   const [registry, setRegistry] = useState<AccountRegistry>(() =>
@@ -84,11 +89,12 @@ export default function App() {
   const [selectedStageId, setSelectedStageId] = useState<number>(1);
   const [battleState, setBattleState] = useState<{
     id: number;
+    mode: 'stage' | 'tower';
     session: ChallengeStageResult;
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
   const [activeEconModal, setActiveEconModal] = useState<
-    'daily' | 'convoy' | 'market' | null
+    'tower' | 'daily' | 'convoy' | 'market' | null
   >(null);
   const battleSeqRef = useRef(0);
 
@@ -243,17 +249,53 @@ export default function App() {
       DEFAULT_STAGES,
     );
     battleSeqRef.current += 1;
-    setBattleState({ id: battleSeqRef.current, session });
+    setBattleState({ id: battleSeqRef.current, mode: 'stage', session });
+  }, []);
+
+  const handleStartTowerBattle = useCallback((floor: number) => {
+    const current = stateRef.current;
+    if (current.lineup.length === 0) return;
+    const session = challengeTowerFloor(
+      current,
+      floor,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    battleSeqRef.current += 1;
+    setBattleState({ id: battleSeqRef.current, mode: 'tower', session });
+  }, []);
+
+  const handleAutoClimbTower = useCallback((maxSteps = 10) => {
+    const res = autoClimbTower(
+      stateRef.current,
+      maxSteps,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleClaimTowerSalary = useCallback(() => {
+    const res = claimTowerDailySalary(stateRef.current, Date.now());
+    if (res.ok) setState(res.nextState);
+    return res;
   }, []);
 
   const handleCommitBattle = useCallback((nextState: PlayerState) => {
     setState(nextState);
-    setSelectedStageId(
-      DEFAULT_CONFIG.endlessStages
-        ? nextState.maxStage + 1
-        : Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1),
+    setSelectedStageId((prev) =>
+      battleState?.mode === 'tower'
+        ? prev
+        : DEFAULT_CONFIG.endlessStages
+          ? nextState.maxStage + 1
+          : Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1),
     );
-  }, []);
+  }, [battleState?.mode]);
 
   const handleManualCollectIdle = useCallback(() => {
     const { nextState, claimed } = claimPendingIdle(
@@ -595,6 +637,7 @@ export default function App() {
               onManualCollectIdle={handleManualCollectIdle}
               onClaimQuickIdle={handleClaimQuickIdle}
               onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
+              onOpenTower={() => setActiveEconModal('tower')}
               onOpenDailyTasks={() => {
                 setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
                 setActiveEconModal('daily');
@@ -665,14 +708,28 @@ export default function App() {
           <BattleView
             key={battleState.id}
             session={battleState.session}
-            totalStages={DEFAULT_STAGES.length}
-            config={DEFAULT_CONFIG}
+            totalStages={
+              battleState.mode === 'tower' ? TOWER_MAX_FLOOR : DEFAULT_STAGES.length
+            }
+            config={
+              battleState.mode === 'tower'
+                ? { ...DEFAULT_CONFIG, endlessStages: false }
+                : DEFAULT_CONFIG
+            }
             onCommitResult={handleCommitBattle}
             onClose={() => setBattleState(null)}
-            onRetry={(stageId) => handleStartBattle(stageId)}
-            onNextStage={(nextStageId) => {
-              setSelectedStageId(nextStageId);
-              handleStartBattle(nextStageId);
+            onRetry={(id) =>
+              battleState.mode === 'tower'
+                ? handleStartTowerBattle(id)
+                : handleStartBattle(id)
+            }
+            onNextStage={(nextId) => {
+              if (battleState.mode === 'tower') {
+                handleStartTowerBattle(nextId);
+              } else {
+                setSelectedStageId(nextId);
+                handleStartBattle(nextId);
+              }
             }}
           />
         )}
@@ -702,6 +759,18 @@ export default function App() {
             onAutoArrange={handleAutoArrangeLineup}
             onGoToGacha={() => setActiveTab('gacha')}
             onClose={() => setFormationModalSlot(null)}
+          />
+        )}
+
+        {activeEconModal === 'tower' && (
+          <TowerModal
+            state={state}
+            heroes={DEFAULT_HEROES}
+            onChallengeFloor={handleStartTowerBattle}
+            onAutoClimb={handleAutoClimbTower}
+            onClaimSalary={handleClaimTowerSalary}
+            onOpenFormation={() => setFormationModalSlot(0)}
+            onClose={() => setActiveEconModal(null)}
           />
         )}
 
