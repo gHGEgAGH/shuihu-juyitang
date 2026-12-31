@@ -319,6 +319,8 @@ export interface OfflineSettleResult {
   battleTokens?: number;
   /** 离线首通获得天书符 */
   battleTalismans?: number;
+  /** 离线结算获得的待领宝箱数量 */
+  chestsCount?: number;
   /** 离线自动闯关战报；离线时长不足以打完一场或未上阵时为 null */
   push: OfflineAutoPushReport | null;
 }

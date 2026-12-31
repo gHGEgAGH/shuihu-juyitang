@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { totalChestCount } from '../engine/chests.ts';
 import {
   DEFAULT_ECONOMY_CONFIG,
   getMarketNextRefreshTs,
@@ -36,6 +37,7 @@ interface JuyitangTabProps {
   onClaimQuickIdle?: () => { ok: boolean; silverGained: number; error?: string };
   onOpenFormation: (slotIdx?: number) => void;
   onOpenTower?: () => void;
+  onOpenChests?: () => void;
   onOpenDailyTasks: () => void;
   onOpenConvoy: () => void;
   onOpenBlackMarket: () => void;
@@ -97,6 +99,7 @@ export default function JuyitangTab({
   onClaimQuickIdle,
   onOpenFormation,
   onOpenTower,
+  onOpenChests,
   onOpenDailyTasks,
   onOpenConvoy,
   onOpenBlackMarket,
@@ -158,6 +161,8 @@ export default function JuyitangTab({
   const towerMaxFloor = state.towerMaxFloor ?? 0;
   const towerUnlocked = state.maxStage >= TOWER_UNLOCK_STAGE || towerMaxFloor > 0;
   const towerSalaryDot = isTowerSalaryAvailable(state, now);
+  const chestCount = totalChestCount(state.chests);
+  const pendingChestCount = totalChestCount(state.pendingChests);
   const convoyLeft = Math.max(
     0,
     DEFAULT_ECONOMY_CONFIG.convoy.dailyLimit - (state.economy?.convoyRunsUsed ?? 0),
@@ -336,6 +341,25 @@ export default function JuyitangTab({
           </button>
         )}
 
+        {onOpenChests && (
+          <button
+            type="button"
+            className="econ-tile econ-tile-chest"
+            onClick={onOpenChests}
+          >
+            {chestCount > 0 && (
+              <span className="econ-red-dot" aria-label={`${chestCount}个宝箱可开启`}>
+                {chestCount > 99 ? '99+' : chestCount}
+              </span>
+            )}
+            <span className="econ-tile-icon">🎁</span>
+            <strong className="econ-tile-title">梁山宝箱</strong>
+            <span className="econ-tile-sub">
+              {chestCount > 0 ? `可开 ${chestCount} 个` : `积分 ${state.chestPoints ?? 0}/1000`}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           className="econ-tile"
@@ -467,6 +491,9 @@ export default function JuyitangTab({
             </div>
             <div className="idle-pending-line">
               待领取：<strong>{pendingSilver.toLocaleString()}</strong> 两
+              {pendingChestCount > 0 && (
+                <strong> · 🎁宝箱 +{pendingChestCount}</strong>
+              )}
               <span className="muted-small">（点领取才入账，离线也照常累积）</span>
             </div>
             {quickToast && <div className="quick-idle-toast">{quickToast}</div>}

@@ -1,3 +1,4 @@
+import { normalizeChestBag, type ChestBag } from '../engine/chests.ts';
 import { createEmptyEquipRefs, EQUIP_ENHANCE_MAX } from '../engine/equipment.ts';
 import type { AccountMode, EquipInstance, Faction, HeroEquipRefs } from '../engine/types.ts';
 import type { PlayerState, RosterHero } from './gameState.ts';
@@ -235,6 +236,30 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   if (v.towerSalaryDay !== undefined && typeof v.towerSalaryDay !== 'string') {
     return false;
   }
+  if (
+    v.chestPoints !== undefined &&
+    (typeof v.chestPoints !== 'number' || !Number.isFinite(v.chestPoints) || v.chestPoints < 0)
+  ) {
+    return false;
+  }
+  if (
+    v.chestRound !== undefined &&
+    (typeof v.chestRound !== 'number' || !Number.isFinite(v.chestRound) || v.chestRound < 1)
+  ) {
+    return false;
+  }
+  if (
+    v.chests !== undefined &&
+    (typeof v.chests !== 'object' || v.chests === null || Array.isArray(v.chests))
+  ) {
+    return false;
+  }
+  if (
+    v.pendingChests !== undefined &&
+    (typeof v.pendingChests !== 'object' || v.pendingChests === null || Array.isArray(v.pendingChests))
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -301,6 +326,12 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
       ...(typeof parsed.towerSalaryDay === 'string'
         ? { towerSalaryDay: parsed.towerSalaryDay }
         : {}),
+      chests: normalizeChestBag(parsed.chests as Partial<ChestBag> | undefined),
+      chestPoints:
+        typeof parsed.chestPoints === 'number' ? Math.floor(parsed.chestPoints) : 0,
+      chestRound:
+        typeof parsed.chestRound === 'number' ? Math.max(1, Math.floor(parsed.chestRound)) : 1,
+      pendingChests: normalizeChestBag(parsed.pendingChests as Partial<ChestBag> | undefined),
     };
   } catch {
     return null;

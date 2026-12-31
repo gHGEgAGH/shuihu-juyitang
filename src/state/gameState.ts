@@ -2,6 +2,18 @@ import configRaw from '../data/config.json' with { type: 'json' };
 import { DEFAULT_EQUIPMENT } from '../data/equipment.ts';
 import heroesRaw from '../data/heroes.json' with { type: 'json' };
 import stagesRaw from '../data/stages.json' with { type: 'json' };
+import {
+  addChests,
+  calcIdleChests,
+  createEmptyChestBag,
+  normalizeChestBag,
+  simulateOpenChests,
+  stageFirstClearChest,
+  totalChestCount,
+  type ChestBag,
+  type ChestOpenOutcome,
+  type ChestTier,
+} from '../engine/chests.ts';
 import { simulateBattle } from '../engine/battle.ts';
 import {
   createEmptyEquipRefs,
@@ -210,6 +222,14 @@ export interface PlayerState {
   towerMaxFloor?: number;
   /** 每日镇塔俸禄已领取日期键（YYYY-MM-DD） */
   towerSalaryDay?: string;
+  /** P1-3: 5 级梁山战利品宝箱背包 */
+  chests?: ChestBag;
+  /** P1-3: 当前轮开箱积分（0..999，满 1000 进下一轮） */
+  chestPoints?: number;
+  /** P1-3: 开箱积分当前轮次（从 1 开始） */
+  chestRound?: number;
+  /** P1-3: 挂机/离线待领取宝箱池（随挂机领取入袋） */
+  pendingChests?: ChestBag;
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -411,6 +431,10 @@ export function createNewGame(
     firstTenDone: false,
     codexClaimed: [],
     towerMaxFloor: 0,
+    chests: createEmptyChestBag(),
+    chestPoints: 0,
+    chestRound: 1,
+    pendingChests: createEmptyChestBag(),
   };
 }
 
@@ -1646,6 +1670,7 @@ export function challengeStage(
   let dropTokens = 0;
   let dropTalismans = 0;
   let dropEquip: EquipInstance | null = null;
+  let nextChests = state.chests;
   let nextEquipment = state.equipment;
   let nextEquipUid = state.nextEquipUid;
 
@@ -1655,6 +1680,8 @@ export function challengeStage(
       ? (dropCfg?.tokenFirstBoss ?? 3)
       : (dropCfg?.tokenFirstNormal ?? 1);
     dropTalismans = firstClearTalismanDrop(stageId, stage.isBoss);
+    const stageChest = stageFirstClearChest(stageId, stage.isBoss);
+    nextChests = addChests(state.chests, { [stageChest.tier]: stageChest.count });
 
     const equipChance = dropCfg?.equipFirstChance ?? 0.2;
     if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
@@ -1683,6 +1710,7 @@ export function challengeStage(
     talismans: (state.talismans ?? 0) + dropTalismans,
     tokens: state.tokens + dropTokens,
     maxStage: nextMaxStage,
+    chests: nextChests ?? createEmptyChestBag(),
     equipment: nextEquipment,
     nextEquipUid,
   };
@@ -2006,9 +2034,11 @@ export function collectIdle(
 ): CollectIdleResult {
   void rng;
   const acc = accrueIdleSilver(state, now, config);
+  const idleChests = calcIdleChests(acc.effectiveMinutes, acc.capped);
   const nextState: PlayerState = {
     ...state,
     pendingIdle: state.pendingIdle + acc.silver,
+    pendingChests: addChests(state.pendingChests, idleChests),
     lastTickTs: Math.max(state.lastTickTs, now),
   };
   return {
@@ -2020,6 +2050,7 @@ export function collectIdle(
       silver: Math.floor(acc.silver),
       idleSilver: Math.floor(acc.silver),
       battleSilver: 0,
+      chestsCount: totalChestCount(idleChests),
       push: null,
     },
   };
@@ -2057,6 +2088,7 @@ export function settleOffline(
     ...state,
     maxStage: outcome.maxStage,
     pendingIdle: state.pendingIdle + total,
+    pendingChests: addChests(state.pendingChests, outcome.chests),
     tokens: state.tokens + outcome.battleTokens,
     talismans: (state.talismans ?? 0) + outcome.battleTalismans,
     lastTickTs: Math.max(state.lastTickTs, now),
@@ -2072,23 +2104,30 @@ export function settleOffline(
       battleSilver: scaledBattle,
       battleTokens: outcome.battleTokens,
       battleTalismans: outcome.battleTalismans,
+      chestsCount: totalChestCount(outcome.chests),
       push: outcome.push ? { ...outcome.push, battleSilver: scaledBattle } : null,
     },
   };
 }
 
-/** 领取待领挂机银两：入账到 silver，保留小数余量继续累积并重置计时锚点 */
+/** 领取待领挂机银两与待领挂机宝箱：入账到 silver/chests，保留小数余量并重置计时锚点 */
 export function claimPendingIdle(
   state: PlayerState,
   now: number,
   config: GameConfig = DEFAULT_CONFIG,
 ): ClaimIdleResult {
-  const pool = pendingIdleAmount(state, now, config);
+  const acc = accrueIdleSilver(state, now, config);
+  const pool = state.pendingIdle + acc.silver;
   const claimed = Math.floor(pool);
+  const liveChests = calcIdleChests(acc.effectiveMinutes, acc.capped);
+  const allPendingChests = addChests(state.pendingChests, liveChests);
+  const hasChests = totalChestCount(allPendingChests) > 0;
   const nextState: PlayerState = {
     ...state,
     silver: state.silver + claimed,
     pendingIdle: Math.max(0, pool - claimed),
+    chests: hasChests ? addChests(state.chests, allPendingChests) : normalizeChestBag(state.chests),
+    pendingChests: createEmptyChestBag(),
     lastTickTs: Math.max(state.lastTickTs, now),
   };
   return { nextState, claimed };
@@ -2132,6 +2171,7 @@ export function claimQuickIdle(
     nextState: {
       ...state,
       silver: state.silver + silverGained,
+      chests: addChests(state.chests, { wood: 4 }),
       quickIdleUsedDay: dayKey,
     },
     silverGained,
@@ -2228,6 +2268,7 @@ export function challengeTowerFloor(
   let wishlistShardsGained = 0;
   let wishlistHeroId: string | null = null;
   let nextRoster = state.roster;
+  let nextChests = state.chests;
   let nextEquipment = state.equipment;
   let nextEquipUid = state.nextEquipUid;
 
@@ -2236,6 +2277,7 @@ export function challengeTowerFloor(
     rewardSilver = Math.round(rw.silver * mods.rewardMult);
     dropTokens = rw.tokens;
     dropTalismans = rw.talismans;
+    nextChests = addChests(state.chests, { [rw.chestTier]: rw.chestCount });
 
     if (rw.wishlistShards > 0) {
       const targetId =
@@ -2285,6 +2327,7 @@ export function challengeTowerFloor(
     tokens: state.tokens + dropTokens,
     talismans: (state.talismans ?? 0) + dropTalismans,
     towerMaxFloor: nextMaxFloor,
+    chests: nextChests ?? createEmptyChestBag(),
     roster: nextRoster,
     equipment: nextEquipment,
     nextEquipUid,
@@ -2440,11 +2483,116 @@ export function claimTowerDailySalary(
       silver: state.silver + silver,
       tokens: state.tokens + salary.tokens,
       talismans: (state.talismans ?? 0) + salary.talismans,
+      chests:
+        salary.chestCount > 0
+          ? addChests(state.chests, { [salary.chestTier]: salary.chestCount })
+          : normalizeChestBag(state.chests),
       towerSalaryDay: dayKey,
     },
     silver,
     tokens: salary.tokens,
     talismans: salary.talismans,
+  };
+}
+
+// =========================================================
+// P1-3: 5 级梁山战利品宝箱开启与积分循环状态操作
+// =========================================================
+
+export interface OpenChestActionResult {
+  ok: boolean;
+  nextState: PlayerState;
+  outcome?: ChestOpenOutcome;
+  error?: string;
+}
+
+export function openChestAction(
+  state: PlayerState,
+  tier: ChestTier,
+  count: number | 'all',
+  rng: () => number = Math.random,
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): OpenChestActionResult {
+  const bag = normalizeChestBag(state.chests);
+  const owned = bag[tier] ?? 0;
+  if (owned <= 0) {
+    return { ok: false, nextState: state, error: '当前没有该品阶宝箱可开启' };
+  }
+  const toOpen =
+    count === 'all' ? owned : Math.max(1, Math.min(owned, Math.floor(count)));
+  const mods = getModeModifiers(state.mode);
+  const wishlist = sanitizeWishlist(
+    state.gacha.wishlist,
+    heroes,
+    state.starterFaction,
+    config.gacha.wishlistSize ?? 5,
+  );
+
+  const outcome = simulateOpenChests(
+    tier,
+    toOpen,
+    state.chestPoints ?? 0,
+    state.chestRound ?? 1,
+    {
+      maxStage: Math.max(1, state.maxStage),
+      config,
+      heroes,
+      equipmentDefs,
+      wishlist,
+      rewardMult: mods.rewardMult,
+    },
+    rng,
+  );
+
+  // 扣减已开宝箱，并加入积分里程碑返还的新宝箱
+  const afterDeduct: ChestBag = { ...bag, [tier]: Math.max(0, owned - toOpen) };
+  const nextChests = addChests(afterDeduct, outcome.bonusChests);
+
+  // 入库开出的装备
+  let nextEquipUid = state.nextEquipUid;
+  const addedEquips: EquipInstance[] = outcome.equipDefIds.map((defId) => {
+    const inst: EquipInstance = { uid: nextEquipUid, defId, level: 0 };
+    nextEquipUid += 1;
+    return inst;
+  });
+
+  // 入库开出的好汉碎片（未拥有时直接招募 duplicates=0，避免买一送二 Bug）
+  let nextRoster = state.roster;
+  if (outcome.heroShardIds.length > 0) {
+    nextRoster = { ...state.roster };
+    for (const heroId of outcome.heroShardIds) {
+      const existing = nextRoster[heroId];
+      if (existing) {
+        nextRoster[heroId] = { ...existing, duplicates: existing.duplicates + 1 };
+      } else {
+        nextRoster[heroId] = {
+          level: 1,
+          star: 1,
+          duplicates: 0,
+          ascend: 0,
+          equip: createEmptyEquipRefs(),
+        };
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      silver: state.silver + outcome.silver,
+      tokens: state.tokens + outcome.tokens,
+      talismans: (state.talismans ?? 0) + outcome.talismans,
+      chests: nextChests,
+      chestPoints: outcome.nextPoints,
+      chestRound: outcome.nextRound,
+      roster: nextRoster,
+      equipment: addedEquips.length > 0 ? [...state.equipment, ...addedEquips] : state.equipment,
+      nextEquipUid,
+    },
+    outcome,
   };
 }
 
@@ -2640,12 +2788,21 @@ export function runConvoyChallenge(
 
   const isFirstToday = econ.convoyRunsUsed === 0;
   const isNewRecord = outcome.totalDamage > econ.convoyBestDamage;
+  const convoyChestTier: ChestTier =
+    outcome.totalDamage >= 500_000
+      ? 'gold'
+      : outcome.totalDamage >= 50_000
+        ? 'silver'
+        : outcome.totalDamage >= 14_000
+          ? 'iron'
+          : 'wood';
 
   const updated: PlayerState = bumpDailyProgress(
     {
       ...synced,
       silver: synced.silver + scaledSilver,
       tokens: synced.tokens + outcome.rewardTokens,
+      chests: addChests(synced.chests, { [convoyChestTier]: 1 }),
       economy: {
         ...econ,
         convoyRunsUsed: econ.convoyRunsUsed + 1,
@@ -2989,7 +3146,8 @@ export function getNavRedDots(
 ): NavRedDots {
   const dailyDots = getDailyRedDotCount(state, now);
   const idleReady = pendingIdleAmount(state, now, config) >= 100 ? 1 : 0;
-  const juyitang = dailyDots + idleReady;
+  const chestsReady = totalChestCount(state.chests) > 0 ? 1 : 0;
+  const juyitang = dailyDots + idleReady + chestsReady;
 
   let heroActionable = 0;
   for (const heroId of state.lineup) {

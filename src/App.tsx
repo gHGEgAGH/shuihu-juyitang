@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChestTier } from './engine/chests.ts';
 import type { DailyTaskId } from './engine/economy.ts';
 import { TOWER_MAX_FLOOR } from './engine/tower.ts';
 import type { AccountMode, EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
@@ -47,6 +48,7 @@ import {
   getNavRedDots,
   levelUpHero,
   levelUpHeroBatch,
+  openChestAction,
   pendingIdleAmount,
   pullGacha,
   refreshBlackMarket,
@@ -66,6 +68,7 @@ import {
 import BattleView from './ui/BattleView.tsx';
 import BlackMarketModal from './ui/BlackMarketModal.tsx';
 import BottomNav, { type TabId } from './ui/BottomNav.tsx';
+import ChestModal from './ui/ChestModal.tsx';
 import CodexTab from './ui/CodexTab.tsx';
 import ConvoyModal from './ui/ConvoyModal.tsx';
 import DailyTasksModal from './ui/DailyTasksModal.tsx';
@@ -94,7 +97,7 @@ export default function App() {
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
   const [activeEconModal, setActiveEconModal] = useState<
-    'tower' | 'daily' | 'convoy' | 'market' | null
+    'tower' | 'chests' | 'daily' | 'convoy' | 'market' | null
   >(null);
   const battleSeqRef = useRef(0);
 
@@ -282,6 +285,20 @@ export default function App() {
 
   const handleClaimTowerSalary = useCallback(() => {
     const res = claimTowerDailySalary(stateRef.current, Date.now());
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleOpenChest = useCallback((tier: ChestTier, count: number | 'all') => {
+    const res = openChestAction(
+      stateRef.current,
+      tier,
+      count,
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
     if (res.ok) setState(res.nextState);
     return res;
   }, []);
@@ -638,6 +655,7 @@ export default function App() {
               onClaimQuickIdle={handleClaimQuickIdle}
               onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
               onOpenTower={() => setActiveEconModal('tower')}
+              onOpenChests={() => setActiveEconModal('chests')}
               onOpenDailyTasks={() => {
                 setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
                 setActiveEconModal('daily');
@@ -770,6 +788,17 @@ export default function App() {
             onAutoClimb={handleAutoClimbTower}
             onClaimSalary={handleClaimTowerSalary}
             onOpenFormation={() => setFormationModalSlot(0)}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'chests' && (
+          <ChestModal
+            state={state}
+            config={DEFAULT_CONFIG}
+            heroes={DEFAULT_HEROES}
+            equipmentDefs={DEFAULT_EQUIPMENT}
+            onOpenChest={handleOpenChest}
             onClose={() => setActiveEconModal(null)}
           />
         )}

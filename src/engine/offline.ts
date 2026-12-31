@@ -1,5 +1,12 @@
 import { DEFAULT_EQUIPMENT } from '../data/equipment.ts';
 import { simulateBattle } from './battle.ts';
+import {
+  addChests,
+  calcIdleChests,
+  createEmptyChestBag,
+  stageFirstClearChest,
+  type ChestBag,
+} from './chests.ts';
 import { equipBonusOf } from './equipment.ts';
 import {
   buildAllyTeam,
@@ -53,6 +60,8 @@ export interface OfflineOutcome {
   battleSilver: number;
   battleTokens: number;
   battleTalismans: number;
+  /** 离线挂机 + 首通累计获得的宝箱 */
+  chests: ChestBag;
   /** 离线自动闯关推进后的已通关关卡数 */
   maxStage: number;
   push: OfflineAutoPushReport | null;
@@ -120,6 +129,7 @@ export function simulateOffline(
   let battleSilver = 0;
   let battleTokens = 0;
   let battleTalismans = 0;
+  let battleChests = createEmptyChestBag();
   let consecutiveLosses = 0;
   const clearedStages: number[] = [];
   let stoppedReason: OfflineAutoPushReport['stoppedReason'] = 'time';
@@ -179,6 +189,8 @@ export function simulateOffline(
           ? (config.stageDrop?.tokenFirstBoss ?? 3)
           : (config.stageDrop?.tokenFirstNormal ?? 1);
         battleTalismans += earlyTalismans[frontier.id] ?? (frontier.isBoss ? 8 : 0);
+        const dropC = stageFirstClearChest(frontier.id, frontier.isBoss);
+        battleChests = addChests(battleChests, { [dropC.tier]: dropC.count });
       } else {
         losses += 1;
         consecutiveLosses += 1;
@@ -187,6 +199,8 @@ export function simulateOffline(
   }
   // 剩余时间全部转为挂机
   accrueIdle(cursor, effectiveMs);
+  const idleChests = calcIdleChests(idleMinutes, capped);
+  const totalChests = addChests(idleChests, battleChests);
 
   const push: OfflineAutoPushReport | null =
     battles > 0
@@ -212,6 +226,7 @@ export function simulateOffline(
     battleSilver,
     battleTokens,
     battleTalismans,
+    chests: totalChests,
     maxStage: stage,
     push,
   };

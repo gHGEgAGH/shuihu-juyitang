@@ -11727,3 +11727,173 @@ button:disabled {
   gap: 8px;
   font-size: 12px;
 }
+
+/* === P1-3: 5 级梁山战利品宝箱与积分循环 === */
+.econ-tile-chest {
+  border-color: rgba(155, 126, 216, 0.5);
+  background: linear-gradient(145deg, rgba(155, 126, 216, 0.16), rgba(30, 26, 22, 0.72));
+}
+
+.chest-modal-card {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.chest-points-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 162, 76, 0.35);
+  margin-bottom: 10px;
+}
+
+.chest-points-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.chest-points-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.chest-points-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #59b583, #d4a24c, #b98cff);
+  transition: width 0.25s ease;
+}
+
+.chest-milestones-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chest-ms-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 3px;
+  border-radius: 8px;
+  font-size: 10px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(240, 232, 214, 0.72);
+}
+
+.chest-ms-reached {
+  background: rgba(212, 162, 76, 0.24);
+  border-color: rgba(255, 215, 122, 0.65);
+  color: #ffe9ad;
+}
+
+.chest-result-panel {
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  background: linear-gradient(135deg, rgba(212, 162, 76, 0.18), rgba(155, 126, 216, 0.14));
+  border: 1px solid rgba(255, 215, 122, 0.5);
+}
+
+.chest-result-head {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.chest-result-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chest-gain-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chest-gain-gold {
+  color: #ffe08a;
+  background: rgba(212, 162, 76, 0.24);
+}
+
+.chest-gain-purple {
+  color: #dfc2ff;
+  background: rgba(155, 126, 216, 0.22);
+}
+
+.chest-ms-triggered {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffde7d;
+}
+
+.chest-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chest-tier-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.chest-tier-gold {
+  border-color: rgba(244, 196, 86, 0.55);
+}
+
+.chest-tier-jade {
+  border-color: rgba(130, 232, 196, 0.65);
+  background: linear-gradient(135deg, rgba(79, 214, 192, 0.12), rgba(155, 126, 216, 0.12));
+}
+
+.chest-tier-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.chest-pts-tag {
+  font-size: 11px;
+  color: #f4d68c;
+}
+
+.chest-owned-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.chest-tier-desc {
+  margin-top: 3px;
+}
+
+.chest-tier-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.chest-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}

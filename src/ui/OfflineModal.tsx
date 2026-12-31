@@ -101,7 +101,10 @@ export default function OfflineModal({
           </div>
           <div className="offline-report-row">
             <span>挂机所得</span>
-            <strong>+{settle.idleSilver.toLocaleString()} 两</strong>
+            <strong>
+              +{settle.idleSilver.toLocaleString()} 两
+              {(settle.chestsCount ?? 0) > 0 ? ` · 🎁宝箱 +${settle.chestsCount}` : ''}
+            </strong>
           </div>
         </div>
 

@@ -1,0 +1,133 @@
+{
+  "cyclePoints": 1000,
+  "tiers": [
+    {
+      "id": "wood",
+      "name": "木匣",
+      "icon": "📦",
+      "points": 1,
+      "idleMinutes": 10,
+      "talismanChance": 0.1,
+      "talismanMin": 1,
+      "talismanMax": 1,
+      "tokenChance": 0.3,
+      "tokenMin": 1,
+      "tokenMax": 1,
+      "equipChance": 0.05,
+      "equipMinQuality": 1,
+      "equipMaxQuality": 2,
+      "shardChance": 0,
+      "shardPool": "none"
+    },
+    {
+      "id": "iron",
+      "name": "铁箱",
+      "icon": "🧰",
+      "points": 10,
+      "idleMinutes": 30,
+      "talismanChance": 0.35,
+      "talismanMin": 1,
+      "talismanMax": 1,
+      "tokenChance": 1.0,
+      "tokenMin": 1,
+      "tokenMax": 2,
+      "equipChance": 0.15,
+      "equipMinQuality": 2,
+      "equipMaxQuality": 3,
+      "shardChance": 0.1,
+      "shardPool": "sr"
+    },
+    {
+      "id": "silver",
+      "name": "银箱",
+      "icon": "🪙",
+      "points": 20,
+      "idleMinutes": 90,
+      "talismanChance": 1.0,
+      "talismanMin": 1,
+      "talismanMax": 2,
+      "tokenChance": 1.0,
+      "tokenMin": 2,
+      "tokenMax": 3,
+      "equipChance": 0.25,
+      "equipMinQuality": 3,
+      "equipMaxQuality": 4,
+      "shardChance": 0.15,
+      "shardPool": "ssr"
+    },
+    {
+      "id": "gold",
+      "name": "金箱",
+      "icon": "👑",
+      "points": 50,
+      "idleMinutes": 240,
+      "talismanChance": 1.0,
+      "talismanMin": 3,
+      "talismanMax": 5,
+      "tokenChance": 1.0,
+      "tokenMin": 4,
+      "tokenMax": 6,
+      "equipChance": 0.3,
+      "equipMinQuality": 4,
+      "equipMaxQuality": 5,
+      "shardChance": 0.35,
+      "shardPool": "wishlist"
+    },
+    {
+      "id": "jade",
+      "name": "玉匣",
+      "icon": "💎",
+      "points": 100,
+      "idleMinutes": 480,
+      "talismanChance": 1.0,
+      "talismanMin": 6,
+      "talismanMax": 10,
+      "tokenChance": 1.0,
+      "tokenMin": 8,
+      "tokenMax": 12,
+      "equipChance": 1.0,
+      "equipMinQuality": 4,
+      "equipMaxQuality": 5,
+      "shardChance": 1.0,
+      "shardPool": "wishlist"
+    }
+  ],
+  "milestones": [
+    {
+      "points": 100,
+      "title": "百筹小成",
+      "talismans": 2,
+      "tokens": 2,
+      "bonusChestTier": "iron",
+      "bonusChestCount": 2,
+      "wishlistShards": 0
+    },
+    {
+      "points": 300,
+      "title": "三百聚义",
+      "talismans": 4,
+      "tokens": 4,
+      "bonusChestTier": "silver",
+      "bonusChestCount": 2,
+      "wishlistShards": 0
+    },
+    {
+      "points": 600,
+      "title": "六百丰登",
+      "talismans": 6,
+      "tokens": 8,
+      "bonusChestTier": "gold",
+      "bonusChestCount": 1,
+      "wishlistShards": 0
+    },
+    {
+      "points": 1000,
+      "title": "千分轮回",
+      "talismans": 10,
+      "tokens": 12,
+      "bonusChestTier": "jade",
+      "bonusChestCount": 1,
+      "wishlistShards": 1
+    }
+  ]
+}
