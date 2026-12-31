@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChestTier } from './engine/chests.ts';
 import type { DailyTaskId } from './engine/economy.ts';
 import { TOWER_MAX_FLOOR } from './engine/tower.ts';
@@ -71,24 +71,25 @@ import {
   toggleLineup,
   unequipItem,
 } from './state/gameState.ts';
-import BattleView from './ui/BattleView.tsx';
-import BlackMarketModal from './ui/BlackMarketModal.tsx';
 import BottomNav, { type TabId } from './ui/BottomNav.tsx';
-import ChestModal from './ui/ChestModal.tsx';
-import CodexTab from './ui/CodexTab.tsx';
-import ConvoyModal from './ui/ConvoyModal.tsx';
-import DailyTasksModal from './ui/DailyTasksModal.tsx';
-import EncounterModal from './ui/EncounterModal.tsx';
-import FormationModal from './ui/FormationModal.tsx';
-import GachaTab from './ui/GachaTab.tsx';
-import HeroesTab from './ui/HeroesTab.tsx';
 import JuyitangTab from './ui/JuyitangTab.tsx';
 import LoginScreen from './ui/LoginScreen.tsx';
-import OfflineModal from './ui/OfflineModal.tsx';
-import SevenDayModal from './ui/SevenDayModal.tsx';
 import TopBar from './ui/TopBar.tsx';
-import TowerModal from './ui/TowerModal.tsx';
-import WeeklyEventModal from './ui/WeeklyEventModal.tsx';
+
+const BattleView = lazy(() => import('./ui/BattleView.tsx'));
+const BlackMarketModal = lazy(() => import('./ui/BlackMarketModal.tsx'));
+const ChestModal = lazy(() => import('./ui/ChestModal.tsx'));
+const CodexTab = lazy(() => import('./ui/CodexTab.tsx'));
+const ConvoyModal = lazy(() => import('./ui/ConvoyModal.tsx'));
+const DailyTasksModal = lazy(() => import('./ui/DailyTasksModal.tsx'));
+const EncounterModal = lazy(() => import('./ui/EncounterModal.tsx'));
+const FormationModal = lazy(() => import('./ui/FormationModal.tsx'));
+const GachaTab = lazy(() => import('./ui/GachaTab.tsx'));
+const HeroesTab = lazy(() => import('./ui/HeroesTab.tsx'));
+const OfflineModal = lazy(() => import('./ui/OfflineModal.tsx'));
+const SevenDayModal = lazy(() => import('./ui/SevenDayModal.tsx'));
+const TowerModal = lazy(() => import('./ui/TowerModal.tsx'));
+const WeeklyEventModal = lazy(() => import('./ui/WeeklyEventModal.tsx'));
 
 export default function App() {
   const [registry, setRegistry] = useState<AccountRegistry>(() =>
@@ -723,49 +724,51 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'heroes' && (
-            <HeroesTab
-              state={state}
-              config={DEFAULT_CONFIG}
-              heroes={DEFAULT_HEROES}
-              onLevelUp={handleLevelUp}
-              onLevelUpBatch={handleLevelUpBatch}
-              onResetHero={handleResetHero}
-              onAutoEquipHero={handleAutoEquipHero}
-              onStarUp={handleStarUp}
-              onAscendHero={handleAscendHero}
-              onEquipItem={handleEquipItem}
-              onUnequipItem={handleUnequipItem}
-              onEnhanceEquip={handleEnhanceEquip}
-              onGachaEquip={handleGachaEquip}
-              onToggleLineup={handleToggleLineup}
-              onReplaceLineup={handleReplaceLineup}
-            />
-          )}
+          <Suspense fallback={<div className="paper-card muted-small">正在开启卷宗…</div>}>
+            {activeTab === 'heroes' && (
+              <HeroesTab
+                state={state}
+                config={DEFAULT_CONFIG}
+                heroes={DEFAULT_HEROES}
+                onLevelUp={handleLevelUp}
+                onLevelUpBatch={handleLevelUpBatch}
+                onResetHero={handleResetHero}
+                onAutoEquipHero={handleAutoEquipHero}
+                onStarUp={handleStarUp}
+                onAscendHero={handleAscendHero}
+                onEquipItem={handleEquipItem}
+                onUnequipItem={handleUnequipItem}
+                onEnhanceEquip={handleEnhanceEquip}
+                onGachaEquip={handleGachaEquip}
+                onToggleLineup={handleToggleLineup}
+                onReplaceLineup={handleReplaceLineup}
+              />
+            )}
 
-          {activeTab === 'gacha' && (
-            <GachaTab
-              state={state}
-              config={DEFAULT_CONFIG}
-              recentStorageKey={accountGachaRecentKey(activeAccount.id)}
-              onPull={handlePullGacha}
-              onSetWishlist={handleSetWishlist}
-              onExchangeRandomSr={handleExchangeMinionsRandomSr}
-              onExchangePick={handleExchangeMinionsPick}
-            />
-          )}
+            {activeTab === 'gacha' && (
+              <GachaTab
+                state={state}
+                config={DEFAULT_CONFIG}
+                recentStorageKey={accountGachaRecentKey(activeAccount.id)}
+                onPull={handlePullGacha}
+                onSetWishlist={handleSetWishlist}
+                onExchangeRandomSr={handleExchangeMinionsRandomSr}
+                onExchangePick={handleExchangeMinionsPick}
+              />
+            )}
 
-          {activeTab === 'codex' && (
-            <CodexTab
-              roster={state.roster}
-              codexClaimed={state.codexClaimed}
-              heroes={DEFAULT_HEROES}
-              onClaimHeroReward={handleClaimCodexHero}
-              onClaimMilestone={handleClaimCodexMilestone}
-              onClaimAllRewards={handleClaimAllCodex}
-              onResetSave={handleResetSave}
-            />
-          )}
+            {activeTab === 'codex' && (
+              <CodexTab
+                roster={state.roster}
+                codexClaimed={state.codexClaimed}
+                heroes={DEFAULT_HEROES}
+                onClaimHeroReward={handleClaimCodexHero}
+                onClaimMilestone={handleClaimCodexMilestone}
+                onClaimAllRewards={handleClaimAllCodex}
+                onResetSave={handleResetSave}
+              />
+            )}
+          </Suspense>
         </main>
 
         <BottomNav
@@ -774,6 +777,7 @@ export default function App() {
           onSelect={setActiveTab}
         />
 
+        <Suspense fallback={null}>
         {battleState && (
           <BattleView
             key={battleState.id}
@@ -910,6 +914,7 @@ export default function App() {
             onClose={() => setActiveEconModal(null)}
           />
         )}
+        </Suspense>
       </div>
     </div>
   );

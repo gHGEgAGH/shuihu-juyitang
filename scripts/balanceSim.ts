@@ -8,6 +8,7 @@ import {
   totalChestCount,
 } from '../src/engine/chests.ts';
 import { DEFAULT_ECONOMY_CONFIG } from '../src/engine/economy.ts';
+import { EVENTS_CONFIG, getWeeklyEventInfo } from '../src/engine/events.ts';
 import { TOWER_MAX_FLOOR, TOWER_UNLOCK_STAGE } from '../src/engine/tower.ts';
 import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 import {
@@ -17,13 +18,17 @@ import {
   autoArrangeLineupState,
   autoClimbTower,
   autoEquipBestForHero,
+  buyTokenExchangeOffer,
   challengeStage,
+  checkEncounterTrigger,
   claimAllCodexRewards,
   claimDailyMilestone,
   claimDailyTask,
   claimPendingIdle,
   claimQuickIdle,
+  claimSevenDayTask,
   claimTowerDailySalary,
+  claimWeeklyMilestone,
   collectIdle,
   createNewGame,
   enhanceEquip,
@@ -33,6 +38,7 @@ import {
   MINION_COST_PICK,
   openChestAction,
   pullGacha,
+  resolveEncounterAction,
   runConvoyChallenge,
   starUpHero,
   syncStateEconomy,
@@ -79,6 +85,10 @@ export interface DaySnapshot {
 export interface FullCurveSimResult {
   snapshots: DaySnapshot[];
   elapsedMs: number;
+  sevenDayClaimedCount: number;
+  weeklyMilestonesClaimed: number;
+  tokenExchangesBought: number;
+  encountersResolved: number;
 }
 
 const CORE_HERO_ID = 'hero-14'; // 武松（步战单核主 C）
@@ -227,6 +237,7 @@ function investSingleCore(state: PlayerState): PlayerState {
 function spendGachaAndRewards(
   state: PlayerState,
   rng: () => number,
+  now: number,
 ): PlayerState {
   let cur = state;
 
@@ -234,14 +245,14 @@ function spendGachaAndRewards(
   const codex = claimAllCodexRewards(cur, heroes);
   if (codex.ok) cur = codex.nextState;
 
-  // 2) 天书符十连 / 单抽（优先凑十连吃保底）
+  // 2) 天书符十连 / 单抽（传入 now 计入寻访周积分）
   while ((cur.talismans ?? 0) >= 10) {
-    const r = pullGacha(cur, 10, rng, config, heroes);
+    const r = pullGacha(cur, 10, rng, config, heroes, now);
     if (!r.ok) break;
     cur = r.nextState;
   }
   while ((cur.talismans ?? 0) >= 1 && cur.gacha.totalPulls >= 10) {
-    const r = pullGacha(cur, 1, rng, config, heroes);
+    const r = pullGacha(cur, 1, rng, config, heroes, now);
     if (!r.ok) break;
     cur = r.nextState;
   }
@@ -263,6 +274,7 @@ function spendGachaAndRewards(
 function openAllChests(
   state: PlayerState,
   rng: () => number,
+  now: number,
 ): { nextState: PlayerState; opened: number } {
   let cur = state;
   let opened = 0;
@@ -272,7 +284,16 @@ function openAllChests(
     for (const tier of CHEST_TIERS) {
       const cnt = bag[tier];
       if (cnt > 0) {
-        const res = openChestAction(cur, tier, 'all', rng, config, heroes, DEFAULT_EQUIPMENT);
+        const res = openChestAction(
+          cur,
+          tier,
+          'all',
+          rng,
+          config,
+          heroes,
+          DEFAULT_EQUIPMENT,
+          now,
+        );
         if (res.ok && res.outcome) {
           cur = res.nextState;
           opened += res.outcome.openedCount;
@@ -281,6 +302,58 @@ function openAllChests(
     }
   }
   return { nextState: cur, opened };
+}
+
+function claimP2EventsAndTokenSink(
+  state: PlayerState,
+  now: number,
+): {
+  nextState: PlayerState;
+  weeklyClaimedDelta: number;
+  tokenBoughtDelta: number;
+} {
+  let cur = state;
+  let weeklyClaimedDelta = 0;
+  let tokenBoughtDelta = 0;
+
+  // 1) 7 日聚义大礼：领取所有已解锁且达标任务
+  for (const t of EVENTS_CONFIG.sevenDayTasks) {
+    const res = claimSevenDayTask(cur, t.id, now, heroes, DEFAULT_EQUIPMENT);
+    if (res.ok) cur = res.nextState;
+  }
+
+  // 2) 军令兑换坊出口：全队均完成升阶或预留足够全队升阶军令后，再把溢出结余军令兑换为玉匣/金箱/天书符
+  const allLineupMaxAsc = cur.lineup.every(
+    (id) => (cur.roster[id]?.ascend ?? 0) >= config.ascendMax,
+  );
+  const reserveTokens = allLineupMaxAsc ? 40 : 450;
+  const priorityOffers = [
+    'tok-jade-chest',
+    'tok-gold-chest',
+    'tok-talismans',
+    'tok-silver-chest',
+  ];
+  for (const offerId of priorityOffers) {
+    for (let k = 0; k < 10; k += 1) {
+      if (cur.tokens <= reserveTokens) break;
+      const buy = buyTokenExchangeOffer(cur, offerId, now);
+      if (!buy.ok) break;
+      cur = buy.nextState;
+      tokenBoughtDelta += 1;
+    }
+  }
+
+  // 3) 3 周循环庆典：领取当周已达标里程碑
+  const weeklyInfo = getWeeklyEventInfo(now);
+  for (const ms of weeklyInfo.theme.milestones) {
+    const res = claimWeeklyMilestone(cur, ms.id, now, heroes, DEFAULT_EQUIPMENT);
+    if (res.ok) {
+      cur = res.nextState;
+      weeklyClaimedDelta += 1;
+    }
+  }
+
+  return { nextState: cur, weeklyClaimedDelta, tokenBoughtDelta };
 }
 
 function pushMainStages(state: PlayerState, rng: () => number, maxSteps = 30): PlayerState {
@@ -314,6 +387,9 @@ export function runFullCurveSim(days = 30, seed = 20261231): FullCurveSimResult 
     rng,
   );
   let totalChestsOpened = 0;
+  let weeklyMilestonesClaimed = 0;
+  let tokenExchangesBought = 0;
+  let encountersResolved = 0;
   const snapshots: DaySnapshot[] = [];
 
   for (let day = 1; day <= days; day += 1) {
@@ -333,13 +409,20 @@ export function runFullCurveSim(days = 30, seed = 20261231): FullCurveSimResult 
     const sal = claimTowerDailySalary(state, now);
     if (sal.ok) state = sal.nextState;
 
-    // 循环：开箱 → 抽卡/换将/图鉴 → 单核养成 → 推主线 → 爬塔（每日 3 轮成长正反馈）
+    // 循环：开箱 → 抽卡/换将/图鉴 → 7日/周活动/军令兑换 → 单核养成 → 推主线 → 爬塔
     for (let wave = 0; wave < 3; wave += 1) {
-      const o = openAllChests(state, rng);
+      const o = openAllChests(state, rng, now);
       state = o.nextState;
       totalChestsOpened += o.opened;
 
-      state = spendGachaAndRewards(state, rng);
+      state = spendGachaAndRewards(state, rng, now);
+      state = investSingleCore(state);
+
+      const ev = claimP2EventsAndTokenSink(state, now);
+      state = ev.nextState;
+      weeklyMilestonesClaimed += ev.weeklyClaimedDelta;
+      tokenExchangesBought += ev.tokenBoughtDelta;
+
       state = investSingleCore(state);
       state = pushMainStages(state, rng, 25);
 
@@ -375,15 +458,28 @@ export function runFullCurveSim(days = 30, seed = 20261231): FullCurveSimResult 
       if (cm.ok) state = cm.nextState;
     }
 
-    // 晚间再收 1 次 8 小时白班挂机 + 收尾开箱养成推进
+    // 晚间再收 1 次 8 小时白班挂机 + 江湖奇遇被动检测 + 收尾开箱养成推进
     now += 8 * 3600 * 1000;
     const eveIdle = collectIdle(state, now, rng, config);
     state = claimPendingIdle(eveIdle.nextState, now, config).nextState;
 
-    const o2 = openAllChests(state, rng);
+    const enc = checkEncounterTrigger(state, now, rng);
+    if (enc.triggered) {
+      const resEnc = resolveEncounterAction(enc.nextState, day % 2 === 0 ? 0 : 1, now, config);
+      if (resEnc.ok) {
+        state = resEnc.nextState;
+        encountersResolved += 1;
+      }
+    }
+
+    const o2 = openAllChests(state, rng, now);
     state = o2.nextState;
     totalChestsOpened += o2.opened;
-    state = spendGachaAndRewards(state, rng);
+    state = spendGachaAndRewards(state, rng, now);
+    const ev2 = claimP2EventsAndTokenSink(state, now);
+    state = ev2.nextState;
+    weeklyMilestonesClaimed += ev2.weeklyClaimedDelta;
+    tokenExchangesBought += ev2.tokenBoughtDelta;
     state = investSingleCore(state);
     state = pushMainStages(state, rng, 20);
     if (state.maxStage >= TOWER_UNLOCK_STAGE && (state.towerMaxFloor ?? 0) < TOWER_MAX_FLOOR) {
@@ -418,6 +514,10 @@ export function runFullCurveSim(days = 30, seed = 20261231): FullCurveSimResult 
   return {
     snapshots,
     elapsedMs: performance.now() - tStart,
+    sevenDayClaimedCount: state.sevenDayClaimed?.length ?? 0,
+    weeklyMilestonesClaimed,
+    tokenExchangesBought,
+    encountersResolved,
   };
 }
 
@@ -436,7 +536,7 @@ const isDirectRun =
 if (isDirectRun) {
   const res = runFullCurveSim(30, 20261231);
   const checkpoints = new Set([1, 3, 7, 14, 21, 30]);
-  console.log('\n=== 《水浒·聚义堂》P1 全闭环数值模拟（20★ / 12阶 / Lv.240 / 5A单核 / 6A天书符） ===');
+  console.log('\n=== 《水浒·聚义堂》P2 全闭环数值模拟（20★/12阶/60好汉 + 7日礼/3周活动/军令兑换/阵营克制/小羁绊/奇遇） ===');
   console.log(
     '天数 | 主线关 | 试炼塔 | 主C练度(级/星/境/阶) | 队伍战力 | 累计抽数 | 开箱/轮 | 生辰最高伤',
   );
@@ -457,6 +557,9 @@ if (isDirectRun) {
   const d30 = res.snapshots[res.snapshots.length - 1];
   console.log('-'.repeat(92));
   console.log(
-    `模拟耗时 ${res.elapsedMs.toFixed(0)}ms | D30 剩余资源：银两 ${formatNum(d30.silver)} / 军令 ${d30.tokens} / 天书符 ${d30.talismans}\n`,
+    `模拟耗时 ${res.elapsedMs.toFixed(0)}ms | D30 剩余资源：银两 ${formatNum(d30.silver)} / 军令 ${d30.tokens} / 天书符 ${d30.talismans}`,
+  );
+  console.log(
+    `P2 活动指标：7日任务领 ${res.sevenDayClaimedCount}/21 项 | 周庆典里程碑 ${res.weeklyMilestonesClaimed} 次 | 军令兑换 ${res.tokenExchangesBought} 次 | 奇遇处理 ${res.encountersResolved} 次\n`,
   );
 }

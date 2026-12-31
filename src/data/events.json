@@ -1,32 +1,32 @@
 {
   "sevenDayTasks": [
     { "id": "d1-login", "day": 1, "title": "初登聚义堂", "desc": "创建账号并开启水浒征途", "metric": "loginDay", "target": 1, "reward": { "talismans": 3, "chestTier": "iron", "chestCount": 2 } },
-    { "id": "d1-stage", "day": 1, "title": "首破祝家庄", "desc": "主线通关第 5 关", "metric": "maxStage", "target": 5, "reward": { "talismans": 3, "tokens": 4 } },
-    { "id": "d1-gacha", "day": 1, "title": "初悟天书", "desc": "累计石碣寻访 10 次", "metric": "totalPulls", "target": 10, "reward": { "wishlistShards": 1, "talismans": 2 } },
+    { "id": "d1-stage", "day": 1, "title": "首破祝家庄", "desc": "主线通关第 5 关", "metric": "maxStage", "target": 5, "reward": { "talismans": 2, "tokens": 4 } },
+    { "id": "d1-gacha", "day": 1, "title": "初悟天书", "desc": "累计石碣寻访 10 次", "metric": "totalPulls", "target": 10, "reward": { "wishlistShards": 1, "talismans": 1 } },
 
-    { "id": "d2-stage", "day": 2, "title": "进军曾头市", "desc": "主线通关第 15 关", "metric": "maxStage", "target": 15, "reward": { "talismans": 3, "chestTier": "silver", "chestCount": 1 } },
-    { "id": "d2-tower", "day": 2, "title": "初登试炼塔", "desc": "聚义试炼塔通关第 5 层", "metric": "towerMaxFloor", "target": 5, "reward": { "tokens": 6, "talismans": 2 } },
+    { "id": "d2-stage", "day": 2, "title": "进军曾头市", "desc": "主线通关第 15 关", "metric": "maxStage", "target": 15, "reward": { "talismans": 2, "chestTier": "silver", "chestCount": 1 } },
+    { "id": "d2-tower", "day": 2, "title": "初登试炼塔", "desc": "聚义试炼塔通关第 5 层", "metric": "towerMaxFloor", "target": 5, "reward": { "tokens": 6, "talismans": 1 } },
     { "id": "d2-ascend", "day": 2, "title": "一阶破境", "desc": "任意好汉升至 1 阶以上", "metric": "maxAscend", "target": 1, "reward": { "silver": 5000, "tokens": 4 } },
 
-    { "id": "d3-stage", "day": 3, "title": "踏平东平府", "desc": "主线通关第 30 关", "metric": "maxStage", "target": 30, "reward": { "equipQuality": 4, "talismans": 4 } },
-    { "id": "d3-star", "day": 3, "title": "新锐三阶星", "desc": "任意好汉升至 3★ 以上", "metric": "maxStar", "target": 3, "reward": { "chestTier": "silver", "chestCount": 2, "talismans": 2 } },
+    { "id": "d3-stage", "day": 3, "title": "踏平东平府", "desc": "主线通关第 30 关", "metric": "maxStage", "target": 30, "reward": { "equipQuality": 4, "talismans": 2 } },
+    { "id": "d3-star", "day": 3, "title": "新锐三阶星", "desc": "任意好汉升至 3★ 以上", "metric": "maxStar", "target": 3, "reward": { "chestTier": "silver", "chestCount": 1, "talismans": 2 } },
     { "id": "d3-convoy", "day": 3, "title": "黄泥冈劫镖", "desc": "生辰纲最高伤害达到 20,000", "metric": "convoyBest", "target": 20000, "reward": { "tokens": 8, "chestTier": "iron", "chestCount": 2 } },
 
-    { "id": "d4-stage", "day": 4, "title": "保卫金沙滩", "desc": "主线通关第 50 关", "metric": "maxStage", "target": 50, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 3 } },
-    { "id": "d4-tower", "day": 4, "title": "试炼二十重", "desc": "聚义试炼塔通关第 20 层", "metric": "towerMaxFloor", "target": 20, "reward": { "tokens": 10, "talismans": 3 } },
-    { "id": "d4-chest", "day": 4, "title": "开箱有礼", "desc": "累计开启 20 个梁山宝箱", "metric": "chestsOpened", "target": 20, "reward": { "chestTier": "silver", "chestCount": 2, "talismans": 2 } },
+    { "id": "d4-stage", "day": 4, "title": "保卫金沙滩", "desc": "主线通关第 50 关", "metric": "maxStage", "target": 50, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 2 } },
+    { "id": "d4-tower", "day": 4, "title": "试炼二十重", "desc": "聚义试炼塔通关第 20 层", "metric": "towerMaxFloor", "target": 20, "reward": { "tokens": 10, "talismans": 2 } },
+    { "id": "d4-chest", "day": 4, "title": "开箱有礼", "desc": "累计开启 20 个梁山宝箱", "metric": "chestsOpened", "target": 20, "reward": { "chestTier": "silver", "chestCount": 1, "talismans": 2 } },
 
     { "id": "d5-stage", "day": 5, "title": "破禁军大阵", "desc": "主线通关第 70 关", "metric": "maxStage", "target": 70, "reward": { "chestTier": "gold", "chestCount": 1, "tokens": 12 } },
-    { "id": "d5-star", "day": 5, "title": "梁山骁将", "desc": "任意好汉破境至 5★（二境微芒）", "metric": "maxStar", "target": 5, "reward": { "wishlistShards": 1, "talismans": 4 } },
-    { "id": "d5-codex", "day": 5, "title": "群英荟萃", "desc": "收录 15 位梁山好汉", "metric": "ownedHeroes", "target": 15, "reward": { "talismans": 4, "chestTier": "silver", "chestCount": 2 } },
+    { "id": "d5-star", "day": 5, "title": "梁山骁将", "desc": "任意好汉破境至 5★（二境微芒）", "metric": "maxStar", "target": 5, "reward": { "talismans": 3, "chestTier": "silver", "chestCount": 1 } },
+    { "id": "d5-codex", "day": 5, "title": "群英荟萃", "desc": "收录 15 位梁山好汉", "metric": "ownedHeroes", "target": 15, "reward": { "talismans": 2, "chestTier": "silver", "chestCount": 1 } },
 
-    { "id": "d6-stage", "day": 6, "title": "平叛南北", "desc": "主线通关第 90 关", "metric": "maxStage", "target": 90, "reward": { "chestTier": "gold", "chestCount": 2, "talismans": 5 } },
-    { "id": "d6-tower", "day": 6, "title": "试炼四十层", "desc": "聚义试炼塔通关第 40 层", "metric": "towerMaxFloor", "target": 40, "reward": { "tokens": 15, "talismans": 4 } },
-    { "id": "d6-ascend", "day": 6, "title": "破釜沉舟", "desc": "任意好汉升至 4 阶解锁锁血", "metric": "maxAscend", "target": 4, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 3 } },
+    { "id": "d6-stage", "day": 6, "title": "平叛南北", "desc": "主线通关第 90 关", "metric": "maxStage", "target": 90, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 3 } },
+    { "id": "d6-tower", "day": 6, "title": "试炼四十层", "desc": "聚义试炼塔通关第 40 层", "metric": "towerMaxFloor", "target": 40, "reward": { "tokens": 15, "talismans": 2 } },
+    { "id": "d6-ascend", "day": 6, "title": "破釜沉舟", "desc": "任意好汉升至 4 阶解锁锁血", "metric": "maxAscend", "target": 4, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 2 } },
 
-    { "id": "d7-stage", "day": 7, "title": "百回终章", "desc": "主线通关第 100 关", "metric": "maxStage", "target": 100, "reward": { "chestTier": "jade", "chestCount": 1, "talismans": 6 } },
-    { "id": "d7-tower", "day": 7, "title": "景阳虎威", "desc": "聚义试炼塔通关第 50 层", "metric": "towerMaxFloor", "target": 50, "reward": { "wishlistShards": 1, "chestTier": "gold", "chestCount": 1 } },
-    { "id": "d7-gacha", "day": 7, "title": "百抽聚义", "desc": "累计石碣寻访 100 次", "metric": "totalPulls", "target": 100, "reward": { "wishlistShards": 1, "talismans": 5, "chestTier": "jade", "chestCount": 1 } }
+    { "id": "d7-stage", "day": 7, "title": "百回终章", "desc": "主线通关第 100 关", "metric": "maxStage", "target": 100, "reward": { "chestTier": "jade", "chestCount": 1, "talismans": 4 } },
+    { "id": "d7-tower", "day": 7, "title": "景阳虎威", "desc": "聚义试炼塔通关第 50 层", "metric": "towerMaxFloor", "target": 50, "reward": { "chestTier": "gold", "chestCount": 1, "talismans": 3 } },
+    { "id": "d7-gacha", "day": 7, "title": "百抽聚义", "desc": "累计石碣寻访 100 次", "metric": "totalPulls", "target": 100, "reward": { "wishlistShards": 1, "talismans": 4 } }
   ],
   "weeklyThemes": {
     "chest_week": {
@@ -36,11 +36,11 @@
       "desc": "本周开启任意梁山宝箱，庆典积分按 1.5 倍暴涨！达标狂送金玉宝箱与主心愿碎片。",
       "scoreUnit": "开箱庆典分",
       "milestones": [
-        { "id": "cw-1", "target": 200, "title": "初开宝库", "reward": { "talismans": 3, "chestTier": "iron", "chestCount": 3 } },
-        { "id": "cw-2", "target": 500, "title": "宝气冲霄", "reward": { "talismans": 5, "chestTier": "silver", "chestCount": 2 } },
-        { "id": "cw-3", "target": 1000, "title": "千分聚宝", "reward": { "talismans": 8, "chestTier": "gold", "chestCount": 1 } },
-        { "id": "cw-4", "target": 2000, "title": "金玉满堂", "reward": { "talismans": 10, "chestTier": "gold", "chestCount": 2, "wishlistShards": 1 } },
-        { "id": "cw-5", "target": 3500, "title": "水泊宝王", "reward": { "talismans": 12, "chestTier": "jade", "chestCount": 1, "wishlistShards": 1 } }
+        { "id": "cw-1", "target": 200, "title": "初开宝库", "reward": { "talismans": 2, "chestTier": "iron", "chestCount": 2 } },
+        { "id": "cw-2", "target": 600, "title": "宝气冲霄", "reward": { "talismans": 3, "chestTier": "silver", "chestCount": 2 } },
+        { "id": "cw-3", "target": 1500, "title": "千分聚宝", "reward": { "talismans": 4, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "cw-4", "target": 3000, "title": "金玉满堂", "reward": { "talismans": 5, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "cw-5", "target": 5000, "title": "水泊宝王", "reward": { "talismans": 6, "chestTier": "jade", "chestCount": 1, "wishlistShards": 1 } }
       ]
     },
     "gacha_week": {
@@ -50,11 +50,11 @@
       "desc": "本周在石碣天书每抽 1 次即计 1 寻访分！囤符集中十连，直接返还天书符与主心愿本体碎片。",
       "scoreUnit": "寻访次数",
       "milestones": [
-        { "id": "gw-1", "target": 30, "title": "三十天书", "reward": { "talismans": 4, "chestTier": "silver", "chestCount": 1 } },
-        { "id": "gw-2", "target": 60, "title": "六十聚义", "reward": { "talismans": 6, "chestTier": "silver", "chestCount": 2 } },
-        { "id": "gw-3", "target": 100, "title": "百抽天罡", "reward": { "talismans": 8, "wishlistShards": 1 } },
-        { "id": "gw-4", "target": 180, "title": "星宿齐鸣", "reward": { "talismans": 10, "chestTier": "gold", "chestCount": 2 } },
-        { "id": "gw-5", "target": 300, "title": "替天寻访", "reward": { "talismans": 15, "chestTier": "jade", "chestCount": 1, "wishlistShards": 2 } }
+        { "id": "gw-1", "target": 30, "title": "三十天书", "reward": { "talismans": 2, "chestTier": "silver", "chestCount": 1 } },
+        { "id": "gw-2", "target": 80, "title": "八十聚义", "reward": { "talismans": 3, "chestTier": "silver", "chestCount": 1 } },
+        { "id": "gw-3", "target": 150, "title": "百抽天罡", "reward": { "talismans": 4, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "gw-4", "target": 260, "title": "星宿齐鸣", "reward": { "talismans": 5, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "gw-5", "target": 400, "title": "替天寻访", "reward": { "talismans": 8, "chestTier": "jade", "chestCount": 1, "wishlistShards": 1 } }
       ]
     },
     "market_week": {
@@ -64,11 +64,11 @@
       "desc": "本周开启鬼市 3 折限量珍宝，且常驻「军令兑换坊」全场 7 折特惠！消费或兑换均可累计鬼市积分。",
       "scoreUnit": "鬼市消费分",
       "milestones": [
-        { "id": "mw-1", "target": 50, "title": "初逛鬼市", "reward": { "talismans": 3, "chestTier": "iron", "chestCount": 2 } },
-        { "id": "mw-2", "target": 150, "title": "识货行家", "reward": { "talismans": 5, "chestTier": "silver", "chestCount": 2 } },
-        { "id": "mw-3", "target": 300, "title": "鬼市豪客", "reward": { "talismans": 8, "chestTier": "gold", "chestCount": 1 } },
-        { "id": "mw-4", "target": 600, "title": "千金散尽", "reward": { "talismans": 10, "chestTier": "gold", "chestCount": 2, "wishlistShards": 1 } },
-        { "id": "mw-5", "target": 1000, "title": "鬼市东家", "reward": { "talismans": 12, "chestTier": "jade", "chestCount": 1, "wishlistShards": 1 } }
+        { "id": "mw-1", "target": 50, "title": "初逛鬼市", "reward": { "talismans": 2, "chestTier": "iron", "chestCount": 2 } },
+        { "id": "mw-2", "target": 180, "title": "识货行家", "reward": { "talismans": 3, "chestTier": "silver", "chestCount": 1 } },
+        { "id": "mw-3", "target": 400, "title": "鬼市豪客", "reward": { "talismans": 4, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "mw-4", "target": 800, "title": "千金散尽", "reward": { "talismans": 5, "chestTier": "gold", "chestCount": 1 } },
+        { "id": "mw-5", "target": 1200, "title": "鬼市东家", "reward": { "talismans": 6, "chestTier": "jade", "chestCount": 1, "wishlistShards": 1 } }
       ]
     }
   },
