@@ -37,7 +37,7 @@ test('cutoutUrl encodes hero names with BASE_URL prefix and handles blank input'
 });
 
 test('all 48 original heroes resolve to existing cutout webp files and new 地煞 fall back gracefully', () => {
-  assert.equal(heroes.length, 60);
+  assert.equal(heroes.length, 108);
   const original48 = heroes.slice(0, 48);
   const batch1Disha = heroes.slice(48);
   for (const hero of original48) {

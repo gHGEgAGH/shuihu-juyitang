@@ -46,10 +46,10 @@ test('codex.json has 108 entries with unique consecutive codex-001..codex-108 ID
   assert.equal(dishaCount, 72);
 });
 
-test('all 60 playable heroes in heroes.json are covered exactly once and playable flags are consistent', () => {
+test('all 108 playable heroes in heroes.json are covered exactly once and playable flags are consistent', () => {
   const heroMap = new Map(heroes.map((h) => [h.id, h]));
   const playableEntries = codex.filter((c) => c.playable);
-  assert.equal(playableEntries.length, 60);
+  assert.equal(playableEntries.length, 108);
 
   const coveredHeroIds = new Set<string>();
   for (const entry of codex) {

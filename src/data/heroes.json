@@ -7,8 +7,19 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "辅助·增益",
-    "base": { "atk": 125, "hp": 1150, "def": 75, "spd": 100 },
-    "skill": { "name": "及时雨", "type": "加攻", "target": "ally_all", "power": 0.25, "effect": "atkUp" }
+    "base": {
+      "atk": 125,
+      "hp": 1150,
+      "def": 75,
+      "spd": 100
+    },
+    "skill": {
+      "name": "及时雨",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.25,
+      "effect": "atkUp"
+    }
   },
   {
     "id": "hero-02",
@@ -18,8 +29,20 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "输出·核心",
-    "base": { "atk": 180, "hp": 1250, "def": 80, "spd": 108 },
-    "skill": { "name": "玉麒麟", "type": "单体", "target": "enemy_single", "power": 2.2, "effect": "defDown", "effectChance": 0.8 }
+    "base": {
+      "atk": 180,
+      "hp": 1250,
+      "def": 80,
+      "spd": 108
+    },
+    "skill": {
+      "name": "玉麒麟",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 2.2,
+      "effect": "defDown",
+      "effectChance": 0.8
+    }
   },
   {
     "id": "hero-03",
@@ -29,8 +52,20 @@
     "faction": "智谋",
     "rarity": "SSR",
     "role": "控制",
-    "base": { "atk": 130, "hp": 1000, "def": 65, "spd": 114 },
-    "skill": { "name": "智多星", "type": "眩晕", "target": "enemy_all", "power": 0.85, "effect": "stun", "effectChance": 0.45 }
+    "base": {
+      "atk": 130,
+      "hp": 1000,
+      "def": 65,
+      "spd": 114
+    },
+    "skill": {
+      "name": "智多星",
+      "type": "眩晕",
+      "target": "enemy_all",
+      "power": 0.85,
+      "effect": "stun",
+      "effectChance": 0.45
+    }
   },
   {
     "id": "hero-04",
@@ -40,8 +75,18 @@
     "faction": "智谋",
     "rarity": "SSR",
     "role": "法术群攻",
-    "base": { "atk": 170, "hp": 980, "def": 60, "spd": 106 },
-    "skill": { "name": "入云龙", "type": "群攻", "target": "enemy_all", "power": 1.25 }
+    "base": {
+      "atk": 170,
+      "hp": 980,
+      "def": 60,
+      "spd": 106
+    },
+    "skill": {
+      "name": "入云龙",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.25
+    }
   },
   {
     "id": "hero-05",
@@ -51,8 +96,19 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "前排坦克",
-    "base": { "atk": 135, "hp": 1480, "def": 108, "spd": 88 },
-    "skill": { "name": "青龙偃月", "type": "群攻", "target": "enemy_all", "power": 1.0, "effect": "taunt" }
+    "base": {
+      "atk": 135,
+      "hp": 1480,
+      "def": 108,
+      "spd": 88
+    },
+    "skill": {
+      "name": "青龙偃月",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1,
+      "effect": "taunt"
+    }
   },
   {
     "id": "hero-06",
@@ -62,8 +118,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 175, "hp": 1180, "def": 75, "spd": 110 },
-    "skill": { "name": "豹子头", "type": "单体", "target": "enemy_single", "power": 2.15 }
+    "base": {
+      "atk": 175,
+      "hp": 1180,
+      "def": 75,
+      "spd": 110
+    },
+    "skill": {
+      "name": "豹子头",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 2.15
+    }
   },
   {
     "id": "hero-07",
@@ -73,8 +139,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "群攻输出",
-    "base": { "atk": 165, "hp": 1150, "def": 72, "spd": 102 },
-    "skill": { "name": "狼牙棒", "type": "群攻", "target": "enemy_all", "power": 1.2 }
+    "base": {
+      "atk": 165,
+      "hp": 1150,
+      "def": 72,
+      "spd": 102
+    },
+    "skill": {
+      "name": "狼牙棒",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.2
+    }
   },
   {
     "id": "hero-08",
@@ -84,8 +160,19 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "坦克",
-    "base": { "atk": 130, "hp": 1450, "def": 105, "spd": 86 },
-    "skill": { "name": "双鞭", "type": "护盾", "target": "self", "power": 1.8, "effect": "counter" }
+    "base": {
+      "atk": 130,
+      "hp": 1450,
+      "def": 105,
+      "spd": 86
+    },
+    "skill": {
+      "name": "双鞭",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.8,
+      "effect": "counter"
+    }
   },
   {
     "id": "hero-09",
@@ -95,8 +182,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "远程输出",
-    "base": { "atk": 168, "hp": 960, "def": 58, "spd": 118 },
-    "skill": { "name": "小李广", "type": "切后排", "target": "enemy_back", "power": 2.0 }
+    "base": {
+      "atk": 168,
+      "hp": 960,
+      "def": 58,
+      "spd": 118
+    },
+    "skill": {
+      "name": "小李广",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 2
+    }
   },
   {
     "id": "hero-10",
@@ -106,8 +203,19 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "辅助·怒气",
-    "base": { "atk": 120, "hp": 1120, "def": 74, "spd": 108 },
-    "skill": { "name": "小旋风", "type": "加攻", "target": "ally_all", "power": 0.15, "effect": "rageUp" }
+    "base": {
+      "atk": 120,
+      "hp": 1120,
+      "def": 74,
+      "spd": 108
+    },
+    "skill": {
+      "name": "小旋风",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.15,
+      "effect": "rageUp"
+    }
   },
   {
     "id": "hero-11",
@@ -117,8 +225,18 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "辅助·护盾",
-    "base": { "atk": 125, "hp": 1280, "def": 92, "spd": 96 },
-    "skill": { "name": "扑天雕", "type": "护盾", "target": "ally_all", "power": 1.1 }
+    "base": {
+      "atk": 125,
+      "hp": 1280,
+      "def": 92,
+      "spd": 96
+    },
+    "skill": {
+      "name": "扑天雕",
+      "type": "护盾",
+      "target": "ally_all",
+      "power": 1.1
+    }
   },
   {
     "id": "hero-12",
@@ -128,8 +246,19 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "前排坦克",
-    "base": { "atk": 128, "hp": 1460, "def": 106, "spd": 84 },
-    "skill": { "name": "美髯公", "type": "护盾", "target": "self", "power": 2.0, "effect": "reflect" }
+    "base": {
+      "atk": 128,
+      "hp": 1460,
+      "def": 106,
+      "spd": 84
+    },
+    "skill": {
+      "name": "美髯公",
+      "type": "护盾",
+      "target": "self",
+      "power": 2,
+      "effect": "reflect"
+    }
   },
   {
     "id": "hero-13",
@@ -139,8 +268,19 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "坦克",
-    "base": { "atk": 142, "hp": 1500, "def": 102, "spd": 85 },
-    "skill": { "name": "倒拔垂杨柳", "type": "群攻", "target": "enemy_all", "power": 1.05, "effect": "healSelf" }
+    "base": {
+      "atk": 142,
+      "hp": 1500,
+      "def": 102,
+      "spd": 85
+    },
+    "skill": {
+      "name": "倒拔垂杨柳",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.05,
+      "effect": "healSelf"
+    }
   },
   {
     "id": "hero-14",
@@ -150,8 +290,19 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 160, "hp": 1200, "def": 70, "spd": 105 },
-    "skill": { "name": "行者", "type": "单体", "target": "enemy_single", "power": 2.0, "effect": "execute" }
+    "base": {
+      "atk": 160,
+      "hp": 1200,
+      "def": 70,
+      "spd": 105
+    },
+    "skill": {
+      "name": "行者",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 2,
+      "effect": "execute"
+    }
   },
   {
     "id": "hero-15",
@@ -161,8 +312,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "速度输出",
-    "base": { "atk": 158, "hp": 1060, "def": 66, "spd": 120 },
-    "skill": { "name": "双枪将", "type": "连击", "target": "enemy_single", "power": 2.1 }
+    "base": {
+      "atk": 158,
+      "hp": 1060,
+      "def": 66,
+      "spd": 120
+    },
+    "skill": {
+      "name": "双枪将",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 2.1
+    }
   },
   {
     "id": "hero-16",
@@ -172,8 +333,20 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "控制",
-    "base": { "atk": 145, "hp": 1020, "def": 64, "spd": 116 },
-    "skill": { "name": "飞石", "type": "眩晕", "target": "enemy_single", "power": 1.5, "effect": "stun", "effectChance": 0.85 }
+    "base": {
+      "atk": 145,
+      "hp": 1020,
+      "def": 64,
+      "spd": 116
+    },
+    "skill": {
+      "name": "飞石",
+      "type": "眩晕",
+      "target": "enemy_single",
+      "power": 1.5,
+      "effect": "stun",
+      "effectChance": 0.85
+    }
   },
   {
     "id": "hero-17",
@@ -183,8 +356,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 166, "hp": 1160, "def": 78, "spd": 100 },
-    "skill": { "name": "青面兽", "type": "单体", "target": "enemy_single", "power": 2.05 }
+    "base": {
+      "atk": 166,
+      "hp": 1160,
+      "def": 78,
+      "spd": 100
+    },
+    "skill": {
+      "name": "青面兽",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 2.05
+    }
   },
   {
     "id": "hero-18",
@@ -194,8 +377,18 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "坦克",
-    "base": { "atk": 126, "hp": 1420, "def": 110, "spd": 85 },
-    "skill": { "name": "金枪手", "type": "护盾", "target": "ally_all", "power": 1.05 }
+    "base": {
+      "atk": 126,
+      "hp": 1420,
+      "def": 110,
+      "spd": 85
+    },
+    "skill": {
+      "name": "金枪手",
+      "type": "护盾",
+      "target": "ally_all",
+      "power": 1.05
+    }
   },
   {
     "id": "hero-19",
@@ -205,8 +398,19 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 164, "hp": 1140, "def": 72, "spd": 104 },
-    "skill": { "name": "急先锋", "type": "加攻", "target": "self", "power": 0.4, "effect": "atkUp" }
+    "base": {
+      "atk": 164,
+      "hp": 1140,
+      "def": 72,
+      "spd": 104
+    },
+    "skill": {
+      "name": "急先锋",
+      "type": "加攻",
+      "target": "self",
+      "power": 0.4,
+      "effect": "atkUp"
+    }
   },
   {
     "id": "hero-20",
@@ -216,8 +420,19 @@
     "faction": "智谋",
     "rarity": "SSR",
     "role": "速度辅助",
-    "base": { "atk": 118, "hp": 1020, "def": 65, "spd": 125 },
-    "skill": { "name": "神行太保", "type": "加攻", "target": "ally_all", "power": 0.15, "effect": "spdUp" }
+    "base": {
+      "atk": 118,
+      "hp": 1020,
+      "def": 65,
+      "spd": 125
+    },
+    "skill": {
+      "name": "神行太保",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.15,
+      "effect": "spdUp"
+    }
   },
   {
     "id": "hero-21",
@@ -227,8 +442,18 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 162, "hp": 1120, "def": 68, "spd": 102 },
-    "skill": { "name": "赤发鬼", "type": "连击", "target": "enemy_single", "power": 2.05 }
+    "base": {
+      "atk": 162,
+      "hp": 1120,
+      "def": 68,
+      "spd": 102
+    },
+    "skill": {
+      "name": "赤发鬼",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 2.05
+    }
   },
   {
     "id": "hero-22",
@@ -238,8 +463,19 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "群攻输出",
-    "base": { "atk": 176, "hp": 1180, "def": 58, "spd": 96 },
-    "skill": { "name": "黑旋风", "type": "群攻", "target": "enemy_all", "power": 1.35, "effect": "selfDamage" }
+    "base": {
+      "atk": 176,
+      "hp": 1180,
+      "def": 58,
+      "spd": 96
+    },
+    "skill": {
+      "name": "黑旋风",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.35,
+      "effect": "selfDamage"
+    }
   },
   {
     "id": "hero-23",
@@ -249,8 +485,20 @@
     "faction": "马军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 160, "hp": 1140, "def": 74, "spd": 108 },
-    "skill": { "name": "九纹龙", "type": "连击", "target": "enemy_single", "power": 2.0, "effect": "poison", "effectChance": 0.6 }
+    "base": {
+      "atk": 160,
+      "hp": 1140,
+      "def": 74,
+      "spd": 108
+    },
+    "skill": {
+      "name": "九纹龙",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 2,
+      "effect": "poison",
+      "effectChance": 0.6
+    }
   },
   {
     "id": "hero-24",
@@ -260,8 +508,19 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "前排坦克",
-    "base": { "atk": 132, "hp": 1440, "def": 104, "spd": 82 },
-    "skill": { "name": "没遮拦", "type": "护盾", "target": "self", "power": 1.9, "effect": "taunt" }
+    "base": {
+      "atk": 132,
+      "hp": 1440,
+      "def": 104,
+      "spd": 82
+    },
+    "skill": {
+      "name": "没遮拦",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.9,
+      "effect": "taunt"
+    }
   },
   {
     "id": "hero-25",
@@ -271,8 +530,18 @@
     "faction": "聚义",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 156, "hp": 1160, "def": 76, "spd": 100 },
-    "skill": { "name": "插翅虎", "type": "连击", "target": "enemy_single", "power": 1.95 }
+    "base": {
+      "atk": 156,
+      "hp": 1160,
+      "def": 76,
+      "spd": 100
+    },
+    "skill": {
+      "name": "插翅虎",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.95
+    }
   },
   {
     "id": "hero-26",
@@ -282,8 +551,20 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "控制·辅助",
-    "base": { "atk": 140, "hp": 1220, "def": 82, "spd": 106 },
-    "skill": { "name": "混江龙", "type": "群攻", "target": "enemy_all", "power": 1.1, "effect": "spdDown", "effectChance": 0.7 }
+    "base": {
+      "atk": 140,
+      "hp": 1220,
+      "def": 82,
+      "spd": 106
+    },
+    "skill": {
+      "name": "混江龙",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.1,
+      "effect": "spdDown",
+      "effectChance": 0.7
+    }
   },
   {
     "id": "hero-27",
@@ -293,8 +574,18 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 158, "hp": 1240, "def": 80, "spd": 94 },
-    "skill": { "name": "立地太岁", "type": "群攻", "target": "enemy_all", "power": 1.18 }
+    "base": {
+      "atk": 158,
+      "hp": 1240,
+      "def": 80,
+      "spd": 94
+    },
+    "skill": {
+      "name": "立地太岁",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.18
+    }
   },
   {
     "id": "hero-28",
@@ -304,8 +595,18 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 160, "hp": 1100, "def": 70, "spd": 104 },
-    "skill": { "name": "船火儿", "type": "单体", "target": "enemy_single", "power": 1.95 }
+    "base": {
+      "atk": 160,
+      "hp": 1100,
+      "def": 70,
+      "spd": 104
+    },
+    "skill": {
+      "name": "船火儿",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.95
+    }
   },
   {
     "id": "hero-29",
@@ -315,8 +616,20 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 164, "hp": 1080, "def": 66, "spd": 108 },
-    "skill": { "name": "短命二郎", "type": "单体", "target": "enemy_single", "power": 2.0, "effect": "crit", "effectChance": 0.5 }
+    "base": {
+      "atk": 164,
+      "hp": 1080,
+      "def": 66,
+      "spd": 108
+    },
+    "skill": {
+      "name": "短命二郎",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 2,
+      "effect": "crit",
+      "effectChance": 0.5
+    }
   },
   {
     "id": "hero-30",
@@ -326,8 +639,18 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "治疗·闪避",
-    "base": { "atk": 122, "hp": 1080, "def": 68, "spd": 116 },
-    "skill": { "name": "浪里白条", "type": "治疗", "target": "ally_all", "power": 1.45 }
+    "base": {
+      "atk": 122,
+      "hp": 1080,
+      "def": 68,
+      "spd": 116
+    },
+    "skill": {
+      "name": "浪里白条",
+      "type": "治疗",
+      "target": "ally_all",
+      "power": 1.45
+    }
   },
   {
     "id": "hero-31",
@@ -337,8 +660,19 @@
     "faction": "水军",
     "rarity": "SSR",
     "role": "辅助·怒气",
-    "base": { "atk": 132, "hp": 1100, "def": 70, "spd": 112 },
-    "skill": { "name": "活阎罗", "type": "加攻", "target": "ally_all", "power": 0.15, "effect": "rageUp" }
+    "base": {
+      "atk": 132,
+      "hp": 1100,
+      "def": 70,
+      "spd": 112
+    },
+    "skill": {
+      "name": "活阎罗",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.15,
+      "effect": "rageUp"
+    }
   },
   {
     "id": "hero-32",
@@ -348,8 +682,18 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "输出",
-    "base": { "atk": 158, "hp": 1160, "def": 74, "spd": 98 },
-    "skill": { "name": "病关索", "type": "单体", "target": "enemy_single", "power": 1.95 }
+    "base": {
+      "atk": 158,
+      "hp": 1160,
+      "def": 74,
+      "spd": 98
+    },
+    "skill": {
+      "name": "病关索",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.95
+    }
   },
   {
     "id": "hero-33",
@@ -359,8 +703,18 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "刺客",
-    "base": { "atk": 166, "hp": 960, "def": 56, "spd": 122 },
-    "skill": { "name": "拼命三郎", "type": "切后排", "target": "enemy_back", "power": 2.1 }
+    "base": {
+      "atk": 166,
+      "hp": 960,
+      "def": 56,
+      "spd": 122
+    },
+    "skill": {
+      "name": "拼命三郎",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 2.1
+    }
   },
   {
     "id": "hero-34",
@@ -370,8 +724,20 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "输出·毒",
-    "base": { "atk": 152, "hp": 1060, "def": 66, "spd": 110 },
-    "skill": { "name": "两头蛇", "type": "单体", "target": "enemy_single", "power": 1.6, "effect": "poison", "effectChance": 0.85 }
+    "base": {
+      "atk": 152,
+      "hp": 1060,
+      "def": 66,
+      "spd": 110
+    },
+    "skill": {
+      "name": "两头蛇",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.6,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
   },
   {
     "id": "hero-35",
@@ -381,8 +747,20 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "输出·毒",
-    "base": { "atk": 150, "hp": 1080, "def": 68, "spd": 108 },
-    "skill": { "name": "双尾蝎", "type": "单体", "target": "enemy_single", "power": 1.6, "effect": "poison", "effectChance": 0.85 }
+    "base": {
+      "atk": 150,
+      "hp": 1080,
+      "def": 68,
+      "spd": 108
+    },
+    "skill": {
+      "name": "双尾蝎",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.6,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
   },
   {
     "id": "hero-36",
@@ -392,8 +770,19 @@
     "faction": "步战",
     "rarity": "SSR",
     "role": "刺客",
-    "base": { "atk": 162, "hp": 980, "def": 60, "spd": 124 },
-    "skill": { "name": "浪子", "type": "切后排", "target": "enemy_back", "power": 2.0, "effect": "counter" }
+    "base": {
+      "atk": 162,
+      "hp": 980,
+      "def": 60,
+      "spd": 124
+    },
+    "skill": {
+      "name": "浪子",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 2,
+      "effect": "counter"
+    }
   },
   {
     "id": "hero-37",
@@ -403,8 +792,18 @@
     "faction": "智谋",
     "rarity": "SR",
     "role": "辅助·增伤",
-    "base": { "atk": 102, "hp": 880, "def": 56, "spd": 90 },
-    "skill": { "name": "神机军师", "type": "加攻", "target": "ally_all", "power": 0.22 }
+    "base": {
+      "atk": 102,
+      "hp": 880,
+      "def": 56,
+      "spd": 90
+    },
+    "skill": {
+      "name": "神机军师",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.22
+    }
   },
   {
     "id": "hero-38",
@@ -414,8 +813,18 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "群攻输出",
-    "base": { "atk": 130, "hp": 920, "def": 58, "spd": 82 },
-    "skill": { "name": "镇三山", "type": "群攻", "target": "enemy_all", "power": 1.1 }
+    "base": {
+      "atk": 130,
+      "hp": 920,
+      "def": 58,
+      "spd": 82
+    },
+    "skill": {
+      "name": "镇三山",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.1
+    }
   },
   {
     "id": "hero-39",
@@ -425,8 +834,18 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "输出",
-    "base": { "atk": 138, "hp": 960, "def": 66, "spd": 84 },
-    "skill": { "name": "病尉迟", "type": "单体", "target": "enemy_single", "power": 1.9 }
+    "base": {
+      "atk": 138,
+      "hp": 960,
+      "def": 66,
+      "spd": 84
+    },
+    "skill": {
+      "name": "病尉迟",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.9
+    }
   },
   {
     "id": "hero-40",
@@ -436,8 +855,19 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "坦克",
-    "base": { "atk": 104, "hp": 1160, "def": 86, "spd": 68 },
-    "skill": { "name": "丑郡马", "type": "护盾", "target": "self", "power": 1.7, "effect": "taunt" }
+    "base": {
+      "atk": 104,
+      "hp": 1160,
+      "def": 86,
+      "spd": 68
+    },
+    "skill": {
+      "name": "丑郡马",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.7,
+      "effect": "taunt"
+    }
   },
   {
     "id": "hero-41",
@@ -447,8 +877,18 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "输出",
-    "base": { "atk": 128, "hp": 920, "def": 60, "spd": 82 },
-    "skill": { "name": "井木犴", "type": "单体", "target": "enemy_single", "power": 1.85 }
+    "base": {
+      "atk": 128,
+      "hp": 920,
+      "def": 60,
+      "spd": 82
+    },
+    "skill": {
+      "name": "井木犴",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.85
+    }
   },
   {
     "id": "hero-42",
@@ -458,8 +898,18 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "输出",
-    "base": { "atk": 126, "hp": 900, "def": 58, "spd": 86 },
-    "skill": { "name": "百胜将", "type": "连击", "target": "enemy_single", "power": 1.9 }
+    "base": {
+      "atk": 126,
+      "hp": 900,
+      "def": 58,
+      "spd": 86
+    },
+    "skill": {
+      "name": "百胜将",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.9
+    }
   },
   {
     "id": "hero-43",
@@ -469,8 +919,18 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "输出",
-    "base": { "atk": 130, "hp": 910, "def": 60, "spd": 84 },
-    "skill": { "name": "天目将", "type": "单体", "target": "enemy_single", "power": 1.85 }
+    "base": {
+      "atk": 130,
+      "hp": 910,
+      "def": 60,
+      "spd": 84
+    },
+    "skill": {
+      "name": "天目将",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.85
+    }
   },
   {
     "id": "hero-44",
@@ -480,8 +940,20 @@
     "faction": "步战",
     "rarity": "SR",
     "role": "控制",
-    "base": { "atk": 122, "hp": 840, "def": 54, "spd": 98 },
-    "skill": { "name": "一丈青", "type": "眩晕", "target": "enemy_single", "power": 1.4, "effect": "stun", "effectChance": 0.8 }
+    "base": {
+      "atk": 122,
+      "hp": 840,
+      "def": 54,
+      "spd": 98
+    },
+    "skill": {
+      "name": "一丈青",
+      "type": "眩晕",
+      "target": "enemy_single",
+      "power": 1.4,
+      "effect": "stun",
+      "effectChance": 0.8
+    }
   },
   {
     "id": "hero-45",
@@ -491,8 +963,20 @@
     "faction": "步战",
     "rarity": "SR",
     "role": "刺客·毒",
-    "base": { "atk": 132, "hp": 780, "def": 46, "spd": 96 },
-    "skill": { "name": "母夜叉", "type": "切后排", "target": "enemy_back", "power": 1.7, "effect": "poison", "effectChance": 0.85 }
+    "base": {
+      "atk": 132,
+      "hp": 780,
+      "def": 46,
+      "spd": 96
+    },
+    "skill": {
+      "name": "母夜叉",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.7,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
   },
   {
     "id": "hero-46",
@@ -502,8 +986,19 @@
     "faction": "步战",
     "rarity": "SR",
     "role": "辅助·偷怒",
-    "base": { "atk": 118, "hp": 760, "def": 48, "spd": 100 },
-    "skill": { "name": "鼓上蚤", "type": "切后排", "target": "enemy_back", "power": 1.55, "effect": "rageSteal" }
+    "base": {
+      "atk": 118,
+      "hp": 760,
+      "def": 48,
+      "spd": 100
+    },
+    "skill": {
+      "name": "鼓上蚤",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.55,
+      "effect": "rageSteal"
+    }
   },
   {
     "id": "hero-47",
@@ -513,8 +1008,18 @@
     "faction": "智谋",
     "rarity": "SR",
     "role": "治疗",
-    "base": { "atk": 108, "hp": 820, "def": 52, "spd": 92 },
-    "skill": { "name": "神医", "type": "治疗", "target": "ally_lowest_hp", "power": 2.6 }
+    "base": {
+      "atk": 108,
+      "hp": 820,
+      "def": 52,
+      "spd": 92
+    },
+    "skill": {
+      "name": "神医",
+      "type": "治疗",
+      "target": "ally_lowest_hp",
+      "power": 2.6
+    }
   },
   {
     "id": "hero-48",
@@ -524,8 +1029,19 @@
     "faction": "智谋",
     "rarity": "SR",
     "role": "辅助·驱散",
-    "base": { "atk": 98, "hp": 840, "def": 58, "spd": 88 },
-    "skill": { "name": "圣手书生", "type": "护盾", "target": "ally_all", "power": 1.0, "effect": "cleanseDefUp" }
+    "base": {
+      "atk": 98,
+      "hp": 840,
+      "def": 58,
+      "spd": 88
+    },
+    "skill": {
+      "name": "圣手书生",
+      "type": "护盾",
+      "target": "ally_all",
+      "power": 1,
+      "effect": "cleanseDefUp"
+    }
   },
   {
     "id": "hero-49",
@@ -535,8 +1051,19 @@
     "faction": "水军",
     "rarity": "SR",
     "role": "前排坦克",
-    "base": { "atk": 106, "hp": 1180, "def": 88, "spd": 72 },
-    "skill": { "name": "圣水玄阵", "type": "护盾", "target": "ally_all", "power": 1.05, "effect": "cleanseDefUp" }
+    "base": {
+      "atk": 106,
+      "hp": 1180,
+      "def": 88,
+      "spd": 72
+    },
+    "skill": {
+      "name": "圣水玄阵",
+      "type": "护盾",
+      "target": "ally_all",
+      "power": 1.05,
+      "effect": "cleanseDefUp"
+    }
   },
   {
     "id": "hero-50",
@@ -546,8 +1073,20 @@
     "faction": "水军",
     "rarity": "SR",
     "role": "输出·减速",
-    "base": { "atk": 128, "hp": 900, "def": 58, "spd": 92 },
-    "skill": { "name": "出洞蛟", "type": "群攻", "target": "enemy_all", "power": 1.02, "effect": "spdDown", "effectChance": 0.65 }
+    "base": {
+      "atk": 128,
+      "hp": 900,
+      "def": 58,
+      "spd": 92
+    },
+    "skill": {
+      "name": "出洞蛟",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.02,
+      "effect": "spdDown",
+      "effectChance": 0.65
+    }
   },
   {
     "id": "hero-51",
@@ -557,8 +1096,18 @@
     "faction": "水军",
     "rarity": "SR",
     "role": "输出·连击",
-    "base": { "atk": 130, "hp": 890, "def": 56, "spd": 94 },
-    "skill": { "name": "翻江蜃", "type": "连击", "target": "enemy_single", "power": 1.85 }
+    "base": {
+      "atk": 130,
+      "hp": 890,
+      "def": 56,
+      "spd": 94
+    },
+    "skill": {
+      "name": "翻江蜃",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.85
+    }
   },
   {
     "id": "hero-52",
@@ -568,8 +1117,18 @@
     "faction": "水军",
     "rarity": "SR",
     "role": "治疗·续航",
-    "base": { "atk": 104, "hp": 880, "def": 58, "spd": 88 },
-    "skill": { "name": "水寨神工", "type": "治疗", "target": "ally_all", "power": 1.25 }
+    "base": {
+      "atk": 104,
+      "hp": 880,
+      "def": 58,
+      "spd": 88
+    },
+    "skill": {
+      "name": "水寨神工",
+      "type": "治疗",
+      "target": "ally_all",
+      "power": 1.25
+    }
   },
   {
     "id": "hero-53",
@@ -579,8 +1138,20 @@
     "faction": "聚义",
     "rarity": "SR",
     "role": "辅助·破甲",
-    "base": { "atk": 116, "hp": 920, "def": 64, "spd": 92 },
-    "skill": { "name": "铁面无私", "type": "单体", "target": "enemy_single", "power": 1.75, "effect": "defDown", "effectChance": 0.9 }
+    "base": {
+      "atk": 116,
+      "hp": 920,
+      "def": 64,
+      "spd": 92
+    },
+    "skill": {
+      "name": "铁面无私",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.75,
+      "effect": "defDown",
+      "effectChance": 0.9
+    }
   },
   {
     "id": "hero-54",
@@ -590,8 +1161,19 @@
     "faction": "聚义",
     "rarity": "SR",
     "role": "辅助·怒气",
-    "base": { "atk": 100, "hp": 850, "def": 54, "spd": 98 },
-    "skill": { "name": "铁叫催阵", "type": "加攻", "target": "ally_all", "power": 0.16, "effect": "rageUp" }
+    "base": {
+      "atk": 100,
+      "hp": 850,
+      "def": 54,
+      "spd": 98
+    },
+    "skill": {
+      "name": "铁叫催阵",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.16,
+      "effect": "rageUp"
+    }
   },
   {
     "id": "hero-55",
@@ -601,8 +1183,19 @@
     "faction": "聚义",
     "rarity": "SR",
     "role": "前排坦克",
-    "base": { "atk": 108, "hp": 1150, "def": 84, "spd": 74 },
-    "skill": { "name": "鞭枪铁壁", "type": "护盾", "target": "self", "power": 1.75, "effect": "counter" }
+    "base": {
+      "atk": 108,
+      "hp": 1150,
+      "def": 84,
+      "spd": 74
+    },
+    "skill": {
+      "name": "鞭枪铁壁",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.75,
+      "effect": "counter"
+    }
   },
   {
     "id": "hero-56",
@@ -612,8 +1205,18 @@
     "faction": "聚义",
     "rarity": "SR",
     "role": "群攻输出",
-    "base": { "atk": 132, "hp": 960, "def": 62, "spd": 86 },
-    "skill": { "name": "母大虫威", "type": "群攻", "target": "enemy_all", "power": 1.12 }
+    "base": {
+      "atk": 132,
+      "hp": 960,
+      "def": 62,
+      "spd": 86
+    },
+    "skill": {
+      "name": "母大虫威",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.12
+    }
   },
   {
     "id": "hero-57",
@@ -623,8 +1226,18 @@
     "faction": "智谋",
     "rarity": "SR",
     "role": "群攻输出",
-    "base": { "atk": 138, "hp": 820, "def": 50, "spd": 84 },
-    "skill": { "name": "轰天雷炮", "type": "群攻", "target": "enemy_all", "power": 1.18 }
+    "base": {
+      "atk": 138,
+      "hp": 820,
+      "def": 50,
+      "spd": 84
+    },
+    "skill": {
+      "name": "轰天雷炮",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.18
+    }
   },
   {
     "id": "hero-58",
@@ -634,8 +1247,19 @@
     "faction": "智谋",
     "rarity": "SR",
     "role": "辅助·提速",
-    "base": { "atk": 102, "hp": 860, "def": 56, "spd": 100 },
-    "skill": { "name": "神算奇谋", "type": "加攻", "target": "ally_all", "power": 0.16, "effect": "spdUp" }
+    "base": {
+      "atk": 102,
+      "hp": 860,
+      "def": 56,
+      "spd": 100
+    },
+    "skill": {
+      "name": "神算奇谋",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.16,
+      "effect": "spdUp"
+    }
   },
   {
     "id": "hero-59",
@@ -645,8 +1269,20 @@
     "faction": "马军",
     "rarity": "SR",
     "role": "群攻·灼烧",
-    "base": { "atk": 134, "hp": 920, "def": 60, "spd": 88 },
-    "skill": { "name": "神火烈阵", "type": "群攻", "target": "enemy_all", "power": 1.08, "effect": "poison", "effectChance": 0.7 }
+    "base": {
+      "atk": 134,
+      "hp": 920,
+      "def": 60,
+      "spd": 88
+    },
+    "skill": {
+      "name": "神火烈阵",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.08,
+      "effect": "poison",
+      "effectChance": 0.7
+    }
   },
   {
     "id": "hero-60",
@@ -656,7 +1292,1078 @@
     "faction": "步战",
     "rarity": "SR",
     "role": "控制",
-    "base": { "atk": 120, "hp": 880, "def": 58, "spd": 94 },
-    "skill": { "name": "混世法阵", "type": "眩晕", "target": "enemy_all", "power": 0.78, "effect": "stun", "effectChance": 0.4 }
+    "base": {
+      "atk": 120,
+      "hp": 880,
+      "def": 58,
+      "spd": 94
+    },
+    "skill": {
+      "name": "混世法阵",
+      "type": "眩晕",
+      "target": "enemy_all",
+      "power": 0.78,
+      "effect": "stun",
+      "effectChance": 0.4
+    }
+  },
+  {
+    "id": "hero-61",
+    "starName": "地阔星",
+    "name": "欧鹏",
+    "nickname": "摩云金翅",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "速度输出",
+    "base": {
+      "atk": 130,
+      "hp": 860,
+      "def": 54,
+      "spd": 98
+    },
+    "skill": {
+      "name": "摩云金翅",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.85
+    }
+  },
+  {
+    "id": "hero-62",
+    "starName": "地阖星",
+    "name": "邓飞",
+    "nickname": "火眼狻猊",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "输出·连击",
+    "base": {
+      "atk": 132,
+      "hp": 900,
+      "def": 58,
+      "spd": 88
+    },
+    "skill": {
+      "name": "火眼铁链",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.88
+    }
+  },
+  {
+    "id": "hero-63",
+    "starName": "地强星",
+    "name": "燕顺",
+    "nickname": "锦毛虎",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 110,
+      "hp": 1120,
+      "def": 82,
+      "spd": 74
+    },
+    "skill": {
+      "name": "锦毛虎盾",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.72,
+      "effect": "taunt"
+    }
+  },
+  {
+    "id": "hero-64",
+    "starName": "地暗星",
+    "name": "杨林",
+    "nickname": "锦豹子",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "刺客·破甲",
+    "base": {
+      "atk": 128,
+      "hp": 840,
+      "def": 52,
+      "spd": 96
+    },
+    "skill": {
+      "name": "锦豹突袭",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.72,
+      "effect": "defDown",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-65",
+    "starName": "地佐星",
+    "name": "吕方",
+    "nickname": "小温侯",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "输出·暴击",
+    "base": {
+      "atk": 134,
+      "hp": 910,
+      "def": 60,
+      "spd": 90
+    },
+    "skill": {
+      "name": "方天画戟",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.86,
+      "effect": "crit",
+      "effectChance": 0.5
+    }
+  },
+  {
+    "id": "hero-66",
+    "starName": "地祐星",
+    "name": "郭盛",
+    "nickname": "赛仁贵",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "输出·连击",
+    "base": {
+      "atk": 132,
+      "hp": 900,
+      "def": 60,
+      "spd": 92
+    },
+    "skill": {
+      "name": "银戟连环",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.88
+    }
+  },
+  {
+    "id": "hero-67",
+    "starName": "地兽星",
+    "name": "皇甫端",
+    "nickname": "紫髯伯",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "治疗·续航",
+    "base": {
+      "atk": 104,
+      "hp": 870,
+      "def": 56,
+      "spd": 90
+    },
+    "skill": {
+      "name": "圣手疗骏",
+      "type": "治疗",
+      "target": "ally_all",
+      "power": 1.28
+    }
+  },
+  {
+    "id": "hero-68",
+    "starName": "地微星",
+    "name": "王英",
+    "nickname": "矮脚虎",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "刺客·偷怒",
+    "base": {
+      "atk": 122,
+      "hp": 810,
+      "def": 50,
+      "spd": 98
+    },
+    "skill": {
+      "name": "矮脚奇袭",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.62,
+      "effect": "rageSteal"
+    }
+  },
+  {
+    "id": "hero-69",
+    "starName": "地暴星",
+    "name": "鲍旭",
+    "nickname": "丧门神",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "群攻输出",
+    "base": {
+      "atk": 138,
+      "hp": 920,
+      "def": 48,
+      "spd": 84
+    },
+    "skill": {
+      "name": "丧门狂斩",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.22,
+      "effect": "selfDamage"
+    }
+  },
+  {
+    "id": "hero-70",
+    "starName": "地猖星",
+    "name": "孔明",
+    "nickname": "毛头星",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "群攻输出",
+    "base": {
+      "atk": 126,
+      "hp": 900,
+      "def": 58,
+      "spd": 82
+    },
+    "skill": {
+      "name": "白虎烈刀",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.1
+    }
+  },
+  {
+    "id": "hero-71",
+    "starName": "地狂星",
+    "name": "孔亮",
+    "nickname": "独火星",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "输出·斩杀",
+    "base": {
+      "atk": 128,
+      "hp": 890,
+      "def": 56,
+      "spd": 84
+    },
+    "skill": {
+      "name": "独火破敌",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.82,
+      "effect": "execute"
+    }
+  },
+  {
+    "id": "hero-72",
+    "starName": "地飞星",
+    "name": "项充",
+    "nickname": "八臂哪吒",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 112,
+      "hp": 1160,
+      "def": 86,
+      "spd": 72
+    },
+    "skill": {
+      "name": "团牌铁壁",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.8,
+      "effect": "reflect"
+    }
+  },
+  {
+    "id": "hero-73",
+    "starName": "地走星",
+    "name": "李衮",
+    "nickname": "飞天大圣",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "坦克·反击",
+    "base": {
+      "atk": 114,
+      "hp": 1140,
+      "def": 84,
+      "spd": 74
+    },
+    "skill": {
+      "name": "标枪盾反",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.76,
+      "effect": "counter"
+    }
+  },
+  {
+    "id": "hero-74",
+    "starName": "地巧星",
+    "name": "金大坚",
+    "nickname": "玉臂匠",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "辅助·护盾",
+    "base": {
+      "atk": 100,
+      "hp": 860,
+      "def": 60,
+      "spd": 88
+    },
+    "skill": {
+      "name": "玉印护军",
+      "type": "护盾",
+      "target": "ally_all",
+      "power": 1.04,
+      "effect": "cleanseDefUp"
+    }
+  },
+  {
+    "id": "hero-75",
+    "starName": "地明星",
+    "name": "马麟",
+    "nickname": "铁笛仙",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "辅助·怒气",
+    "base": {
+      "atk": 104,
+      "hp": 840,
+      "def": 54,
+      "spd": 96
+    },
+    "skill": {
+      "name": "铁笛励气",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.16,
+      "effect": "rageUp"
+    }
+  },
+  {
+    "id": "hero-76",
+    "starName": "地遂星",
+    "name": "侯健",
+    "nickname": "通臂猿",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "速度辅助",
+    "base": {
+      "atk": 102,
+      "hp": 820,
+      "def": 52,
+      "spd": 100
+    },
+    "skill": {
+      "name": "锦帆疾风",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.15,
+      "effect": "spdUp"
+    }
+  },
+  {
+    "id": "hero-77",
+    "starName": "地周星",
+    "name": "陈达",
+    "nickname": "跳涧虎",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 110,
+      "hp": 1130,
+      "def": 82,
+      "spd": 74
+    },
+    "skill": {
+      "name": "跳涧枪壁",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.72,
+      "effect": "taunt"
+    }
+  },
+  {
+    "id": "hero-78",
+    "starName": "地隐星",
+    "name": "杨春",
+    "nickname": "白花蛇",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "输出·毒",
+    "base": {
+      "atk": 126,
+      "hp": 880,
+      "def": 56,
+      "spd": 90
+    },
+    "skill": {
+      "name": "白花毒刃",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.65,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-79",
+    "starName": "地异星",
+    "name": "郑天寿",
+    "nickname": "白面郎君",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "刺客",
+    "base": {
+      "atk": 128,
+      "hp": 840,
+      "def": 54,
+      "spd": 96
+    },
+    "skill": {
+      "name": "白面飞刀",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.84
+    }
+  },
+  {
+    "id": "hero-80",
+    "starName": "地理星",
+    "name": "陶宗旺",
+    "nickname": "九尾龟",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 104,
+      "hp": 1180,
+      "def": 88,
+      "spd": 68
+    },
+    "skill": {
+      "name": "玄龟铁堤",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.84,
+      "effect": "reflect"
+    }
+  },
+  {
+    "id": "hero-81",
+    "starName": "地俊星",
+    "name": "宋清",
+    "nickname": "铁扇子",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "治疗·续航",
+    "base": {
+      "atk": 102,
+      "hp": 880,
+      "def": 58,
+      "spd": 88
+    },
+    "skill": {
+      "name": "铁扇犒军",
+      "type": "治疗",
+      "target": "ally_all",
+      "power": 1.26
+    }
+  },
+  {
+    "id": "hero-82",
+    "starName": "地捷星",
+    "name": "龚旺",
+    "nickname": "花项虎",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "群攻·减速",
+    "base": {
+      "atk": 126,
+      "hp": 880,
+      "def": 56,
+      "spd": 92
+    },
+    "skill": {
+      "name": "飞枪乱雨",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.04,
+      "effect": "spdDown",
+      "effectChance": 0.65
+    }
+  },
+  {
+    "id": "hero-83",
+    "starName": "地速星",
+    "name": "丁得孙",
+    "nickname": "中箭虎",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "输出·毒",
+    "base": {
+      "atk": 128,
+      "hp": 860,
+      "def": 54,
+      "spd": 94
+    },
+    "skill": {
+      "name": "毒叉穿心",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.65,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-84",
+    "starName": "地镇星",
+    "name": "穆春",
+    "nickname": "小遮拦",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "控制·减速",
+    "base": {
+      "atk": 122,
+      "hp": 910,
+      "def": 60,
+      "spd": 88
+    },
+    "skill": {
+      "name": "揭阳怒涛",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.04,
+      "effect": "spdDown",
+      "effectChance": 0.7
+    }
+  },
+  {
+    "id": "hero-85",
+    "starName": "地稽星",
+    "name": "曹正",
+    "nickname": "操刀鬼",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "输出·斩杀",
+    "base": {
+      "atk": 132,
+      "hp": 880,
+      "def": 56,
+      "spd": 86
+    },
+    "skill": {
+      "name": "操刀断筋",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.84,
+      "effect": "execute"
+    }
+  },
+  {
+    "id": "hero-86",
+    "starName": "地魔星",
+    "name": "宋万",
+    "nickname": "云里金刚",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 108,
+      "hp": 1170,
+      "def": 84,
+      "spd": 70
+    },
+    "skill": {
+      "name": "云里铁障",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.78,
+      "effect": "taunt"
+    }
+  },
+  {
+    "id": "hero-87",
+    "starName": "地妖星",
+    "name": "杜迁",
+    "nickname": "摸着天",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "群攻输出",
+    "base": {
+      "atk": 126,
+      "hp": 940,
+      "def": 62,
+      "spd": 82
+    },
+    "skill": {
+      "name": "摸天大斧",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.12
+    }
+  },
+  {
+    "id": "hero-88",
+    "starName": "地幽星",
+    "name": "薛永",
+    "nickname": "病大虫",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "输出·连击",
+    "base": {
+      "atk": 130,
+      "hp": 880,
+      "def": 56,
+      "spd": 90
+    },
+    "skill": {
+      "name": "病虎连枪",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.86
+    }
+  },
+  {
+    "id": "hero-89",
+    "starName": "地伏星",
+    "name": "施恩",
+    "nickname": "金眼彪",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "辅助·增益",
+    "base": {
+      "atk": 108,
+      "hp": 890,
+      "def": 58,
+      "spd": 92
+    },
+    "skill": {
+      "name": "快活林义",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.22,
+      "effect": "atkUp"
+    }
+  },
+  {
+    "id": "hero-90",
+    "starName": "地僻星",
+    "name": "李忠",
+    "nickname": "打虎将",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": {
+      "atk": 110,
+      "hp": 1120,
+      "def": 80,
+      "spd": 76
+    },
+    "skill": {
+      "name": "桃花山枪",
+      "type": "护盾",
+      "target": "self",
+      "power": 1.7,
+      "effect": "counter"
+    }
+  },
+  {
+    "id": "hero-91",
+    "starName": "地空星",
+    "name": "周通",
+    "nickname": "小霸王",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "速度输出",
+    "base": {
+      "atk": 126,
+      "hp": 860,
+      "def": 54,
+      "spd": 94
+    },
+    "skill": {
+      "name": "小霸王突",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.82
+    }
+  },
+  {
+    "id": "hero-92",
+    "starName": "地孤星",
+    "name": "汤隆",
+    "nickname": "金钱豹子",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "辅助·破甲",
+    "base": {
+      "atk": 118,
+      "hp": 930,
+      "def": 66,
+      "spd": 84
+    },
+    "skill": {
+      "name": "钩镰破甲",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.72,
+      "effect": "defDown",
+      "effectChance": 0.9
+    }
+  },
+  {
+    "id": "hero-93",
+    "starName": "地全星",
+    "name": "杜兴",
+    "nickname": "鬼脸儿",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "控制",
+    "base": {
+      "atk": 116,
+      "hp": 900,
+      "def": 62,
+      "spd": 90
+    },
+    "skill": {
+      "name": "鬼脸惊魄",
+      "type": "眩晕",
+      "target": "enemy_single",
+      "power": 1.4,
+      "effect": "stun",
+      "effectChance": 0.8
+    }
+  },
+  {
+    "id": "hero-94",
+    "starName": "地短星",
+    "name": "邹渊",
+    "nickname": "出林龙",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "群攻·破甲",
+    "base": {
+      "atk": 128,
+      "hp": 910,
+      "def": 58,
+      "spd": 86
+    },
+    "skill": {
+      "name": "出林怒斩",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 1.04,
+      "effect": "defDown",
+      "effectChance": 0.7
+    }
+  },
+  {
+    "id": "hero-95",
+    "starName": "地角星",
+    "name": "邹润",
+    "nickname": "独角龙",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "控制",
+    "base": {
+      "atk": 122,
+      "hp": 980,
+      "def": 68,
+      "spd": 82
+    },
+    "skill": {
+      "name": "独角铁头",
+      "type": "眩晕",
+      "target": "enemy_single",
+      "power": 1.42,
+      "effect": "stun",
+      "effectChance": 0.82
+    }
+  },
+  {
+    "id": "hero-96",
+    "starName": "地囚星",
+    "name": "朱贵",
+    "nickname": "旱地忽律",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "辅助·偷怒",
+    "base": {
+      "atk": 114,
+      "hp": 840,
+      "def": 54,
+      "spd": 98
+    },
+    "skill": {
+      "name": "水亭响箭",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.56,
+      "effect": "rageSteal"
+    }
+  },
+  {
+    "id": "hero-97",
+    "starName": "地藏星",
+    "name": "朱富",
+    "nickname": "笑面虎",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "群攻·毒",
+    "base": {
+      "atk": 116,
+      "hp": 850,
+      "def": 56,
+      "spd": 92
+    },
+    "skill": {
+      "name": "笑面迷烟",
+      "type": "群攻",
+      "target": "enemy_all",
+      "power": 0.98,
+      "effect": "poison",
+      "effectChance": 0.75
+    }
+  },
+  {
+    "id": "hero-98",
+    "starName": "地平星",
+    "name": "蔡福",
+    "nickname": "铁臂膊",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "输出·斩杀",
+    "base": {
+      "atk": 134,
+      "hp": 900,
+      "def": 58,
+      "spd": 86
+    },
+    "skill": {
+      "name": "铁臂鬼头刀",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.86,
+      "effect": "execute"
+    }
+  },
+  {
+    "id": "hero-99",
+    "starName": "地损星",
+    "name": "蔡庆",
+    "nickname": "一枝花",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "治疗",
+    "base": {
+      "atk": 106,
+      "hp": 860,
+      "def": 56,
+      "spd": 92
+    },
+    "skill": {
+      "name": "一枝花露",
+      "type": "治疗",
+      "target": "ally_lowest_hp",
+      "power": 2.5
+    }
+  },
+  {
+    "id": "hero-100",
+    "starName": "地奴星",
+    "name": "李立",
+    "nickname": "催命判官",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "输出·毒",
+    "base": {
+      "atk": 124,
+      "hp": 860,
+      "def": 54,
+      "spd": 90
+    },
+    "skill": {
+      "name": "催命蒙汗酒",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.62,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-101",
+    "starName": "地察星",
+    "name": "李云",
+    "nickname": "青眼虎",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "输出·破甲",
+    "base": {
+      "atk": 130,
+      "hp": 910,
+      "def": 62,
+      "spd": 88
+    },
+    "skill": {
+      "name": "青眼朴刀",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.78,
+      "effect": "defDown",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-102",
+    "starName": "地恶星",
+    "name": "焦挺",
+    "nickname": "没面目",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "控制",
+    "base": {
+      "atk": 124,
+      "hp": 1020,
+      "def": 72,
+      "spd": 80
+    },
+    "skill": {
+      "name": "祖传相扑",
+      "type": "眩晕",
+      "target": "enemy_single",
+      "power": 1.44,
+      "effect": "stun",
+      "effectChance": 0.82
+    }
+  },
+  {
+    "id": "hero-103",
+    "starName": "地丑星",
+    "name": "石勇",
+    "nickname": "石将军",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "输出·连击",
+    "base": {
+      "atk": 128,
+      "hp": 900,
+      "def": 58,
+      "spd": 86
+    },
+    "skill": {
+      "name": "石将军连拳",
+      "type": "连击",
+      "target": "enemy_single",
+      "power": 1.85
+    }
+  },
+  {
+    "id": "hero-104",
+    "starName": "地刑星",
+    "name": "张青",
+    "nickname": "菜园子",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "输出·毒",
+    "base": {
+      "atk": 120,
+      "hp": 870,
+      "def": 56,
+      "spd": 92
+    },
+    "skill": {
+      "name": "十字坡毒茶",
+      "type": "单体",
+      "target": "enemy_single",
+      "power": 1.62,
+      "effect": "poison",
+      "effectChance": 0.85
+    }
+  },
+  {
+    "id": "hero-105",
+    "starName": "地劣星",
+    "name": "王定六",
+    "nickname": "活闪婆",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "速度刺客",
+    "base": {
+      "atk": 126,
+      "hp": 810,
+      "def": 50,
+      "spd": 102
+    },
+    "skill": {
+      "name": "活闪步刺",
+      "type": "切后排",
+      "target": "enemy_back",
+      "power": 1.84
+    }
+  },
+  {
+    "id": "hero-106",
+    "starName": "地健星",
+    "name": "郁保四",
+    "nickname": "险道神",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "辅助·增益",
+    "base": {
+      "atk": 106,
+      "hp": 1080,
+      "def": 76,
+      "spd": 78
+    },
+    "skill": {
+      "name": "帅字大旗",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.22,
+      "effect": "atkUp"
+    }
+  },
+  {
+    "id": "hero-107",
+    "starName": "地耗星",
+    "name": "白胜",
+    "nickname": "白日鼠",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "控制",
+    "base": {
+      "atk": 112,
+      "hp": 820,
+      "def": 52,
+      "spd": 96
+    },
+    "skill": {
+      "name": "黄泥蒙汗药",
+      "type": "眩晕",
+      "target": "enemy_all",
+      "power": 0.76,
+      "effect": "stun",
+      "effectChance": 0.42
+    }
+  },
+  {
+    "id": "hero-108",
+    "starName": "地狗星",
+    "name": "段景住",
+    "nickname": "金毛犬",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "速度辅助",
+    "base": {
+      "atk": 104,
+      "hp": 840,
+      "def": 54,
+      "spd": 100
+    },
+    "skill": {
+      "name": "照夜玉狮子",
+      "type": "加攻",
+      "target": "ally_all",
+      "power": 0.16,
+      "effect": "spdUp"
+    }
   }
 ]

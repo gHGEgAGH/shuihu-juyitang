@@ -243,6 +243,54 @@ export const HERO_AURA: Record<string, HeroAura> = {
   'hero-58': { c1: '#818cf8', c2: '#6366f1', c3: '#e0e7ff', motif: 'star' }, // 蒋敬 · 神算子·星算靛蓝
   'hero-59': { c1: '#ef4444', c2: '#f97316', c3: '#fde047', motif: 'flame' }, // 魏定国 · 神火将·烈火赤炎
   'hero-60': { c1: '#a855f7', c2: '#6b21a8', c3: '#e9d5ff', motif: 'thunder' }, // 樊瑞 · 混世魔王·魔道玄紫
+  'hero-61': { c1: '#fbbf24', c2: '#f59e0b', c3: '#fef3c7', motif: 'flow' }, // 欧鹏 · 摩云金翅
+  'hero-62': { c1: '#f97316', c2: '#dc2626', c3: '#fed7aa', motif: 'flame' }, // 邓飞 · 火眼狻猊
+  'hero-63': { c1: '#eab308', c2: '#b45309', c3: '#fef08a', motif: 'flow' }, // 燕顺 · 锦毛虎
+  'hero-64': { c1: '#f59e0b', c2: '#78350f', c3: '#fde68a', motif: 'ink' }, // 杨林 · 锦豹子
+  'hero-65': { c1: '#ef4444', c2: '#b91c1c', c3: '#fecaca', motif: 'flame' }, // 吕方 · 小温侯
+  'hero-66': { c1: '#e2e8f0', c2: '#94a3b8', c3: '#ffffff', motif: 'snow' }, // 郭盛 · 赛仁贵
+  'hero-67': { c1: '#34d399', c2: '#059669', c3: '#d1fae5', motif: 'holy' }, // 皇甫端 · 紫髯伯
+  'hero-68': { c1: '#fb923c', c2: '#9a3412', c3: '#ffedd5', motif: 'flame' }, // 王英 · 矮脚虎
+  'hero-69': { c1: '#dc2626', c2: '#450a0a', c3: '#fca5a5', motif: 'ink' }, // 鲍旭 · 丧门神
+  'hero-70': { c1: '#fca5a5', c2: '#b91c1c', c3: '#fef2f2', motif: 'flame' }, // 孔明 · 毛头星
+  'hero-71': { c1: '#fb923c', c2: '#ea580c', c3: '#fef08a', motif: 'flame' }, // 孔亮 · 独火星
+  'hero-72': { c1: '#38bdf8', c2: '#0369a1', c3: '#bae6fd', motif: 'flow' }, // 项充 · 八臂哪吒
+  'hero-73': { c1: '#60a5fa', c2: '#1e40af', c3: '#dbeafe', motif: 'flow' }, // 李衮 · 飞天大圣
+  'hero-74': { c1: '#f8fafc', c2: '#cbd5e1', c3: '#e11d48', motif: 'holy' }, // 金大坚 · 玉臂匠
+  'hero-75': { c1: '#a78bfa', c2: '#6d28d9', c3: '#ede9fe', motif: 'star' }, // 马麟 · 铁笛仙
+  'hero-76': { c1: '#5eead4', c2: '#0d9488', c3: '#f0fdfa', motif: 'wave' }, // 侯健 · 通臂猿
+  'hero-77': { c1: '#d97706', c2: '#78350f', c3: '#fef3c7', motif: 'flow' }, // 陈达 · 跳涧虎
+  'hero-78': { c1: '#86efac', c2: '#15803d', c3: '#dcfce7', motif: 'ink' }, // 杨春 · 白花蛇
+  'hero-79': { c1: '#cbd5e1', c2: '#64748b', c3: '#f8fafc', motif: 'snow' }, // 郑天寿 · 白面郎君
+  'hero-80': { c1: '#14b8a6', c2: '#115e59', c3: '#99f6e4', motif: 'wave' }, // 陶宗旺 · 九尾龟
+  'hero-81': { c1: '#93c5fd', c2: '#3b82f6', c3: '#fef9c3', motif: 'rain' }, // 宋清 · 铁扇子
+  'hero-82': { c1: '#fdba74', c2: '#c2410c', c3: '#ffedd5', motif: 'flow' }, // 龚旺 · 花项虎
+  'hero-83': { c1: '#a3e635', c2: '#4d7c0f', c3: '#ecfccb', motif: 'ink' }, // 丁得孙 · 中箭虎
+  'hero-84': { c1: '#3b82f6', c2: '#1d4ed8', c3: '#bfdbfe', motif: 'wave' }, // 穆春 · 小遮拦
+  'hero-85': { c1: '#f87171', c2: '#991b1b', c3: '#fee2e2', motif: 'ink' }, // 曹正 · 操刀鬼
+  'hero-86': { c1: '#38bdf8', c2: '#075985', c3: '#e0f2fe', motif: 'wave' }, // 宋万 · 云里金刚
+  'hero-87': { c1: '#22d3ee', c2: '#0e7490', c3: '#cffafe', motif: 'wave' }, // 杜迁 · 摸着天
+  'hero-88': { c1: '#fbbf24', c2: '#92400e', c3: '#fef3c7', motif: 'flow' }, // 薛永 · 病大虫
+  'hero-89': { c1: '#fcd34d', c2: '#d97706', c3: '#fffbeb', motif: 'holy' }, // 施恩 · 金眼彪
+  'hero-90': { c1: '#f472b6', c2: '#9d174d', c3: '#fce7f3', motif: 'flow' }, // 李忠 · 打虎将
+  'hero-91': { c1: '#f97316', c2: '#9a3412', c3: '#ffedd5', motif: 'flame' }, // 周通 · 小霸王
+  'hero-92': { c1: '#f59e0b', c2: '#451a03', c3: '#fde68a', motif: 'flame' }, // 汤隆 · 金钱豹子
+  'hero-93': { c1: '#c084fc', c2: '#581c87', c3: '#f3e8ff', motif: 'ink' }, // 杜兴 · 鬼脸儿
+  'hero-94': { c1: '#4ade80', c2: '#166534', c3: '#dcfce7', motif: 'flow' }, // 邹渊 · 出林龙
+  'hero-95': { c1: '#34d399', c2: '#065f46', c3: '#d1fae5', motif: 'flow' }, // 邹润 · 独角龙
+  'hero-96': { c1: '#06b6d4', c2: '#164e63', c3: '#cffafe', motif: 'wave' }, // 朱贵 · 旱地忽律
+  'hero-97': { c1: '#84cc16', c2: '#3f6212', c3: '#ecfccb', motif: 'ink' }, // 朱富 · 笑面虎
+  'hero-98': { c1: '#64748b', c2: '#1e293b', c3: '#e2e8f0', motif: 'ink' }, // 蔡福 · 铁臂膊
+  'hero-99': { c1: '#f472b6', c2: '#be185d', c3: '#fdf2f8', motif: 'holy' }, // 蔡庆 · 一枝花
+  'hero-100': { c1: '#a855f7', c2: '#581c87', c3: '#f3e8ff', motif: 'ink' }, // 李立 · 催命判官
+  'hero-101': { c1: '#2dd4bf', c2: '#115e59', c3: '#ccfbf1', motif: 'flow' }, // 李云 · 青眼虎
+  'hero-102': { c1: '#94a3b8', c2: '#334155', c3: '#f1f5f9', motif: 'flow' }, // 焦挺 · 没面目
+  'hero-103': { c1: '#a8a29e', c2: '#57534e', c3: '#f5f5f4', motif: 'flow' }, // 石勇 · 石将军
+  'hero-104': { c1: '#4ade80', c2: '#14532d', c3: '#bbf7d0', motif: 'ink' }, // 张青 · 菜园子
+  'hero-105': { c1: '#38bdf8', c2: '#0284c7', c3: '#e0f2fe', motif: 'wave' }, // 王定六 · 活闪婆
+  'hero-106': { c1: '#facc15', c2: '#ca8a04', c3: '#fef9c3', motif: 'holy' }, // 郁保四 · 险道神
+  'hero-107': { c1: '#e2e8f0', c2: '#64748b', c3: '#fde047', motif: 'rain' }, // 白胜 · 白日鼠
+  'hero-108': { c1: '#fde047', c2: '#eab308', c3: '#ffffff', motif: 'star' }, // 段景住 · 金毛犬
 };
 
 export function getHeroAura(heroId: string): HeroAura | null {

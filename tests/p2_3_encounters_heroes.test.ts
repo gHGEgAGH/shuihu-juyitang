@@ -86,17 +86,20 @@ test('P2-3 encounters enforce 2h-4h cooldown, have zero side effects when not tr
 });
 
 test('P2-3 Batch 1 地煞 expansion (hero-49..hero-60) links with codex rewards, enters SR gacha pool, and fights in battle', () => {
-  const newHeroes = heroes.filter((h) => Number(h.id.replace('hero-', '')) >= 49);
-  assert.equal(newHeroes.length, 12);
+  const batch1Heroes = heroes.filter((h) => {
+    const n = Number(h.id.replace('hero-', ''));
+    return n >= 49 && n <= 60;
+  });
+  assert.equal(batch1Heroes.length, 12);
 
   // Verify 水军/聚义 priority (4 水军 + 4 聚义 + 4 utility SR)
-  assert.equal(newHeroes.filter((h) => h.faction === '水军').length, 4);
-  assert.equal(newHeroes.filter((h) => h.faction === '聚义').length, 4);
-  assert.ok(newHeroes.every((h) => h.rarity === 'SR'));
+  assert.equal(batch1Heroes.filter((h) => h.faction === '水军').length, 4);
+  assert.equal(batch1Heroes.filter((h) => h.faction === '聚义').length, 4);
+  assert.ok(batch1Heroes.every((h) => h.rarity === 'SR'));
 
   // Codex linkage + codex first-unlock reward works for new 地煞
   const codexByHeroId = new Map(codex.filter((c) => c.heroId).map((c) => [c.heroId!, c]));
-  for (const h of newHeroes) {
+  for (const h of batch1Heroes) {
     const entry = codexByHeroId.get(h.id);
     assert.ok(entry, `codex missing linkage for ${h.id} (${h.name})`);
     assert.equal(entry.playable, true);

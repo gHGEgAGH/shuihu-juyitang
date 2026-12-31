@@ -1845,6 +1845,8 @@ export const CODEX_MILESTONES: readonly CodexMilestoneDef[] = [
   { id: 'ms-30', needOwned: 30, statBonus: 0.1, silver: 5000, talismans: 8, label: '天罡过半' },
   { id: 'ms-48', needOwned: 48, statBonus: 0.15, silver: 10000, talismans: 15, label: '百八初录' },
   { id: 'ms-60', needOwned: 60, statBonus: 0.18, silver: 18000, talismans: 20, label: '六十豪杰' },
+  { id: 'ms-80', needOwned: 80, statBonus: 0.22, silver: 30000, talismans: 25, label: '八十聚义' },
+  { id: 'ms-108', needOwned: 108, statBonus: 0.28, silver: 80000, talismans: 40, label: '百八全录' },
 ] as const;
 
 export function countOwnedPlayableHeroes(
