@@ -260,15 +260,20 @@ export function heroAuraMotifClass(heroId: string): string {
  */
 export function heroAuraTier(
   star: number,
-  config?: { starMax: number },
+  config?: { starMax: number; holoStarThreshold?: number },
 ): HeroAuraTier {
   if (!Number.isFinite(star) || star <= 0) {
     return 1;
   }
+  const holoAt = config?.holoStarThreshold ?? 6;
   const starMax = config?.starMax;
   if (typeof starMax === 'number' && Number.isFinite(starMax) && starMax >= 1) {
     if (starMax === 1) {
       return 6;
+    }
+    // 当 starMax > 6（如 10★ 天罡觉醒）时，1..6★ 对应 1..6 档，6★ 及以上均满 6 档天虹
+    if (starMax > holoAt) {
+      return Math.max(1, Math.min(6, Math.floor(star))) as HeroAuraTier;
     }
     if (starMax !== 6) {
       const clamped = Math.max(1, Math.min(starMax, Math.floor(star)));
@@ -290,12 +295,12 @@ export function hasHeroAura(
 }
 
 /**
- * 判断某星级是否达到「炫彩金卡」阈值（满星，默认 6★ = config.starMax）。
- * 1★~5★ 返回 false，6★ 及以上返回 true；非法值或 starMax < 1 返回 false。
+ * 判断某星级是否达到「炫彩金卡」阈值（默认 6★ 里程碑，7~10★ 天罡觉醒保持炫彩金卡效果）。
+ * 若自定义 starMax < 6，则以 starMax 为阈值保持向后兼容。
  */
 export function isHoloStar(
   star: number,
-  config: Pick<GameConfig, 'starMax'>,
+  config: Pick<GameConfig, 'starMax' | 'holoStarThreshold'>,
 ): boolean {
   if (!Number.isFinite(star) || !Number.isFinite(config.starMax)) {
     return false;
@@ -303,7 +308,8 @@ export function isHoloStar(
   if (config.starMax < 1) {
     return false;
   }
-  return star >= config.starMax;
+  const threshold = Math.min(config.starMax, config.holoStarThreshold ?? 6);
+  return star >= threshold;
 }
 
 export function heroAuraProps(

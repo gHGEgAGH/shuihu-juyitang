@@ -164,22 +164,30 @@ test('simulateOffline: 时间不够打完一场时不会推进关卡', () => {
 });
 
 test('simulateOffline: 打不过的关卡反复重试，连续失败达上限后停止自动闯关、剩余时间转挂机', () => {
-  // Lv1 初始阵容挑战第 20 关（Boss）
-  const s = makeState({ maxStage: 19 });
+  // Lv1 3B 初始阵容挑战第 30 关（Boss）必打不过，连续失败后停止自动闯关
+  const s = makeState({
+    maxStage: 29,
+    lineup: ['hero-14', 'hero-40', 'hero-44'],
+    roster: {
+      'hero-14': { level: 1, star: 1 },
+      'hero-40': { level: 1, star: 1 },
+      'hero-44': { level: 1, star: 1 },
+    },
+  });
   const now = s.lastTickTs + 6 * 3600 * 1000;
   const outcome = simulateOffline(s, now, config, heroes, stages, mulberry32(4040));
 
   assert.ok(outcome.push);
   const push = outcome.push!;
-  assert.equal(push.endStage, 19);
+  assert.equal(push.endStage, 29);
   assert.equal(push.wins, 0);
   assert.equal(push.clearedStages.length, 0);
   assert.equal(push.stoppedReason, 'stuck');
   assert.equal(push.losses, MAX_CONSECUTIVE_LOSSES);
   assert.equal(push.battles, MAX_CONSECUTIVE_LOSSES);
-  // 卡关后剩余时间仍在挂机计息（按第 19 关速率）
+  // 卡关后剩余时间仍在挂机计息（按第 29 关速率）
   assertClose(outcome.effectiveMinutes, 360);
-  assertClose(outcome.idleSilver, idleIncome(19, 360, config), 1e-3);
+  assertClose(outcome.idleSilver, idleIncome(29, 360, config), 1e-3);
 });
 
 test('simulateOffline: 通关全部关卡后不再模拟战斗，只挂机；未上阵同样只挂机', () => {

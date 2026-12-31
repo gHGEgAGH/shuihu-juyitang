@@ -33,10 +33,12 @@ import {
 import { simulateOffline } from '../engine/offline.ts';
 import {
   ascendCostOf,
+  ascendRequiredLevel,
   bondBonus,
   buildAllyTeam,
   buildStageEnemies,
   calcPower,
+  canStarUp,
   gachaPull,
   heroFinalStats,
   idleIncome,
@@ -70,6 +72,7 @@ export const DEFAULT_HEROES = heroesRaw as HeroDef[];
 export const DEFAULT_STAGES = stagesRaw as StageDef[];
 export {
   ascendCostOf,
+  ascendRequiredLevel,
   createEmptyEquipRefs,
   DEFAULT_EQUIPMENT,
   enhanceEquipCost,
@@ -369,7 +372,211 @@ export function createNewGame(
 }
 
 export function levelUpCost(curLevel: number): number {
-  return 20 * curLevel;
+  const lv = Math.max(1, Math.floor(curLevel));
+  return Math.round(80 * Math.pow(1.055, lv - 1));
+}
+
+export interface BatchLevelUpResult {
+  ok: boolean;
+  nextState: PlayerState;
+  levelsGained: number;
+  totalCost: number;
+  error?: string;
+}
+
+/** 批量升级（升 5 级 / 一键升满当前阶上限） */
+export function levelUpHeroBatch(
+  state: PlayerState,
+  heroId: string,
+  steps: number | 'max',
+  config: GameConfig = DEFAULT_CONFIG,
+): BatchLevelUpResult {
+  const limit = steps === 'max' ? config.levelCap : Math.max(1, Math.floor(steps));
+  let cur = state;
+  let levelsGained = 0;
+  let totalCost = 0;
+  let lastError: string | undefined;
+
+  for (let i = 0; i < limit; i++) {
+    const r = levelUpHero(cur, heroId, config);
+    if (!r.ok) {
+      lastError = r.error;
+      break;
+    }
+    cur = r.nextState;
+    levelsGained += 1;
+    totalCost += r.cost;
+  }
+
+  if (levelsGained === 0) {
+    return {
+      ok: false,
+      nextState: state,
+      levelsGained: 0,
+      totalCost: 0,
+      error: lastError ?? '无法继续升级',
+    };
+  }
+
+  return {
+    ok: true,
+    nextState: cur,
+    levelsGained,
+    totalCost,
+  };
+}
+
+export interface HeroInvestedResources {
+  silver: number;
+  tokens: number;
+}
+
+/** 计算单名好汉投入在等级与升阶上的全部资源（用于 100% 免费归元重生） */
+export function calcHeroInvestedResources(
+  entry: Pick<RosterHero, 'level' | 'ascend'>,
+  config: GameConfig = DEFAULT_CONFIG,
+): HeroInvestedResources {
+  let silver = 0;
+  let tokens = 0;
+  const lv = Math.max(1, Math.floor(entry.level));
+  for (let l = 1; l < lv; l++) {
+    silver += levelUpCost(l);
+  }
+  const asc = Math.max(0, Math.floor(entry.ascend ?? 0));
+  for (let a = 0; a < asc; a++) {
+    const cost = ascendCostOf(a, config);
+    if (cost) {
+      silver += cost.silver;
+      tokens += cost.tokens;
+    }
+  }
+  return { silver, tokens };
+}
+
+export interface ResetHeroProgressResult {
+  ok: boolean;
+  nextState: PlayerState;
+  refundSilver: number;
+  refundTokens: number;
+  error?: string;
+}
+
+/** 免费归元（重生）：退回 Lv.1 / 0 阶，100% 返还所有投入的银两与军令（星级、碎片、装备保留） */
+export function resetHeroProgress(
+  state: PlayerState,
+  heroId: string,
+  config: GameConfig = DEFAULT_CONFIG,
+): ResetHeroProgressResult {
+  const entry = state.roster[heroId];
+  if (!entry) {
+    return { ok: false, nextState: state, refundSilver: 0, refundTokens: 0, error: '未拥有该好汉' };
+  }
+  if (entry.level <= 1 && (entry.ascend ?? 0) <= 0) {
+    return {
+      ok: false,
+      nextState: state,
+      refundSilver: 0,
+      refundTokens: 0,
+      error: '该好汉为 Lv.1 · 0 阶，无需归元',
+    };
+  }
+  const invested = calcHeroInvestedResources(entry, config);
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver + invested.silver,
+    tokens: state.tokens + invested.tokens,
+    roster: {
+      ...state.roster,
+      [heroId]: {
+        ...entry,
+        level: 1,
+        ascend: 0,
+      },
+    },
+  };
+  return {
+    ok: true,
+    nextState,
+    refundSilver: invested.silver,
+    refundTokens: invested.tokens,
+  };
+}
+
+export interface AutoEquipHeroResult {
+  ok: boolean;
+  nextState: PlayerState;
+  equippedCount: number;
+  error?: string;
+}
+
+/** 为指定好汉一键穿戴背包（未穿戴）中最优的兵器/护甲/坐骑 */
+export function autoEquipBestForHero(
+  state: PlayerState,
+  heroId: string,
+  config: GameConfig = DEFAULT_CONFIG,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): AutoEquipHeroResult {
+  const entry = state.roster[heroId];
+  if (!entry) {
+    return { ok: false, nextState: state, equippedCount: 0, error: '未拥有该好汉' };
+  }
+  const defMap = new Map(equipmentDefs.map((d) => [d.id, d]));
+  const stepBonus = config.equipEnhanceStepBonus ?? 0.08;
+  const scoreOf = (inst: EquipInstance): number => {
+    const def = defMap.get(inst.defId);
+    if (!def) return -1;
+    const b = equipInstanceBonus(inst, equipmentDefs, stepBonus);
+    return def.quality * 1000 + inst.level * 25 + (b.atk + b.hp + b.def + b.spd) * 100;
+  };
+
+  // 收集其他好汉已穿戴的 uid，不抢队友装备
+  const wornByOthers = new Set<number>();
+  for (const [otherId, other] of Object.entries(state.roster)) {
+    if (otherId === heroId || !other.equip) continue;
+    for (const s of EQUIP_SLOTS) {
+      if (other.equip[s] != null) wornByOthers.add(other.equip[s]!);
+    }
+  }
+
+  let cur = state;
+  let equippedCount = 0;
+
+  for (const slot of EQUIP_SLOTS) {
+    const curUid = cur.roster[heroId]?.equip?.[slot] ?? null;
+    const curInst = curUid != null ? cur.equipment.find((e) => e.uid === curUid) ?? null : null;
+    const curScore = curInst ? scoreOf(curInst) : -1;
+
+    let best: EquipInstance | null = null;
+    let bestScore = curScore;
+    for (const inst of cur.equipment) {
+      if (wornByOthers.has(inst.uid)) continue;
+      const def = defMap.get(inst.defId);
+      if (!def || def.slot !== slot) continue;
+      const sc = scoreOf(inst);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = inst;
+      }
+    }
+
+    if (best && best.uid !== curUid) {
+      const r = equipItem(cur, heroId, best.uid, equipmentDefs);
+      if (r.ok) {
+        cur = r.nextState;
+        equippedCount += 1;
+      }
+    }
+  }
+
+  if (equippedCount === 0) {
+    return {
+      ok: false,
+      nextState: state,
+      equippedCount: 0,
+      error: '当前已是背包中闲置装备的最优穿戴',
+    };
+  }
+  return { ok: true, nextState: cur, equippedCount };
 }
 
 export function levelUpHero(
@@ -532,7 +739,7 @@ export function ascendHero(
       error: '已达最高阶',
     };
   }
-  const reqLevel = config.ascendLevelStep * (curAscend + 1);
+  const reqLevel = ascendRequiredLevel(curAscend, config);
   if (entry.level < reqLevel) {
     return {
       ok: false,
@@ -2089,4 +2296,55 @@ export function getDailyRedDotCount(
     }
   }
   return count;
+}
+
+export interface NavRedDots {
+  juyitang: number;
+  heroes: number;
+  gacha: number;
+  codex: number;
+}
+
+/** 聚合底部 4 大导航栏的红点数量（日课/挂机、好汉升星升阶、抽卡/换将、图鉴领奖） */
+export function getNavRedDots(
+  state: PlayerState,
+  now: number = Date.now(),
+  config: GameConfig = DEFAULT_CONFIG,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): NavRedDots {
+  const dailyDots = getDailyRedDotCount(state, now);
+  const idleReady = pendingIdleAmount(state, now, config) >= 100 ? 1 : 0;
+  const juyitang = dailyDots + idleReady;
+
+  let heroActionable = 0;
+  for (const heroId of state.lineup) {
+    const entry = state.roster[heroId];
+    if (!entry) continue;
+    if (canStarUp(entry.star, entry.duplicates, state.silver, config)) {
+      heroActionable += 1;
+    }
+    const curAsc = entry.ascend ?? 0;
+    const ascCost = ascendCostOf(curAsc, config);
+    const reqLv = ascendRequiredLevel(curAsc, config);
+    if (
+      ascCost &&
+      entry.level >= reqLv &&
+      state.tokens >= ascCost.tokens &&
+      state.silver >= ascCost.silver
+    ) {
+      heroActionable += 1;
+    }
+  }
+
+  const gacha =
+    (state.talismans ?? 0) >= 10 || state.minions >= MINION_COST_PICK ? 1 : 0;
+
+  const claimedSet = new Set(state.codexClaimed ?? []);
+  const heroSet = new Set(heroes.map((h) => h.id));
+  let codex = 0;
+  for (const id of Object.keys(state.roster)) {
+    if (heroSet.has(id) && !claimedSet.has(id)) codex += 1;
+  }
+
+  return { juyitang, heroes: heroActionable, gacha, codex };
 }

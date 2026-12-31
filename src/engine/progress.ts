@@ -42,7 +42,10 @@ export function levelStats(
 ): Stats {
   const clampedLevel = Math.max(1, Math.min(config.levelCap, Math.floor(level)));
   const clampedStar = Math.max(1, Math.min(config.starMax, Math.floor(star)));
-  const lvFactor = 1 + config.levelGrowth * (clampedLevel - 1);
+  const lvFactor =
+    config.levelGrowthMode === 'exp'
+      ? Math.pow(1 + config.levelGrowth, clampedLevel - 1)
+      : 1 + config.levelGrowth * (clampedLevel - 1);
   const starFactor = Math.pow(config.starMult, clampedStar - 1);
   const totalFactor = lvFactor * starFactor;
   return {
@@ -55,13 +58,30 @@ export function levelStats(
 
 export function levelCapFor(
   ascend: number,
-  config: Pick<GameConfig, 'levelCap' | 'ascendMax' | 'ascendLevelStep'>,
+  config: Pick<GameConfig, 'levelCap' | 'ascendMax' | 'ascendLevelStep' | 'ascendThresholds'>,
 ): number {
   const safeAscend = Math.max(
     0,
     Math.min(config.ascendMax, Math.floor(ascend || 0)),
   );
+  if (config.ascendThresholds && config.ascendThresholds.length > 0) {
+    if (safeAscend < config.ascendThresholds.length) {
+      return Math.min(config.levelCap, config.ascendThresholds[safeAscend]);
+    }
+    return config.levelCap;
+  }
   return Math.min(config.levelCap, config.ascendLevelStep * (safeAscend + 1));
+}
+
+export function ascendRequiredLevel(
+  curAscend: number,
+  config: Pick<GameConfig, 'ascendLevelStep' | 'ascendThresholds'>,
+): number {
+  const idx = Math.max(0, Math.floor(curAscend || 0));
+  if (config.ascendThresholds && idx < config.ascendThresholds.length) {
+    return config.ascendThresholds[idx];
+  }
+  return config.ascendLevelStep * (idx + 1);
 }
 
 export function ascendCostOf(
@@ -84,9 +104,12 @@ export function heroFinalStats(
   config: GameConfig,
 ): Stats {
   const baseStats = levelStats(hero, input.level, config, input.star ?? 1);
-  const maxAscend = config.ascendMax ?? 5;
+  const maxAscend = config.ascendMax ?? 10;
   const safeAscend = Math.max(0, Math.min(maxAscend, Math.floor(input.ascend ?? 0)));
-  const ascendMult = 1 + (config.ascendBonus ?? 0) * safeAscend;
+  const ascendMult =
+    config.ascendBonusMode === 'exp'
+      ? Math.pow(1 + (config.ascendBonus ?? 0), safeAscend)
+      : 1 + (config.ascendBonus ?? 0) * safeAscend;
   const eb = input.equipBonus;
   return {
     atk: Math.round(baseStats.atk * ascendMult * (1 + (eb?.atk ?? 0))),
@@ -315,6 +338,9 @@ export function buildStageEnemies(
       name: hero.name,
       position: idx,
       skill: hero.skill,
+      role: hero.role,
+      faction: hero.faction,
+      isBoss: stage.isBoss,
       stats: {
         atk: Math.max(1, Math.round(lvStats.atk * stageMult)),
         hp: Math.max(1, Math.round(lvStats.hp * stageMult)),
@@ -361,6 +387,9 @@ export function buildAllyTeam(
       name: hero.name,
       position: spec.position ?? idx,
       skill: hero.skill,
+      ascend: spec.ascend ?? 0,
+      role: hero.role,
+      faction: hero.faction,
       stats,
     };
   });

@@ -8,8 +8,9 @@ import { isHoloStar } from '../src/ui/heroAura.ts';
 
 const defaultConfig = configRaw as GameConfig;
 
-test('isHoloStar returns false for 1..5★ and true for 6★ and >6★ under default config', () => {
-  assert.equal(defaultConfig.starMax, 6);
+test('isHoloStar returns false for 1..5★ and true for 6★..10★ under default config (holoStarThreshold=6, starMax=10)', () => {
+  assert.equal(defaultConfig.starMax, 10);
+  assert.equal(defaultConfig.holoStarThreshold, 6);
 
   for (const star of [1, 2, 3, 4, 5]) {
     assert.equal(
@@ -19,9 +20,9 @@ test('isHoloStar returns false for 1..5★ and true for 6★ and >6★ under def
     );
   }
 
-  assert.equal(isHoloStar(6, defaultConfig), true);
-  assert.equal(isHoloStar(7, defaultConfig), true);
-  assert.equal(isHoloStar(99, defaultConfig), true);
+  for (const star of [6, 7, 8, 9, 10, 99]) {
+    assert.equal(isHoloStar(star, defaultConfig), true, `expected ${star}★ to be holo`);
+  }
 });
 
 test('isHoloStar handles invalid stars and custom starMax cleanly', () => {

@@ -19,6 +19,7 @@ import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
 import {
   ascendHero,
   autoArrangeLineupState,
+  autoEquipBestForHero,
   buyBlackMarketOffer,
   challengeStage,
   claimDailyMilestone,
@@ -35,11 +36,14 @@ import {
   exchangeMinionsRandomSr,
   gachaEquip,
   getLineupBonds,
+  getNavRedDots,
   levelUpHero,
+  levelUpHeroBatch,
   pendingIdleAmount,
   pullGacha,
   refreshBlackMarket,
   replaceLineupHero,
+  resetHeroProgress,
   runConvoyChallenge,
   settleOffline,
   smeltEquipment,
@@ -263,6 +267,39 @@ export default function App() {
     return { ok: res.ok, error: res.error };
   }, []);
 
+  const handleLevelUpBatch = useCallback((heroId: string, steps: number | 'max') => {
+    const res = levelUpHeroBatch(stateRef.current, heroId, steps, DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return {
+      ok: res.ok,
+      levelsGained: res.levelsGained,
+      totalCost: res.totalCost,
+      error: res.error,
+    };
+  }, []);
+
+  const handleResetHero = useCallback((heroId: string) => {
+    const res = resetHeroProgress(stateRef.current, heroId, DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return {
+      ok: res.ok,
+      refundSilver: res.refundSilver,
+      refundTokens: res.refundTokens,
+      error: res.error,
+    };
+  }, []);
+
+  const handleAutoEquipHero = useCallback((heroId: string) => {
+    const res = autoEquipBestForHero(
+      stateRef.current,
+      heroId,
+      DEFAULT_CONFIG,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, equippedCount: res.equippedCount, error: res.error };
+  }, []);
+
   const handleStarUp = useCallback((heroId: string) => {
     const res = starUpHero(stateRef.current, heroId, DEFAULT_CONFIG);
     if (res.ok) setState(res.nextState);
@@ -458,6 +495,11 @@ export default function App() {
     setActiveTab('juyitang');
   }, []);
 
+  const navRedDots = useMemo(
+    () => getNavRedDots(state, Date.now(), DEFAULT_CONFIG, DEFAULT_HEROES),
+    [state],
+  );
+
   // 未登录时展示「百八星宿 · 分寨开荒」登录门户页
   if (!activeAccount) {
     return (
@@ -524,6 +566,9 @@ export default function App() {
               config={DEFAULT_CONFIG}
               heroes={DEFAULT_HEROES}
               onLevelUp={handleLevelUp}
+              onLevelUpBatch={handleLevelUpBatch}
+              onResetHero={handleResetHero}
+              onAutoEquipHero={handleAutoEquipHero}
               onStarUp={handleStarUp}
               onAscendHero={handleAscendHero}
               onEquipItem={handleEquipItem}
@@ -555,7 +600,11 @@ export default function App() {
           )}
         </main>
 
-        <BottomNav activeTab={activeTab} onSelect={setActiveTab} />
+        <BottomNav
+          activeTab={activeTab}
+          redDots={navRedDots}
+          onSelect={setActiveTab}
+        />
 
         {battleState && (
           <BattleView

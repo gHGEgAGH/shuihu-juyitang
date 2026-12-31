@@ -96,13 +96,15 @@ test('equip / unequip / transfer between heroes', () => {
   assert.equal(bad.nextState, e1.nextState);
 });
 
-test('enhanceEquip costs 200×quality×(level+1), caps at 10', () => {
+test('enhanceEquip uses exponential cost 150×quality×1.18^level and caps at 30', () => {
   const base = { ...createNewGame(1_700_000_000_000), silver: 100_000 };
   const g = gachaEquip(base, lcg(7), config, equips);
   const uid = g.equip!.uid;
   const q = g.equipDef!.quality;
   const cost = enhanceEquipCost(q, 0, config);
-  assert.equal(cost, 200 * q);
+  assert.equal(cost, 150 * q);
+  assert.equal(enhanceEquipCost(q, 2, config), Math.round(150 * q * Math.pow(1.18, 2)));
+  assert.equal(EQUIP_ENHANCE_MAX, 30);
 
   const r = enhanceEquip(g.nextState, uid, config, equips);
   assert.equal(r.ok, true);
@@ -126,11 +128,11 @@ test('enhanceEquip costs 200×quality×(level+1), caps at 10', () => {
   assert.match(poor.error ?? '', /银两不足/);
 });
 
-test('equipBonusOf / equipInstanceBonus apply +10% per enhance level', () => {
+test('equipBonusOf / equipInstanceBonus apply +8% per enhance level', () => {
   const def = equips.find((d) => d.slot === 'weapon' && d.quality === 1)!;
   const inst = { uid: 1, defId: def.id, level: 3 };
   const single = equipInstanceBonus(inst, equips);
-  const atk = (def.bonus.atk ?? 0) * 1.3;
+  const atk = (def.bonus.atk ?? 0) * (1 + 0.08 * 3);
   assert.ok(Math.abs(single.atk - atk) < 1e-6);
 
   const bonus = equipBonusOf(
@@ -143,20 +145,20 @@ test('equipBonusOf / equipInstanceBonus apply +10% per enhance level', () => {
   assert.equal(bonus.spd, 0);
 });
 
-test('heroFinalStats stacks level/star, ascend multiplier and equipment bonus', () => {
+test('heroFinalStats stacks level/star, exponential ascend multiplier and equipment bonus', () => {
   const hero = heroes.find((h) => h.id === A)!;
   const base = levelStats(hero, 10, config, 2);
-  const equipBonus = { atk: 0.02, hp: 0.01, def: 0, spd: 0.005 };
+  const equipBonus = { atk: 0.05, hp: 0.05, def: 0, spd: 0.03 };
   const got = heroFinalStats(
     hero,
     { level: 10, star: 2, ascend: 2, equipBonus },
     config,
   );
-  const ascMult = 1 + config.ascendBonus * 2;
-  assert.equal(got.atk, Math.round(base.atk * ascMult * 1.02));
-  assert.equal(got.hp, Math.round(base.hp * ascMult * 1.01));
+  const ascMult = Math.pow(1 + config.ascendBonus, 2);
+  assert.equal(got.atk, Math.round(base.atk * ascMult * 1.05));
+  assert.equal(got.hp, Math.round(base.hp * ascMult * 1.05));
   assert.equal(got.def, Math.round(base.def * ascMult * 1));
-  assert.equal(got.spd, Math.round(base.spd * ascMult * 1.005));
+  assert.equal(got.spd, Math.round(base.spd * ascMult * 1.03));
 });
 
 test('challengeStage drops tokens and (reproducibly) equipment on first clear', () => {

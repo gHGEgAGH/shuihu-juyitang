@@ -10,9 +10,10 @@ import type {
 } from './types.ts';
 
 export const EQUIP_SLOTS: ReadonlyArray<EquipSlot> = ['weapon', 'armor', 'mount'];
-export const EQUIP_ENHANCE_MAX = 10;
-export const EQUIP_ENHANCE_STEP_BONUS = 0.1;
-export const EQUIP_ENHANCE_BASE_COST = 200;
+export const EQUIP_ENHANCE_MAX = 30;
+export const EQUIP_ENHANCE_STEP_BONUS = 0.08;
+export const EQUIP_ENHANCE_BASE_COST = 150;
+export const EQUIP_ENHANCE_EXP_BASE = 1.18;
 
 export function createEmptyEquipRefs(): HeroEquipRefs {
   return { weapon: null, armor: null, mount: null };
@@ -89,9 +90,13 @@ export function equipBonusOf(
 export function enhanceEquipCost(
   quality: number,
   curLevel: number,
-  config?: Pick<GameConfig, 'equipEnhanceBaseCost'>,
+  config?: Pick<GameConfig, 'equipEnhanceBaseCost' | 'equipEnhanceExpBase'>,
 ): number {
   const base = config?.equipEnhanceBaseCost ?? EQUIP_ENHANCE_BASE_COST;
+  const expBase = config?.equipEnhanceExpBase ?? EQUIP_ENHANCE_EXP_BASE;
+  if (expBase > 1) {
+    return Math.round(base * quality * Math.pow(expBase, Math.max(0, curLevel)));
+  }
   return Math.round(base * quality * (curLevel + 1));
 }
 

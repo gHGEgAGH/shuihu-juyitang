@@ -32,11 +32,11 @@ function withHero(
   };
 }
 
-test('levelCapFor scales with ascend and caps at config.levelCap', () => {
+test('levelCapFor scales with ascend thresholds (10..200) and caps at config.levelCap', () => {
   assert.equal(levelCapFor(0, config), 10);
   assert.equal(levelCapFor(1, config), 20);
-  assert.equal(levelCapFor(2, config), 30);
-  assert.equal(levelCapFor(5, config), config.levelCap);
+  assert.equal(levelCapFor(2, config), 40);
+  assert.equal(levelCapFor(10, config), config.levelCap);
   assert.equal(levelCapFor(99, config), config.levelCap);
   assert.equal(levelCapFor(-3, config), 10);
 });
@@ -69,7 +69,11 @@ test('ascendHero rejects insufficient level / tokens / silver / max ascend', () 
   assert.equal(noSilver.ok, false);
   assert.match(noSilver.error ?? '', /银两不足/);
 
-  const maxed = ascendHero(withHero({ level: 60, ascend: 5 }, 100_000, 10), HERO_ID, config);
+  const maxed = ascendHero(
+    withHero({ level: config.levelCap, ascend: config.ascendMax }, 10_000_000, 500),
+    HERO_ID,
+    config,
+  );
   assert.equal(maxed.ok, false);
   assert.match(maxed.error ?? '', /最高阶/);
 
@@ -101,11 +105,11 @@ test('levelUpHero follows the ascend-gated level cap', () => {
   assert.match(blocked20.error ?? '', /Lv\.20/);
 });
 
-test('heroFinalStats applies ascend bonus multiplicatively and rounding', () => {
+test('heroFinalStats applies exponential ascend bonus (1.18^ascend) and rounding', () => {
   const hero = heroes.find((h) => h.id === HERO_ID)!;
   const base = levelStats(hero, 12, config, 2);
   const got = heroFinalStats(hero, { level: 12, star: 2, ascend: 3, equipBonus: {} }, config);
-  const mult = 1 + config.ascendBonus * 3;
+  const mult = Math.pow(1 + config.ascendBonus, 3);
   assert.equal(got.atk, Math.round(base.atk * mult));
   assert.equal(got.hp, Math.round(base.hp * mult));
   assert.equal(got.def, Math.round(base.def * mult));

@@ -17,6 +17,7 @@ import {
   isHoloStar,
 } from './heroAura.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
+import { sfx } from './sfx.ts';
 import {
   buildStarUpPreview,
   formatStarMultiplier,
@@ -334,6 +335,7 @@ export default function StarUpModal({
     }
 
     setSubmitError(null);
+    sfx.starUp();
     setSnapshot(nextSnap);
     setPhase('ceremony');
   };

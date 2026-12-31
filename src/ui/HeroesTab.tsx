@@ -8,6 +8,7 @@ import {
 } from '../engine/equipment.ts';
 import {
   ascendCostOf,
+  ascendRequiredLevel,
   calcPower,
   heroFinalStats,
   levelCapFor,
@@ -23,6 +24,7 @@ import type {
 } from '../engine/types.ts';
 import type { GachaEquipResult, PlayerState } from '../state/gameState.ts';
 import {
+  calcHeroInvestedResources,
   DEFAULT_EQUIPMENT,
   getLineupBonds,
   levelUpCost,
@@ -49,6 +51,16 @@ interface HeroesTabProps {
   config: GameConfig;
   heroes: ReadonlyArray<HeroDef>;
   onLevelUp: (heroId: string) => { ok: boolean; error?: string };
+  onLevelUpBatch: (
+    heroId: string,
+    steps: number | 'max',
+  ) => { ok: boolean; levelsGained: number; totalCost: number; error?: string };
+  onResetHero: (
+    heroId: string,
+  ) => { ok: boolean; refundSilver: number; refundTokens: number; error?: string };
+  onAutoEquipHero: (
+    heroId: string,
+  ) => { ok: boolean; equippedCount: number; error?: string };
   onStarUp: (heroId: string) => { ok: boolean; error?: string };
   onAscendHero: (heroId: string) => { ok: boolean; error?: string };
   onEquipItem: (
@@ -72,7 +84,32 @@ interface HeroesTabProps {
   };
 }
 
-const ASCEND_LABELS = ['未升阶', '一阶', '二阶', '三阶', '四阶', '五阶'] as const;
+const ASCEND_LABELS = [
+  '未升阶',
+  '一阶',
+  '二阶',
+  '三阶',
+  '四阶',
+  '五阶',
+  '六阶',
+  '七阶',
+  '八阶',
+  '九阶',
+  '十阶',
+] as const;
+
+const ASCEND_TRAIT_HINTS: Readonly<Record<number, string>> = {
+  1: '先声夺人：开局自带50怒气（辅助/控制70怒气）',
+  2: '嗜血战意：输出15%吸血 / 坦克10%减伤',
+  3: '追斩破阵：单体击杀80%溢出传递 / 群攻+15%',
+  4: '破釜沉舟：抗控+25% + 首次濒死锁1血满怒反杀',
+  5: '天罡破军：暴击+10% + 大招伤害+15%',
+};
+
+function ascendTraitHint(nextAscend: number): string {
+  if (ASCEND_TRAIT_HINTS[nextAscend]) return ASCEND_TRAIT_HINTS[nextAscend];
+  return `天罡极境：大招倍率再 +10%（输出嗜血 +2%）`;
+}
 
 const SLOT_LABELS: Readonly<Record<EquipSlot, { name: string; icon: string }>> = {
   weapon: { name: '兵器', icon: '🗡️' },
@@ -124,7 +161,11 @@ function describeSkill(skill: Skill): string {
 }
 
 function renderStars(star: number, maxStar: number): string {
-  return '★'.repeat(star) + '☆'.repeat(Math.max(0, maxStar - star));
+  if (star > 6) {
+    return `★★★★★★ 觉醒+${star - 6}`;
+  }
+  const baseMax = Math.min(6, maxStar);
+  return '★'.repeat(star) + '☆'.repeat(Math.max(0, baseMax - star));
 }
 
 function starTextAuraClass(aura: HeroAuraPropsResult | null): string {
@@ -739,6 +780,9 @@ export default function HeroesTab({
   config,
   heroes,
   onLevelUp,
+  onLevelUpBatch,
+  onResetHero,
+  onAutoEquipHero,
   onStarUp,
   onAscendHero,
   onEquipItem,
@@ -753,6 +797,7 @@ export default function HeroesTab({
   const [showStarUpModal, setShowStarUpModal] = useState(false);
   const [showAscendModal, setShowAscendModal] = useState(false);
   const [showReplaceModal, setShowReplaceModal] = useState(false);
+  const [confirmingResetHero, setConfirmingResetHero] = useState(false);
   const [activeEquipSlot, setActiveEquipSlot] = useState<EquipSlot | null>(null);
   const [showArmoryModal, setShowArmoryModal] = useState(false);
   const [lastArmoryPull, setLastArmoryPull] = useState<{
@@ -896,10 +941,12 @@ export default function HeroesTab({
     const ascendCost = ascendCostOf(curAscend, config);
     const isMaxAscend = curAscend >= config.ascendMax || ascendCost === null;
     const nextAscend = isMaxAscend ? curAscend : curAscend + 1;
-    const reqAscendLv = config.ascendLevelStep * (curAscend + 1);
-    const curAscendPct = Math.round(config.ascendBonus * curAscend * 100);
-    const nextAscendPct = Math.round(config.ascendBonus * nextAscend * 100);
+    const reqAscendLv = ascendRequiredLevel(curAscend, config);
+    const curAscendPct = Math.round((Math.pow(1 + config.ascendBonus, curAscend) - 1) * 100);
+    const nextAscendPct = Math.round((Math.pow(1 + config.ascendBonus, nextAscend) - 1) * 100);
     const nextCap = levelCapFor(nextAscend, config);
+    const invested = calcHeroInvestedResources(entry, config);
+    const canResetHero = entry.level > 1 || curAscend > 0;
 
     let ascendReason = '';
     if (isMaxAscend) {
@@ -950,6 +997,7 @@ export default function HeroesTab({
                 setShowStarUpModal(false);
                 setShowAscendModal(false);
                 setShowReplaceModal(false);
+                setConfirmingResetHero(false);
                 setActiveEquipSlot(null);
               }}
             >
@@ -1051,18 +1099,36 @@ export default function HeroesTab({
               <p className="skill-desc">{describeSkill(def.skill)}</p>
             </div>
 
-            {/* 装备区（3 槽位） */}
+            {/* 装备区（3 槽位 + 一键穿装） */}
             <div className="equip-section">
               <div className="equip-section-head">
                 <strong>好汉装备</strong>
-                <span className="muted-small">
-                  {equipBonus.atk > 0 ||
-                  equipBonus.hp > 0 ||
-                  equipBonus.def > 0 ||
-                  equipBonus.spd > 0
-                    ? formatBonusSummary(equipBonus)
-                    : '点击槽位穿戴或强化'}
-                </span>
+                <div className="equip-head-right">
+                  <span className="muted-small">
+                    {equipBonus.atk > 0 ||
+                    equipBonus.hp > 0 ||
+                    equipBonus.def > 0 ||
+                    equipBonus.spd > 0
+                      ? formatBonusSummary(equipBonus)
+                      : '点击槽位穿戴或强化'}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary mini-action-btn"
+                    onClick={() => {
+                      const res = onAutoEquipHero(def.id);
+                      if (res.ok) {
+                        const text = `为 ${def.name} 一键穿戴 ${res.equippedCount} 件最优装备！`;
+                        pushToast('ok', text);
+                        setFeedback({ type: 'ok', text });
+                      } else {
+                        pushToast('err', res.error ?? '暂无更优闲置装备');
+                      }
+                    }}
+                  >
+                    ✨ 一键穿装
+                  </button>
+                </div>
               </div>
               <div className="equip-slot-grid">
                 {EQUIP_SLOTS.map((slot) => {
@@ -1146,6 +1212,9 @@ export default function HeroesTab({
                       等级上限 <strong>Lv.{curCap} → Lv.{nextCap}</strong>
                     </span>
                   </div>
+                  <div className="ascend-trait-banner">
+                    ⚡ 突破解锁：{ascendTraitHint(nextAscend)}
+                  </div>
 
                   <div className="ascend-req-grid">
                     <span
@@ -1210,28 +1279,66 @@ export default function HeroesTab({
               </div>
             )}
 
-            {/* 操作按钮 */}
+            {/* 操作按钮（支持 升级×1 / 升5级 / 一键升满 + 免费归元重生） */}
             <div className="detail-actions">
               <div className="action-block">
-                <button
-                  type="button"
-                  className="btn-primary full-width"
-                  disabled={!canLvUp}
-                  onClick={() => {
-                    const res = onLevelUp(def.id);
-                    setFeedback(
-                      res.ok
-                        ? { type: 'ok', text: `${def.name} 升至 Lv.${entry.level + 1}！` }
-                        : { type: 'err', text: res.error ?? '升级失败' },
-                    );
-                  }}
-                >
-                  {isMaxGlobalLevel
-                    ? '已达最高等级'
-                    : isAtTierCap
-                      ? `已达当前阶上限（Lv.${curCap}）`
-                      : `升级 · 银两 ${lvCost}`}
-                </button>
+                <div className="batch-lv-row">
+                  <button
+                    type="button"
+                    className="btn-primary batch-lv-btn"
+                    disabled={!canLvUp}
+                    onClick={() => {
+                      const res = onLevelUp(def.id);
+                      setFeedback(
+                        res.ok
+                          ? { type: 'ok', text: `${def.name} 升至 Lv.${entry.level + 1}！` }
+                          : { type: 'err', text: res.error ?? '升级失败' },
+                      );
+                    }}
+                  >
+                    {isMaxGlobalLevel
+                      ? '已满级'
+                      : isAtTierCap
+                        ? `阶上限 Lv.${curCap}`
+                        : `升1级 (${lvCost}两)`}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary batch-lv-btn"
+                    disabled={!canLvUp}
+                    onClick={() => {
+                      const res = onLevelUpBatch(def.id, 5);
+                      setFeedback(
+                        res.ok
+                          ? {
+                              type: 'ok',
+                              text: `${def.name} 连升 ${res.levelsGained} 级（共耗 ${res.totalCost.toLocaleString()} 两）！`,
+                            }
+                          : { type: 'err', text: res.error ?? '无法批量升级' },
+                      );
+                    }}
+                  >
+                    升5级
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-gold batch-lv-btn"
+                    disabled={!canLvUp}
+                    onClick={() => {
+                      const res = onLevelUpBatch(def.id, 'max');
+                      setFeedback(
+                        res.ok
+                          ? {
+                              type: 'ok',
+                              text: `${def.name} 一键连升 ${res.levelsGained} 级（共耗 ${res.totalCost.toLocaleString()} 两）！`,
+                            }
+                          : { type: 'err', text: res.error ?? '无法一键升级' },
+                      );
+                    }}
+                  >
+                    升至上限
+                  </button>
+                </div>
                 {isAtTierCap && !isMaxGlobalLevel && (
                   <div className="action-hint hint-lacking">
                     已达当前阶等级上限（Lv.{curCap}），升阶后可继续升级
@@ -1243,6 +1350,57 @@ export default function HeroesTab({
                   </div>
                 )}
               </div>
+
+              {canResetHero && (
+                <div className="action-block">
+                  {!confirmingResetHero ? (
+                    <button
+                      type="button"
+                      className="btn-secondary full-width"
+                      onClick={() => setConfirmingResetHero(true)}
+                    >
+                      ♻️ 免费归元重生（100% 返还 {invested.silver.toLocaleString()} 两
+                      {invested.tokens > 0 ? ` + ${invested.tokens} 军令` : ''}）
+                    </button>
+                  ) : (
+                    <div className="reset-hero-confirm-box">
+                      <div className="muted-small">
+                        将 {def.name} 退回 Lv.1 · 0阶，100% 返还{' '}
+                        <strong>{invested.silver.toLocaleString()} 两</strong>
+                        {invested.tokens > 0 ? ` 与 ${invested.tokens} 军令` : ''}（保留星级与装备）？
+                      </div>
+                      <div className="batch-lv-row">
+                        <button
+                          type="button"
+                          className="btn-primary batch-lv-btn"
+                          onClick={() => {
+                            const res = onResetHero(def.id);
+                            setConfirmingResetHero(false);
+                            if (res.ok) {
+                              const text = `${def.name} 免费归元成功！返还 ${res.refundSilver.toLocaleString()} 两${
+                                res.refundTokens > 0 ? `、军令 ${res.refundTokens}` : ''
+                              }`;
+                              pushToast('ok', text);
+                              setFeedback({ type: 'ok', text });
+                            } else {
+                              pushToast('err', res.error ?? '归元失败');
+                            }
+                          }}
+                        >
+                          确认免费归元
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary batch-lv-btn"
+                          onClick={() => setConfirmingResetHero(false)}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="action-block">
                 <button

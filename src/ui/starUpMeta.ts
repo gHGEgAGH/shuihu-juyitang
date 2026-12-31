@@ -68,17 +68,45 @@ const STAR_RANK_TIERS: Readonly<Record<number, StarRankTier>> = {
   6: {
     star: 6,
     seal: '天位',
-    seatLabel: '第 6 阶 · 天罡无极',
+    seatLabel: '第 6 阶 · 炫彩金卡',
     headline: '天罡星位 +1 · 天虹加身',
-    flavor: '星宿圆满再破一重，七彩虹光冲霄照彻水泊！',
+    flavor: '星宿圆满成就炫彩金卡，七彩虹光冲霄照彻水泊！',
+  },
+  7: {
+    star: 7,
+    seal: '觉一',
+    seatLabel: '天罡觉醒 · 一重',
+    headline: '天罡觉醒 7★ · 破界初醒',
+    flavor: '冲破六星凡胎枷锁，天罡本源觉醒初现锋芒！',
+  },
+  8: {
+    star: 8,
+    seal: '觉二',
+    seatLabel: '天罡觉醒 · 二重',
+    headline: '天罡觉醒 8★ · 星河倒悬',
+    flavor: '忠义星火引动九天雷动，单骑横扫千军如卷席！',
+  },
+  9: {
+    star: 9,
+    seal: '觉三',
+    seatLabel: '天罡觉醒 · 三重',
+    headline: '天罡觉醒 9★ · 盖世无双',
+    flavor: '百八星宿齐鸣相和，威名震彻大宋九州四海！',
+  },
+  10: {
+    star: 10,
+    seal: '无极',
+    seatLabel: '天罡觉醒 · 十重无极',
+    headline: '天罡圆满 10★ · 替天行道',
+    flavor: '星魂登峰造极，梁山聚义万古绝唱！',
   },
 };
 
 export function getStarRankTier(targetStar: number): StarRankTier {
   const clamped = Number.isFinite(targetStar)
-    ? Math.max(1, Math.min(6, Math.floor(targetStar)))
+    ? Math.max(1, Math.min(10, Math.floor(targetStar)))
     : 1;
-  return STAR_RANK_TIERS[clamped] ?? STAR_RANK_TIERS[6];
+  return STAR_RANK_TIERS[clamped] ?? STAR_RANK_TIERS[10];
 }
 
 export interface StarUpPreview {

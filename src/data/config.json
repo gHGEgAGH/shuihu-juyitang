@@ -5,36 +5,30 @@
     "def": 3,
     "spd": 2
   },
-  "levelGrowth": 0.06,
-  "levelCap": 60,
-  "ascendMax": 5,
-  "ascendBonus": 0.05,
-  "ascendLevelStep": 10,
+  "levelGrowthMode": "exp",
+  "levelGrowth": 0.04,
+  "levelCap": 200,
+  "ascendMax": 10,
+  "ascendBonusMode": "exp",
+  "ascendBonus": 0.18,
+  "ascendLevelStep": 20,
+  "ascendThresholds": [10, 20, 40, 60, 80, 100, 120, 140, 160, 180],
   "ascendCost": {
-    "1": {
-      "silver": 500,
-      "tokens": 1
-    },
-    "2": {
-      "silver": 2500,
-      "tokens": 2
-    },
-    "3": {
-      "silver": 7000,
-      "tokens": 3
-    },
-    "4": {
-      "silver": 18000,
-      "tokens": 5
-    },
-    "5": {
-      "silver": 45000,
-      "tokens": 8
-    }
+    "1": { "silver": 400, "tokens": 2 },
+    "2": { "silver": 980, "tokens": 3 },
+    "3": { "silver": 2401, "tokens": 4 },
+    "4": { "silver": 5882, "tokens": 6 },
+    "5": { "silver": 14412, "tokens": 10 },
+    "6": { "silver": 35309, "tokens": 14 },
+    "7": { "silver": 86508, "tokens": 21 },
+    "8": { "silver": 211945, "tokens": 31 },
+    "9": { "silver": 519265, "tokens": 46 },
+    "10": { "silver": 1272198, "tokens": 68 }
   },
-  "equipEnhanceMax": 10,
-  "equipEnhanceStepBonus": 0.1,
-  "equipEnhanceBaseCost": 200,
+  "equipEnhanceMax": 30,
+  "equipEnhanceStepBonus": 0.08,
+  "equipEnhanceBaseCost": 150,
+  "equipEnhanceExpBase": 1.18,
   "equipGacha": {
     "cost": 1200,
     "weights": {
@@ -78,7 +72,8 @@
     }
   },
   "starMult": 1.25,
-  "starMax": 6,
+  "starMax": 10,
+  "holoStarThreshold": 6,
   "rarityMult": {
     "SSR": 1.0,
     "SR": 0.8,
@@ -120,26 +115,15 @@
     "hardPity": 60
   },
   "starUpCost": {
-    "2": {
-      "dup": 1,
-      "silver": 500
-    },
-    "3": {
-      "dup": 2,
-      "silver": 2000
-    },
-    "4": {
-      "dup": 3,
-      "silver": 6000
-    },
-    "5": {
-      "dup": 3,
-      "silver": 15000
-    },
-    "6": {
-      "dup": 5,
-      "silver": 30000
-    }
+    "2": { "dup": 1, "silver": 500 },
+    "3": { "dup": 2, "silver": 2000 },
+    "4": { "dup": 3, "silver": 6000 },
+    "5": { "dup": 3, "silver": 15000 },
+    "6": { "dup": 5, "silver": 30000 },
+    "7": { "dup": 5, "silver": 60000 },
+    "8": { "dup": 6, "silver": 120000 },
+    "9": { "dup": 8, "silver": 240000 },
+    "10": { "dup": 10, "silver": 500000 }
   },
   "maxRounds": 15,
   "rageMax": 100,
