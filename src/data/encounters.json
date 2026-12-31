@@ -1,0 +1,218 @@
+[
+  {
+    "id": "enc-01",
+    "title": "景阳冈打虎酒肆",
+    "scene": "景阳冈",
+    "desc": "岗下酒旗招展，店小二端出三碗「透瓶香」，言称饮罢上山必遇奇缘，也可稳妥备足干粮沿官道绕行。",
+    "choices": [
+      {
+        "label": "豪饮三碗过冈",
+        "flavor": "义胆豪情，获赏军令与银匣",
+        "reward": { "tokens": 4, "chests": { "silver": 1 } }
+      },
+      {
+        "label": "稳妥备粮绕道",
+        "flavor": "顺手截获官盐，稳赚银两与木匣",
+        "reward": { "silverMinutes": 60, "chests": { "wood": 3 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-02",
+    "title": "石碣村夜探渔火",
+    "scene": "水泊苇荡",
+    "desc": "芦苇深处渔火点点，几艘快船正运送天书残简与船料，是上前结交豪杰，还是帮修战船领赏？",
+    "choices": [
+      {
+        "label": "抱拳结交水寨兄弟",
+        "flavor": "得赠天书符与水寨义士投奔",
+        "reward": { "talismans": 2, "minions": 6 }
+      },
+      {
+        "label": "助修战船领银赏",
+        "flavor": "稳收大笔银两与铁匣",
+        "reward": { "silverMinutes": 90, "chests": { "iron": 2 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-03",
+    "title": "十字坡巧遇客店",
+    "scene": "十字坡",
+    "desc": "孟州道旁客店热茶飘香，碗底隐现异色。识破机关当场切磋，或亮明梁山字号以礼相待？",
+    "choices": [
+      {
+        "label": "识破机关切磋武艺",
+        "flavor": "以武会友，获赠军令与铁匣",
+        "reward": { "tokens": 5, "chests": { "iron": 2 } }
+      },
+      {
+        "label": "亮明梁山名号结义",
+        "flavor": "店主赠天书符与木匣",
+        "reward": { "talismans": 2, "chests": { "wood": 3 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-04",
+    "title": "清风寨夜访花荣",
+    "scene": "清风寨",
+    "desc": "月下校场箭声破空，小李广邀你共演百步穿杨，或一同清点军库箭矢与粮饷。",
+    "choices": [
+      {
+        "label": "共演百步穿杨",
+        "flavor": "箭法精进，领天书符与木匣",
+        "reward": { "talismans": 3, "chests": { "wood": 2 } }
+      },
+      {
+        "label": "清点军库筹饷",
+        "flavor": "充实山寨库银与军令",
+        "reward": { "silverMinutes": 100, "tokens": 3 }
+      }
+    ]
+  },
+  {
+    "id": "enc-05",
+    "title": "野猪林仗义出手",
+    "scene": "野猪林",
+    "desc": "古松深处喝骂声起，两名公人正押解义士前行。立刻拔刀护送，还是顺道缴获公人盘缠？",
+    "choices": [
+      {
+        "label": "拔刀相助护送义士",
+        "flavor": "义声远播，得银匣与天书符",
+        "reward": { "talismans": 2, "chests": { "silver": 1 } }
+      },
+      {
+        "label": "智缴盘缠补军费",
+        "flavor": "大获银两与木匣",
+        "reward": { "silverMinutes": 120, "chests": { "wood": 2 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-06",
+    "title": "浔阳楼题词奇遇",
+    "scene": "浔阳江畔",
+    "desc": "江风拂面，楼上墨迹未干。众江湖好汉围观喝彩，可趁机广纳豪杰，或抄录江防密报换赏。",
+    "choices": [
+      {
+        "label": "豪饮结纳江湖豪杰",
+        "flavor": "聚拢人心，获天书符与义士",
+        "reward": { "talismans": 3, "minions": 8 }
+      },
+      {
+        "label": "抄录江防密报献堂",
+        "flavor": "军师嘉赏银两与军令",
+        "reward": { "silverMinutes": 80, "tokens": 4 }
+      }
+    ]
+  },
+  {
+    "id": "enc-07",
+    "title": "祝家庄盘陀探路",
+    "scene": "祝家庄",
+    "desc": "白杨林中岔路纵横，探子回报庄后藏有一批重礼与粮车。孤身探暗道取重宝，还是伏击粮车？",
+    "choices": [
+      {
+        "label": "孤身探暗道夺重宝",
+        "flavor": "智取庄内秘藏金匣",
+        "reward": { "chests": { "gold": 1 } }
+      },
+      {
+        "label": "设伏截获粮草车",
+        "flavor": "稳收丰厚银两与铁匣",
+        "reward": { "silverMinutes": 120, "chests": { "iron": 2 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-08",
+    "title": "大名府元宵灯会",
+    "scene": "大名府",
+    "desc": "翠云楼外花灯如昼，城中义士暗递暗号。趁夜联络内应，或突袭府库筹措军资？",
+    "choices": [
+      {
+        "label": "联络城中义士内应",
+        "flavor": "得赠天书符与军令",
+        "reward": { "talismans": 3, "tokens": 3 }
+      },
+      {
+        "label": "奇袭府库筹措军资",
+        "flavor": "收获银匣与军饷银两",
+        "reward": { "silverMinutes": 60, "chests": { "silver": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-09",
+    "title": "梁山泊雾海捞宝",
+    "scene": "八百里水泊",
+    "desc": "晨雾散尽，浅滩隐现一艘沉没的官船。遣水鬼深潜捞取主舱金匣，或稳妥打捞甲板银箱？",
+    "choices": [
+      {
+        "label": "深潜主舱夺金匣",
+        "flavor": "捞起沉船金匣与旧部投效",
+        "reward": { "chests": { "gold": 1 }, "minions": 5 }
+      },
+      {
+        "label": "稳妥打捞甲板银箱",
+        "flavor": "双银匣稳落囊中",
+        "reward": { "chests": { "silver": 2 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-10",
+    "title": "二龙山演武论道",
+    "scene": "二龙山",
+    "desc": "山寨校场鼓声雷动，花和尚邀众将切磋兵法。登台夺魁扬威，或观战研习阵图？",
+    "choices": [
+      {
+        "label": "登台擂战夺头彩",
+        "flavor": "力压群雄，获大量军令与天书符",
+        "reward": { "tokens": 6, "talismans": 1 }
+      },
+      {
+        "label": "观战研习破阵图",
+        "flavor": "领悟兵法，得铁匣与银两",
+        "reward": { "silverMinutes": 60, "chests": { "iron": 3 } }
+      }
+    ]
+  },
+  {
+    "id": "enc-11",
+    "title": "神行太保千里急报",
+    "scene": "官道驿站",
+    "desc": "戴宗绑起甲马飞报：官道有两支车队途经，一队押运军令秘匣，一队满载纲银。",
+    "choices": [
+      {
+        "label": "奇袭军令秘匣车队",
+        "flavor": "截获银匣与军令",
+        "reward": { "chests": { "silver": 1 }, "tokens": 4 }
+      },
+      {
+        "label": "拦截纲银押运车队",
+        "flavor": "一口气充实大笔银两",
+        "reward": { "silverMinutes": 150 }
+      }
+    ]
+  },
+  {
+    "id": "enc-12",
+    "title": "忠义堂石碣参悟",
+    "scene": "忠义堂",
+    "desc": "夜半星光垂照石碣，天书篆文隐隐发光。静心参悟天书残页，或开仓犒赏山寨众将？",
+    "choices": [
+      {
+        "label": "静心参悟天书篆文",
+        "flavor": "顿悟星宿之道，得天书符",
+        "reward": { "talismans": 4 }
+      },
+      {
+        "label": "开仓分润山寨秘匣",
+        "flavor": "开启银匣与铁匣充实宝库",
+        "reward": { "chests": { "silver": 1, "iron": 2 } }
+      }
+    ]
+  }
+]

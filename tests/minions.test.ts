@@ -97,7 +97,7 @@ test('exchangeMinionsRandomSr rejects when minions < 10 without mutating state',
 });
 
 test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with duplicates=0 (no double-grant), increments owned duplicates, and preserves immutability', () => {
-  assert.equal(srHeroes.length, 12);
+  assert.equal(srHeroes.length, 24);
 
   // Start with 25 minions; srHeroes[0] is unowned in createNewGame
   const targetSr = srHeroes[0];

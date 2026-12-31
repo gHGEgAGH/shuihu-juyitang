@@ -27,16 +27,16 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-test('heroes.json has 48 unique heroes: 36 SSR and 12 SR', () => {
-  assert.equal(heroes.length, 48);
+test('heroes.json has 60 unique heroes: 36 SSR and 24 SR', () => {
+  assert.equal(heroes.length, 60);
   const ssr = heroes.filter((h) => h.rarity === 'SSR');
   const sr = heroes.filter((h) => h.rarity === 'SR');
   assert.equal(ssr.length, 36);
-  assert.equal(sr.length, 12);
+  assert.equal(sr.length, 24);
 
   const ids = new Set(heroes.map((h) => h.id));
-  assert.equal(ids.size, 48);
-  for (let i = 1; i <= 48; i++) {
+  assert.equal(ids.size, 60);
+  for (let i = 1; i <= 60; i++) {
     const expectedId = `hero-${String(i).padStart(2, '0')}`;
     assert.ok(ids.has(expectedId), `Missing ${expectedId}`);
   }
@@ -71,18 +71,18 @@ test('heroes.json factions, nicknames, and stat ranges are valid', () => {
     }
   }
 
-  // Matches DESIGN.md faction distribution: 马军 17 / 步战 12 / 聚义 7 / 水军 6 / 智谋 6
-  assert.equal(factionCounts.get('马军'), 17);
-  assert.equal(factionCounts.get('步战'), 12);
-  assert.equal(factionCounts.get('聚义'), 7);
-  assert.equal(factionCounts.get('水军'), 6);
-  assert.equal(factionCounts.get('智谋'), 6);
+  // P2-3 Batch 1 地煞扩充后阵营分布（60 位可玩好汉）：马军 18 / 步战 13 / 聚义 11 / 水军 10 / 智谋 8
+  assert.equal(factionCounts.get('马军'), 18);
+  assert.equal(factionCounts.get('步战'), 13);
+  assert.equal(factionCounts.get('聚义'), 11);
+  assert.equal(factionCounts.get('水军'), 10);
+  assert.equal(factionCounts.get('智谋'), 8);
 
   // SR average stats are roughly 0.8x of SSR average stats
   const ssrAvgAtk =
     heroes.filter((h) => h.rarity === 'SSR').reduce((s, h) => s + h.base.atk, 0) / 36;
   const srAvgAtk =
-    heroes.filter((h) => h.rarity === 'SR').reduce((s, h) => s + h.base.atk, 0) / 12;
+    heroes.filter((h) => h.rarity === 'SR').reduce((s, h) => s + h.base.atk, 0) / 24;
   const ratio = srAvgAtk / ssrAvgAtk;
   assert.ok(ratio >= 0.72 && ratio <= 0.88, `SR/SSR atk ratio ${ratio} out of ~0.8 band`);
 

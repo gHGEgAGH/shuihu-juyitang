@@ -526,5 +526,137 @@
     "role": "辅助·驱散",
     "base": { "atk": 98, "hp": 840, "def": 58, "spd": 88 },
     "skill": { "name": "圣手书生", "type": "护盾", "target": "ally_all", "power": 1.0, "effect": "cleanseDefUp" }
+  },
+  {
+    "id": "hero-49",
+    "starName": "地奇星",
+    "name": "单廷珪",
+    "nickname": "圣水将",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": { "atk": 106, "hp": 1180, "def": 88, "spd": 72 },
+    "skill": { "name": "圣水玄阵", "type": "护盾", "target": "ally_all", "power": 1.05, "effect": "cleanseDefUp" }
+  },
+  {
+    "id": "hero-50",
+    "starName": "地进星",
+    "name": "童威",
+    "nickname": "出洞蛟",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "输出·减速",
+    "base": { "atk": 128, "hp": 900, "def": 58, "spd": 92 },
+    "skill": { "name": "出洞蛟", "type": "群攻", "target": "enemy_all", "power": 1.02, "effect": "spdDown", "effectChance": 0.65 }
+  },
+  {
+    "id": "hero-51",
+    "starName": "地退星",
+    "name": "童猛",
+    "nickname": "翻江蜃",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "输出·连击",
+    "base": { "atk": 130, "hp": 890, "def": 56, "spd": 94 },
+    "skill": { "name": "翻江蜃", "type": "连击", "target": "enemy_single", "power": 1.85 }
+  },
+  {
+    "id": "hero-52",
+    "starName": "地满星",
+    "name": "孟康",
+    "nickname": "玉幡竿",
+    "faction": "水军",
+    "rarity": "SR",
+    "role": "治疗·续航",
+    "base": { "atk": 104, "hp": 880, "def": 58, "spd": 88 },
+    "skill": { "name": "水寨神工", "type": "治疗", "target": "ally_all", "power": 1.25 }
+  },
+  {
+    "id": "hero-53",
+    "starName": "地正星",
+    "name": "裴宣",
+    "nickname": "铁面孔目",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "辅助·破甲",
+    "base": { "atk": 116, "hp": 920, "def": 64, "spd": 92 },
+    "skill": { "name": "铁面无私", "type": "单体", "target": "enemy_single", "power": 1.75, "effect": "defDown", "effectChance": 0.9 }
+  },
+  {
+    "id": "hero-54",
+    "starName": "地乐星",
+    "name": "乐和",
+    "nickname": "铁叫子",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "辅助·怒气",
+    "base": { "atk": 100, "hp": 850, "def": 54, "spd": 98 },
+    "skill": { "name": "铁叫催阵", "type": "加攻", "target": "ally_all", "power": 0.16, "effect": "rageUp" }
+  },
+  {
+    "id": "hero-55",
+    "starName": "地数星",
+    "name": "孙新",
+    "nickname": "小尉迟",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "前排坦克",
+    "base": { "atk": 108, "hp": 1150, "def": 84, "spd": 74 },
+    "skill": { "name": "鞭枪铁壁", "type": "护盾", "target": "self", "power": 1.75, "effect": "counter" }
+  },
+  {
+    "id": "hero-56",
+    "starName": "地阴星",
+    "name": "顾大嫂",
+    "nickname": "母大虫",
+    "faction": "聚义",
+    "rarity": "SR",
+    "role": "群攻输出",
+    "base": { "atk": 132, "hp": 960, "def": 62, "spd": 86 },
+    "skill": { "name": "母大虫威", "type": "群攻", "target": "enemy_all", "power": 1.12 }
+  },
+  {
+    "id": "hero-57",
+    "starName": "地轴星",
+    "name": "凌振",
+    "nickname": "轰天雷",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "群攻输出",
+    "base": { "atk": 138, "hp": 820, "def": 50, "spd": 84 },
+    "skill": { "name": "轰天雷炮", "type": "群攻", "target": "enemy_all", "power": 1.18 }
+  },
+  {
+    "id": "hero-58",
+    "starName": "地会星",
+    "name": "蒋敬",
+    "nickname": "神算子",
+    "faction": "智谋",
+    "rarity": "SR",
+    "role": "辅助·提速",
+    "base": { "atk": 102, "hp": 860, "def": 56, "spd": 100 },
+    "skill": { "name": "神算奇谋", "type": "加攻", "target": "ally_all", "power": 0.16, "effect": "spdUp" }
+  },
+  {
+    "id": "hero-59",
+    "starName": "地猛星",
+    "name": "魏定国",
+    "nickname": "神火将",
+    "faction": "马军",
+    "rarity": "SR",
+    "role": "群攻·灼烧",
+    "base": { "atk": 134, "hp": 920, "def": 60, "spd": 88 },
+    "skill": { "name": "神火烈阵", "type": "群攻", "target": "enemy_all", "power": 1.08, "effect": "poison", "effectChance": 0.7 }
+  },
+  {
+    "id": "hero-60",
+    "starName": "地然星",
+    "name": "樊瑞",
+    "nickname": "混世魔王",
+    "faction": "步战",
+    "rarity": "SR",
+    "role": "控制",
+    "base": { "atk": 120, "hp": 880, "def": 58, "spd": 94 },
+    "skill": { "name": "混世法阵", "type": "眩晕", "target": "enemy_all", "power": 0.78, "effect": "stun", "effectChance": 0.4 }
   }
 ]

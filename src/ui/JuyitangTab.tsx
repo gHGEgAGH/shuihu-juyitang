@@ -4,6 +4,7 @@ import {
   DEFAULT_ECONOMY_CONFIG,
   getMarketNextRefreshTs,
 } from '../engine/economy.ts';
+import { getEncounterById } from '../engine/encounters.ts';
 import { getWeeklyEventInfo } from '../engine/events.ts';
 import { FORMATION_SLOTS } from '../engine/formation.ts';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
@@ -42,6 +43,7 @@ interface JuyitangTabProps {
   onOpenChests?: () => void;
   onOpenSevenDay?: () => void;
   onOpenWeeklyEvent?: () => void;
+  onOpenEncounter?: () => void;
   onOpenDailyTasks: () => void;
   onOpenConvoy: () => void;
   onOpenBlackMarket: () => void;
@@ -106,6 +108,7 @@ export default function JuyitangTab({
   onOpenChests,
   onOpenSevenDay,
   onOpenWeeklyEvent,
+  onOpenEncounter,
   onOpenDailyTasks,
   onOpenConvoy,
   onOpenBlackMarket,
@@ -190,6 +193,9 @@ export default function JuyitangTab({
   const patrolEnemyHero = stage.enemies[0] ? heroMap.get(stage.enemies[0].heroId) ?? null : null;
   const chestCycleMin = Math.floor(pendingIdle.effectiveMinutes) % 30;
   const chestCyclePct = Math.min(100, Math.round((chestCycleMin / 30) * 100));
+  const activeEncounterDef = state.activeEncounter
+    ? getEncounterById(state.activeEncounter.id)
+    : null;
 
   return (
     <section className="tab-panel juyitang-panel">
@@ -251,6 +257,23 @@ export default function JuyitangTab({
             </button>
           )}
         </div>
+      )}
+
+      {/* P2-3 水浒奇遇非打断角标气泡（有奇遇时浮现，点开二选一，绝不打断推图） */}
+      {activeEncounterDef && onOpenEncounter && (
+        <button
+          type="button"
+          className="encounter-bubble-banner"
+          onClick={onOpenEncounter}
+          aria-label={`江湖奇遇：${activeEncounterDef.title}`}
+        >
+          <span className="encounter-bubble-icon">🎐</span>
+          <span className="encounter-bubble-body">
+            <strong>江湖奇遇 · {activeEncounterDef.title}</strong>
+            <small>{activeEncounterDef.scene} · 点击择一领赏（不打断推图）</small>
+          </span>
+          <span className="encounter-bubble-cta">前往 ›</span>
+        </button>
       )}
 
       {/* P2-2 主屏轻量自动巡战条（reduced-motion 优雅降级） */}

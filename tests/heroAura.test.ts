@@ -23,9 +23,9 @@ const heroes = heroesRaw as HeroDef[];
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/;
 const VALID_MOTIFS = new Set<string>(HERO_AURA_MOTIFS);
 
-test('HERO_AURA covers all 48 playable heroes with valid 3-color hex palettes and motifs', () => {
-  assert.equal(heroes.length, 48);
-  assert.equal(Object.keys(HERO_AURA).length, 48);
+test('HERO_AURA covers all 60 playable heroes with valid 3-color hex palettes and motifs', () => {
+  assert.equal(heroes.length, 60);
+  assert.equal(Object.keys(HERO_AURA).length, 60);
 
   for (const hero of heroes) {
     const aura = getHeroAura(hero.id);

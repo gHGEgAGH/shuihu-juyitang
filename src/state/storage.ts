@@ -1,5 +1,6 @@
 import { normalizeChestBag, type ChestBag } from '../engine/chests.ts';
 import { createEmptyEquipRefs, EQUIP_ENHANCE_MAX } from '../engine/equipment.ts';
+import type { ActiveEncounterState } from '../engine/encounters.ts';
 import type { WeeklyEventState } from '../engine/events.ts';
 import type { AccountMode, EquipInstance, Faction, HeroEquipRefs } from '../engine/types.ts';
 import type { PlayerState, RosterHero } from './gameState.ts';
@@ -288,6 +289,24 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   ) {
     return false;
   }
+  if (
+    v.lastEncounterTs !== undefined &&
+    (typeof v.lastEncounterTs !== 'number' ||
+      !Number.isFinite(v.lastEncounterTs) ||
+      v.lastEncounterTs < 0)
+  ) {
+    return false;
+  }
+  if (
+    v.activeEncounter !== undefined &&
+    v.activeEncounter !== null &&
+    (typeof v.activeEncounter !== 'object' ||
+      Array.isArray(v.activeEncounter) ||
+      typeof (v.activeEncounter as Record<string, unknown>).id !== 'string' ||
+      typeof (v.activeEncounter as Record<string, unknown>).triggeredAt !== 'number')
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -395,6 +414,19 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
             },
           }
         : {}),
+      ...(typeof parsed.lastEncounterTs === 'number' && Number.isFinite(parsed.lastEncounterTs)
+        ? { lastEncounterTs: parsed.lastEncounterTs }
+        : {}),
+      ...(parsed.activeEncounter && typeof parsed.activeEncounter === 'object'
+        ? {
+            activeEncounter: {
+              id: String((parsed.activeEncounter as ActiveEncounterState).id),
+              triggeredAt: Number((parsed.activeEncounter as ActiveEncounterState).triggeredAt),
+            },
+          }
+        : parsed.activeEncounter === null
+          ? { activeEncounter: null }
+          : {}),
     };
   } catch {
     return null;

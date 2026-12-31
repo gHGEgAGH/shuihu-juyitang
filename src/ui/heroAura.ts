@@ -231,6 +231,18 @@ export const HERO_AURA: Record<string, HeroAura> = {
   'hero-46': { c1: '#7a8f6a', c2: '#b9a8ff', c3: '#1a1a22', motif: 'ink' }, // 时迁 · 鼓上蚤·夜行灰紫
   'hero-47': { c1: '#8ff2c0', c2: '#d9ffe8', c3: '#ffd77a', motif: 'holy' }, // 安道全 · 神医·药青玉白
   'hero-48': { c1: '#4a4a58', c2: '#f2ead8', c3: '#d94a3c', motif: 'ink' }, // 萧让 · 圣手书生·墨纸朱印
+  'hero-49': { c1: '#38bdf8', c2: '#0ea5e9', c3: '#e0f2fe', motif: 'wave' }, // 单廷珪 · 圣水将·玄水苍蓝
+  'hero-50': { c1: '#2dd4bf', c2: '#0f766e', c3: '#ccfbf1', motif: 'wave' }, // 童威 · 出洞蛟·蛟龙青碧
+  'hero-51': { c1: '#60a5fa', c2: '#1d4ed8', c3: '#dbeafe', motif: 'wave' }, // 童猛 · 翻江蜃·沧浪银蓝
+  'hero-52': { c1: '#34d399', c2: '#047857', c3: '#fef08a', motif: 'holy' }, // 孟康 · 玉幡竿·玉舟翠金
+  'hero-53': { c1: '#94a3b8', c2: '#475569', c3: '#f8fafc', motif: 'ink' }, // 裴宣 · 铁面孔目·玄铁冷银
+  'hero-54': { c1: '#fbbf24', c2: '#f97316', c3: '#fef3c7', motif: 'flow' }, // 乐和 · 铁叫子·金声赤金
+  'hero-55': { c1: '#d97706', c2: '#92400e', c3: '#fde68a', motif: 'flow' }, // 孙新 · 小尉迟·古铜玄甲
+  'hero-56': { c1: '#fb7185', c2: '#e11d48', c3: '#fde047', motif: 'flame' }, // 顾大嫂 · 母大虫·虎啸丹红
+  'hero-57': { c1: '#f97316', c2: '#ef4444', c3: '#fef08a', motif: 'thunder' }, // 凌振 · 轰天雷·雷火赤金
+  'hero-58': { c1: '#818cf8', c2: '#6366f1', c3: '#e0e7ff', motif: 'star' }, // 蒋敬 · 神算子·星算靛蓝
+  'hero-59': { c1: '#ef4444', c2: '#f97316', c3: '#fde047', motif: 'flame' }, // 魏定国 · 神火将·烈火赤炎
+  'hero-60': { c1: '#a855f7', c2: '#6b21a8', c3: '#e9d5ff', motif: 'thunder' }, // 樊瑞 · 混世魔王·魔道玄紫
 };
 
 export function getHeroAura(heroId: string): HeroAura | null {

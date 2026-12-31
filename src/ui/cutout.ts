@@ -11,6 +11,16 @@ const HERO_ID_BY_NAME = new Map<string, string>(
   heroes.map((hero) => [hero.name, hero.id]),
 );
 
+/** 拥有独立透明底抠图立绘（public/art/cutout/<名>.webp）的 48 位首发好汉；后续转正地煞在大招演出时自动走无抠图纯光晕文字降级 */
+const CUTOUT_HERO_NAMES = new Set<string>(
+  heroes
+    .filter((hero) => {
+      const n = Number.parseInt(hero.id.replace('hero-', ''), 10);
+      return Number.isFinite(n) && n >= 1 && n <= 48;
+    })
+    .map((hero) => hero.name),
+);
+
 export const ULT_CUTIN_DURATION_MS = 700;
 export const ULT_CUTIN_REDUCED_DURATION_MS = 300;
 export const COMPACT_CUTIN_MAX_PER_BATTLE = 2;
@@ -61,14 +71,14 @@ export function cutoutUrl(name: string): string {
 }
 
 /**
- * 判断该角色是否在 48 位可玩好汉（有透明底抠图素材）之列。
+ * 判断该角色是否拥有透明底抠图立绘素材（首发 48 位好汉）。
  */
 export function hasHeroCutout(name: string): boolean {
   const trimmed = name.trim();
   if (!trimmed) {
     return false;
   }
-  return HERO_ID_BY_NAME.has(trimmed);
+  return CUTOUT_HERO_NAMES.has(trimmed);
 }
 
 /**

@@ -36,9 +36,11 @@ test('cutoutUrl encodes hero names with BASE_URL prefix and handles blank input'
   assert.equal(cutoutUrl('   '), '');
 });
 
-test('all 48 heroes resolve to existing cutout webp files and unknown names return false', () => {
-  assert.equal(heroes.length, 48);
-  for (const hero of heroes) {
+test('all 48 original heroes resolve to existing cutout webp files and new 地煞 fall back gracefully', () => {
+  assert.equal(heroes.length, 60);
+  const original48 = heroes.slice(0, 48);
+  const batch1Disha = heroes.slice(48);
+  for (const hero of original48) {
     assert.equal(hasHeroCutout(hero.name), true, `expected cutout for ${hero.name}`);
     assert.equal(findHeroIdByName(hero.name), hero.id);
     const url = cutoutUrl(hero.name);
@@ -49,6 +51,10 @@ test('all 48 heroes resolve to existing cutout webp files and unknown names retu
       true,
       `missing cutout file for ${hero.name}: ${fullPath}`,
     );
+  }
+  for (const hero of batch1Disha) {
+    assert.equal(findHeroIdByName(hero.name), hero.id);
+    assert.equal(hasHeroCutout(hero.name), false, `new 地煞 ${hero.name} uses text+aura fallback`);
   }
   assert.equal(hasHeroCutout('山贼喽啰'), false);
   assert.equal(hasHeroCutout(''), false);

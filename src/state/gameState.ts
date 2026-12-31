@@ -43,6 +43,13 @@ import {
   type EconomyState,
 } from '../engine/economy.ts';
 import {
+  getEncounterById,
+  maybeTriggerEncounter,
+  resolveEncounterReward,
+  type ActiveEncounterState,
+  type ResolvedEncounterReward,
+} from '../engine/encounters.ts';
+import {
   addWeeklyScore,
   createInitialWeeklyEventState,
   effectiveTokenExchangeCost,
@@ -258,6 +265,10 @@ export interface PlayerState {
   sevenDayClaimed?: string[];
   /** P2-1: 本地 3 周循环庆典进度（按 ISO 周自动切换重置） */
   weeklyEvent?: WeeklyEventState;
+  /** P2-3: 上次水浒奇遇处理时间戳（控制 2~4 小时冷却） */
+  lastEncounterTs?: number;
+  /** P2-3: 当前挂起的水浒奇遇（角标气泡提示，永不打断推图） */
+  activeEncounter?: ActiveEncounterState | null;
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -1832,7 +1843,8 @@ export const CODEX_MILESTONES: readonly CodexMilestoneDef[] = [
   { id: 'ms-10', needOwned: 10, statBonus: 0.03, silver: 1000, talismans: 3, label: '聚义十将' },
   { id: 'ms-20', needOwned: 20, statBonus: 0.06, silver: 2500, talismans: 5, label: '群雄二十' },
   { id: 'ms-30', needOwned: 30, statBonus: 0.1, silver: 5000, talismans: 8, label: '天罡过半' },
-  { id: 'ms-48', needOwned: 48, statBonus: 0.15, silver: 10000, talismans: 15, label: '百八全录' },
+  { id: 'ms-48', needOwned: 48, statBonus: 0.15, silver: 10000, talismans: 15, label: '百八初录' },
+  { id: 'ms-60', needOwned: 60, statBonus: 0.18, silver: 18000, talismans: 20, label: '六十豪杰' },
 ] as const;
 
 export function countOwnedPlayableHeroes(
@@ -3431,7 +3443,9 @@ export function getNavRedDots(
   const idleReady = pendingIdleAmount(state, now, config) >= 100 ? 1 : 0;
   const chestsReady = totalChestCount(state.chests) > 0 ? 1 : 0;
   const evDots = getEventsRedDotCount(state, now);
-  const juyitang = dailyDots + idleReady + chestsReady + evDots.sevenDay + evDots.weekly;
+  const encounterDot = state.activeEncounter ? 1 : 0;
+  const juyitang =
+    dailyDots + idleReady + chestsReady + evDots.sevenDay + evDots.weekly + encounterDot;
 
   let heroActionable = 0;
   for (const heroId of state.lineup) {
@@ -3471,4 +3485,90 @@ export function getNavRedDots(
   }
 
   return { juyitang, heroes: heroActionable, gacha, codex };
+}
+
+
+// =========================================================
+// P2-3: 水浒奇遇事件（2~4 小时冷却，绝不打断推图，空结果零副作用）
+// =========================================================
+
+export interface CheckEncounterResult {
+  triggered: boolean;
+  nextState: PlayerState;
+}
+
+export interface ResolveEncounterResult {
+  ok: boolean;
+  nextState: PlayerState;
+  reward: ResolvedEncounterReward | null;
+  error?: string;
+}
+
+/** 被动检测奇遇：未命中或已有待处理奇遇时原样返回 state 引用（严格零副作用） */
+export function checkEncounterTrigger(
+  state: PlayerState,
+  now: number = Date.now(),
+  rng: () => number = Math.random,
+): CheckEncounterResult {
+  const triggered = maybeTriggerEncounter(
+    state.activeEncounter,
+    state.lastEncounterTs ?? state.createdAt ?? state.lastTickTs,
+    now,
+    rng,
+  );
+  if (!triggered) {
+    return { triggered: false, nextState: state };
+  }
+  return {
+    triggered: true,
+    nextState: {
+      ...state,
+      activeEncounter: triggered,
+    },
+  };
+}
+
+/** 处理当前挂起的江湖奇遇（甲/乙二选一），发放奖励并进入下一轮 2~4 小时冷却 */
+export function resolveEncounterAction(
+  state: PlayerState,
+  choiceIndex: 0 | 1,
+  now: number = Date.now(),
+  config: GameConfig = DEFAULT_CONFIG,
+): ResolveEncounterResult {
+  const active = state.activeEncounter;
+  if (!active) {
+    return { ok: false, nextState: state, reward: null, error: '当前没有待处理的江湖奇遇' };
+  }
+  const encounter = getEncounterById(active.id);
+  if (!encounter) {
+    return {
+      ok: false,
+      nextState: { ...state, activeEncounter: null, lastEncounterTs: now },
+      reward: null,
+      error: '奇遇记录无效，已自动清理',
+    };
+  }
+  const mods = getModeModifiers(state.mode);
+  const reward = resolveEncounterReward(
+    encounter,
+    choiceIndex,
+    state.maxStage,
+    config,
+    mods.rewardMult,
+  );
+  const nextChests =
+    Object.keys(reward.chests).length > 0
+      ? addChests(state.chests, reward.chests)
+      : normalizeChestBag(state.chests);
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver + reward.silver,
+    talismans: (state.talismans ?? 0) + reward.talismans,
+    tokens: state.tokens + reward.tokens,
+    minions: state.minions + reward.minions,
+    chests: nextChests,
+    activeEncounter: null,
+    lastEncounterTs: now,
+  };
+  return { ok: true, nextState, reward };
 }

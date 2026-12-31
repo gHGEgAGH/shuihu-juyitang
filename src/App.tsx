@@ -27,6 +27,7 @@ import {
   buyTokenExchangeOffer,
   challengeStage,
   challengeTowerFloor,
+  checkEncounterTrigger,
   claimAllCodexRewards,
   claimCodexHeroReward,
   claimCodexMilestone,
@@ -58,6 +59,7 @@ import {
   refreshBlackMarket,
   replaceLineupHero,
   resetHeroProgress,
+  resolveEncounterAction,
   runConvoyChallenge,
   setGachaWishlist,
   settleOffline,
@@ -76,6 +78,7 @@ import ChestModal from './ui/ChestModal.tsx';
 import CodexTab from './ui/CodexTab.tsx';
 import ConvoyModal from './ui/ConvoyModal.tsx';
 import DailyTasksModal from './ui/DailyTasksModal.tsx';
+import EncounterModal from './ui/EncounterModal.tsx';
 import FormationModal from './ui/FormationModal.tsx';
 import GachaTab from './ui/GachaTab.tsx';
 import HeroesTab from './ui/HeroesTab.tsx';
@@ -103,7 +106,7 @@ export default function App() {
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
   const [activeEconModal, setActiveEconModal] = useState<
-    'tower' | 'chests' | 'sevenday' | 'weekly' | 'daily' | 'convoy' | 'market' | null
+    'tower' | 'chests' | 'sevenday' | 'weekly' | 'encounter' | 'daily' | 'convoy' | 'market' | null
   >(null);
   const battleSeqRef = useRef(0);
 
@@ -125,14 +128,15 @@ export default function App() {
       DEFAULT_STAGES,
     );
     const syncedState = syncStateEconomy(nextState, now, Math.random);
-    saveAccountState(account.id, syncedState);
+    const encChecked = checkEncounterTrigger(syncedState, now, Math.random).nextState;
+    saveAccountState(account.id, encChecked);
     setRegistry((prev) => touchAccountActive(prev, account.id, now));
     setActiveAccount(account);
-    setState(syncedState);
+    setState(encChecked);
     setSelectedStageId(
       DEFAULT_CONFIG.endlessStages
-        ? syncedState.maxStage + 1
-        : Math.min(DEFAULT_STAGES.length, syncedState.maxStage + 1),
+        ? encChecked.maxStage + 1
+        : Math.min(DEFAULT_STAGES.length, encChecked.maxStage + 1),
     );
     setActiveTab('juyitang');
     setBattleState(null);
@@ -340,14 +344,22 @@ export default function App() {
     return res;
   }, []);
 
+  const handleResolveEncounter = useCallback((choiceIndex: 0 | 1) => {
+    const res = resolveEncounterAction(stateRef.current, choiceIndex, Date.now(), DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   const handleCommitBattle = useCallback((nextState: PlayerState) => {
-    setState(nextState);
+    // 被动检查江湖奇遇：绝不自动弹窗打断自动连推，仅在满足冷却时挂到角标气泡
+    const withEncounter = checkEncounterTrigger(nextState, Date.now(), Math.random).nextState;
+    setState(withEncounter);
     setSelectedStageId((prev) =>
       battleState?.mode === 'tower'
         ? prev
         : DEFAULT_CONFIG.endlessStages
-          ? nextState.maxStage + 1
-          : Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1),
+          ? withEncounter.maxStage + 1
+          : Math.min(DEFAULT_STAGES.length, withEncounter.maxStage + 1),
     );
   }, [battleState?.mode]);
 
@@ -695,6 +707,7 @@ export default function App() {
               onOpenChests={() => setActiveEconModal('chests')}
               onOpenSevenDay={() => setActiveEconModal('sevenday')}
               onOpenWeeklyEvent={() => setActiveEconModal('weekly')}
+              onOpenEncounter={() => setActiveEconModal('encounter')}
               onOpenDailyTasks={() => {
                 setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
                 setActiveEconModal('daily');
@@ -856,6 +869,16 @@ export default function App() {
             state={state}
             onClaimMilestone={handleClaimWeekly}
             onBuyTokenOffer={handleBuyTokenExchange}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'encounter' && state.activeEncounter && (
+          <EncounterModal
+            state={state}
+            config={DEFAULT_CONFIG}
+            activeEncounter={state.activeEncounter}
+            onResolve={handleResolveEncounter}
             onClose={() => setActiveEconModal(null)}
           />
         )}

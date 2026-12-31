@@ -522,9 +522,9 @@
     "nickname": "圣水将",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "水军",
+    "heroId": "hero-49",
+    "playable": true,
     "art": "/art/shuihu_card/单廷珪.webp"
   },
   {
@@ -534,9 +534,9 @@
     "nickname": "神火将",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "马军",
+    "heroId": "hero-59",
+    "playable": true,
     "art": "/art/shuihu_card/魏定国.webp"
   },
   {
@@ -558,9 +558,9 @@
     "nickname": "铁面孔目",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "聚义",
+    "heroId": "hero-53",
+    "playable": true,
     "art": "/art/shuihu_card/裴宣.webp"
   },
   {
@@ -618,9 +618,9 @@
     "nickname": "轰天雷",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "智谋",
+    "heroId": "hero-57",
+    "playable": true,
     "art": "/art/shuihu_card/凌振.webp"
   },
   {
@@ -630,9 +630,9 @@
     "nickname": "神算子",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "智谋",
+    "heroId": "hero-58",
+    "playable": true,
     "art": "/art/shuihu_card/蒋敬.webp"
   },
   {
@@ -726,9 +726,9 @@
     "nickname": "混世魔王",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "步战",
+    "heroId": "hero-60",
+    "playable": true,
     "art": "/art/shuihu_card/樊瑞.webp"
   },
   {
@@ -810,9 +810,9 @@
     "nickname": "出洞蛟",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "水军",
+    "heroId": "hero-50",
+    "playable": true,
     "art": "/art/shuihu_card/童威.webp"
   },
   {
@@ -822,9 +822,9 @@
     "nickname": "翻江蜃",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "水军",
+    "heroId": "hero-51",
+    "playable": true,
     "art": "/art/shuihu_card/童猛.webp"
   },
   {
@@ -834,9 +834,9 @@
     "nickname": "玉幡竿",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "水军",
+    "heroId": "hero-52",
+    "playable": true,
     "art": "/art/shuihu_card/孟康.webp"
   },
   {
@@ -918,9 +918,9 @@
     "nickname": "铁叫子",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "聚义",
+    "heroId": "hero-54",
+    "playable": true,
     "art": "/art/shuihu_card/乐和.webp"
   },
   {
@@ -1194,9 +1194,9 @@
     "nickname": "小尉迟",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "聚义",
+    "heroId": "hero-55",
+    "playable": true,
     "art": "/art/shuihu_card/孙新.webp"
   },
   {
@@ -1206,9 +1206,9 @@
     "nickname": "母大虫",
     "rank": "地煞",
     "rarity": "SR",
-    "faction": null,
-    "heroId": null,
-    "playable": false,
+    "faction": "聚义",
+    "heroId": "hero-56",
+    "playable": true,
     "art": "/art/shuihu_card/顾大嫂.webp"
   },
   {

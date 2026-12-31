@@ -22,8 +22,8 @@ test('heroArtUrl formats standard card path and handles blank input', () => {
   assert.equal(heroArtUrl('   '), '');
 });
 
-test('all 48 playable heroes resolve to existing webp card files via heroArtUrl', () => {
-  assert.equal(heroes.length, 48);
+test('all 60 playable heroes resolve to existing webp card files via heroArtUrl', () => {
+  assert.equal(heroes.length, 60);
   for (const hero of heroes) {
     const url = heroArtUrl(hero.name);
     assert.equal(url, `/art/shuihu_card/${hero.name}.webp`);
