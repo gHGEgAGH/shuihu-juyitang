@@ -67,8 +67,10 @@ import {
   buildStageEnemies,
   calcPower,
   canStarUp,
+  comboBonus,
   firstClearSilverReward,
   gachaPull,
+  getActiveHeroCombos,
   heroFinalStats,
   idleIncome,
   idleRatePerMin,
@@ -77,6 +79,7 @@ import {
   sanitizeWishlist,
   starUp,
   starUpCost,
+  type ActiveHeroCombo,
 } from '../engine/progress.ts';
 import { getStage, targetStageEnemyPower } from '../engine/stages.ts';
 import {
@@ -1806,7 +1809,13 @@ export function teamPower(
   }
 
   if (activeHeroes.length === 0) return 0;
-  const bonus = bondBonus(activeHeroes, config) + codexStatBonus(state, heroes);
+  const bonus =
+    bondBonus(activeHeroes, config) +
+    comboBonus(
+      activeHeroes.map((h) => h.id),
+      config,
+    ) +
+    codexStatBonus(state, heroes);
   return Math.round(rawSum * (1 + bonus));
 }
 
@@ -2003,7 +2012,7 @@ export function getLineupBonds(
   state: PlayerState,
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
-): { totalBonus: number; details: FactionBondDetail[] } {
+): { totalBonus: number; details: FactionBondDetail[]; combos: ActiveHeroCombo[] } {
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
   const counts = new Map<Faction, number>();
   const activeHeroes: HeroDef[] = [];
@@ -2024,9 +2033,16 @@ export function getLineupBonds(
     }
   }
 
+  const activeIds = activeHeroes.map((h) => h.id);
+  const combos = getActiveHeroCombos(activeIds, config);
+  const totalBonus =
+    Math.round((bondBonus(activeHeroes, config) + comboBonus(activeIds, config)) * 10000) /
+    10000;
+
   return {
-    totalBonus: bondBonus(activeHeroes, config),
+    totalBonus,
     details,
+    combos,
   };
 }
 

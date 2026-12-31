@@ -6,8 +6,13 @@ import {
   roleCategoryLabel,
   type HeroRoleCategory,
 } from '../engine/formation.ts';
-import { calcPower, heroFinalStats } from '../engine/progress.ts';
-import type { Faction, GameConfig, HeroDef } from '../engine/types.ts';
+import {
+  calcPower,
+  factionCounteredBy,
+  heroFinalStats,
+  isFactionCounter,
+} from '../engine/progress.ts';
+import type { Faction, GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import {
   DEFAULT_EQUIPMENT,
   getLineupBonds,
@@ -21,6 +26,7 @@ interface FormationModalProps {
   state: PlayerState;
   config: GameConfig;
   heroes: ReadonlyArray<HeroDef>;
+  frontierStage?: StageDef;
   initialSlotIndex?: number;
   onSwapSlots: (indexA: number, indexB: number) => { ok: boolean; error?: string };
   onReplaceHero: (
@@ -89,6 +95,7 @@ export default function FormationModal({
   state,
   config,
   heroes,
+  frontierStage,
   initialSlotIndex = 0,
   onSwapSlots,
   onReplaceHero,
@@ -132,6 +139,31 @@ export default function FormationModal({
     () => getLineupBonds(state, config, heroes),
     [state, config, heroes],
   );
+  const counterHint = useMemo(() => {
+    if (!frontierStage) return null;
+    const enemyFactionCounts = new Map<Faction, number>();
+    for (const e of frontierStage.enemies) {
+      const def = heroMap.get(e.heroId);
+      if (!def) continue;
+      enemyFactionCounts.set(def.faction, (enemyFactionCounts.get(def.faction) ?? 0) + 1);
+    }
+    const sorted = [...enemyFactionCounts.entries()].sort((a, b) => b[1] - a[1]);
+    const top = sorted[0];
+    if (!top) return null;
+    const [topFaction, topCount] = top;
+    const recommended = factionCounteredBy(topFaction, config);
+    const allyCounterCount = state.lineup.filter((id) => {
+      const h = heroMap.get(id);
+      return h ? isFactionCounter(h.faction, topFaction, config) : false;
+    }).length;
+    return {
+      stageId: frontierStage.id,
+      topFaction,
+      topCount,
+      recommended,
+      allyCounterCount,
+    };
+  }, [frontierStage, heroMap, config, state.lineup]);
   const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
 
   const lineupSet = useMemo(() => new Set(state.lineup), [state.lineup]);
@@ -356,12 +388,17 @@ export default function FormationModal({
               <h2>排兵布阵</h2>
               <div className="formation-head-sub">
                 总战力 <strong>{power.toLocaleString()}</strong>
-                {bondInfo.details.length > 0 && (
+                {(bondInfo.details.length > 0 || bondInfo.combos.length > 0) && (
                   <span className="formation-head-bonds">
                     {' · '}
                     {bondInfo.details
                       .map((b) => `${b.faction}×${b.count} +${Math.round(b.bonus * 100)}%`)
                       .join(' ')}
+                    {bondInfo.combos.length > 0
+                      ? ` ${bondInfo.combos
+                          .map((c) => `✨${c.name}+${Math.round(c.bonus * 100)}%`)
+                          .join(' ')}`
+                      : ''}
                   </span>
                 )}
               </div>
@@ -378,6 +415,38 @@ export default function FormationModal({
         </div>
 
         {toast && <div className="formation-toast">{toast}</div>}
+
+        {/* P2-2 阵营克制与小羁绊策略提示条 */}
+        <div className="formation-tactics-bar" aria-label="阵营克制与水浒小羁绊">
+          <div className="formation-counter-wheel">
+            <strong>⚡ 阵营克制（+20%伤害）：</strong>
+            <span>马军 ▸ 步战 ▸ 智谋 ▸ 水军 ▸ 马军 · 聚义中立</span>
+          </div>
+          {counterHint && (
+            <div className="formation-counter-advice">
+              第 {counterHint.stageId} 关敌阵以「{counterHint.topFaction}×{counterHint.topCount}」为主
+              {counterHint.recommended ? (
+                <>
+                  ，推荐上阵 <strong>{counterHint.recommended}</strong> 克制
+                  {counterHint.allyCounterCount > 0
+                    ? `（已上阵 ${counterHint.allyCounterCount} 位）`
+                    : '（当前 0 位）'}
+                </>
+              ) : (
+                '（聚义阵营无克制关系）'
+              )}
+            </div>
+          )}
+          {bondInfo.combos.length > 0 && (
+            <div className="formation-combos-active">
+              {bondInfo.combos.map((c) => (
+                <span key={c.id} className="combo-tag" title={c.desc}>
+                  ✨ {c.name} +{Math.round(c.bonus * 100)}%
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 上半区：前排 2 + 后排 3 */}
         <div className="formation-board">

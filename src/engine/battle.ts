@@ -1,10 +1,15 @@
-import { getStarRealmCombatPerk, type StarRealmCombatPerk } from './progress.ts';
+import {
+  getFactionCounterBonus,
+  getStarRealmCombatPerk,
+  type StarRealmCombatPerk,
+} from './progress.ts';
 import type {
   BattleLogEntry,
   BattleResult,
   BattleSide,
   BattleUnitInput,
   BattleUnitSummary,
+  Faction,
   GameConfig,
   Skill,
 } from './types.ts';
@@ -24,6 +29,7 @@ interface RuntimeUnit {
   starPerk: StarRealmCombatPerk;
   ascend: number;
   role: string;
+  faction?: Faction;
   roleCategory: 'tank' | 'dps' | 'support';
   rage: number;
   shield: number;
@@ -88,6 +94,7 @@ function createRuntimeUnit(
     starPerk,
     ascend,
     role,
+    faction: input.faction,
     roleCategory,
     rage: Math.max(0, Math.min(rageMax, startRage)),
     shield: 0,
@@ -135,7 +142,7 @@ function calcDamage(
   config: GameConfig,
   extraCritChance = 0,
   isUlt = false,
-): { damage: number; isCrit: boolean } {
+): { damage: number; isCrit: boolean; isCounter: boolean } {
   const atk = getEffectiveAtk(attacker);
   const def = getEffectiveDef(defender);
   const defCoeff = config.defMitigationCoeff ?? 0.65;
@@ -155,6 +162,10 @@ function calcDamage(
   const ultAscendMult =
     isUlt && attacker.ascend >= 5 ? 1.15 + Math.max(0, attacker.ascend - 5) * 0.1 : 1;
   const starRealmDmgMult = 1 + attacker.starPerk.dmgBonus;
+  // P2-2 阵营克制：马军→步战→智谋→水军→马军 +20% 最终伤害（聚义中立）
+  const counterBonus = getFactionCounterBonus(attacker.faction, defender.faction, config);
+  const isCounter = counterBonus > 0;
+  const counterMult = 1 + counterBonus;
   // 2阶坦克获得 10% 减伤
   const tankDefMult = defender.ascend >= 2 && defender.roleCategory === 'tank' ? 0.9 : 1;
   const damage = Math.max(
@@ -168,10 +179,11 @@ function calcDamage(
         critMult *
         ultAscendMult *
         starRealmDmgMult *
+        counterMult *
         tankDefMult,
     ),
   );
-  return { damage, isCrit };
+  return { damage, isCrit, isCounter };
 }
 
 interface DamageOutcome {
@@ -476,7 +488,13 @@ function triggerReactiveHit(
       detail: `${defender.name} 反弹 ${reflectDmg} 点伤害给 ${attacker.name}`,
     });
   } else if (defender.counterTurns > 0) {
-    const { damage: counterDmg, isCrit } = calcDamage(defender, attacker, 0.65, rng, config);
+    const { damage: counterDmg, isCrit, isCounter } = calcDamage(
+      defender,
+      attacker,
+      0.65,
+      rng,
+      config,
+    );
     applyDamage(attacker, counterDmg, rageMax);
     log.push({
       round,
@@ -488,7 +506,8 @@ function triggerReactiveHit(
       damage: counterDmg,
       targetDamages: { [attacker.id]: counterDmg },
       isCrit: isCrit || undefined,
-      detail: `${defender.name} 反击 ${attacker.name} 造成 ${counterDmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
+      counterBonus: isCounter || undefined,
+      detail: `${defender.name} 反击 ${attacker.name} 造成 ${counterDmg} 点伤害${isCounter ? '【克制+20%】' : ''}${isCrit ? '（暴击！）' : ''}`,
     });
   }
 }
@@ -601,13 +620,15 @@ function castSkill(
     const targets = enemySide.filter((u) => u.alive);
     let totalDmg = 0;
     let anyCrit = false;
+    let anyCounter = false;
     const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     const postHits: Array<{ target: RuntimeUnit; outcome: DamageOutcome }> = [];
     const aoePower = actor.ascend >= 3 ? skill.power * 1.15 : skill.power;
     for (const t of targets) {
-      const { damage: dmg, isCrit } = calcDamage(actor, t, aoePower, rng, config, 0, true);
+      const { damage: dmg, isCrit, isCounter } = calcDamage(actor, t, aoePower, rng, config, 0, true);
       if (isCrit) anyCrit = true;
+      if (isCounter) anyCounter = true;
       const out = applyDamageDetailed(t, dmg, rageMax);
       totalDmg += out.dealt;
       targetDamages[t.id] = (targetDamages[t.id] ?? 0) + dmg;
@@ -635,9 +656,10 @@ function castSkill(
       damage: totalDmg,
       targetDamages,
       isCrit: anyCrit || undefined,
+      counterBonus: anyCounter || undefined,
       healed: selfHeal > 0 ? selfHeal : undefined,
       stunnedTargets: stunnedTargets.length > 0 ? stunnedTargets : undefined,
-      detail: `${actor.name} 施放【${skill.name}】群攻，共造成 ${totalDmg} 点伤害${anyCrit ? '（暴击！）' : ''}`,
+      detail: `${actor.name} 施放【${skill.name}】群攻，共造成 ${totalDmg} 点伤害${anyCounter ? '【克制+20%】' : ''}${anyCrit ? '（暴击！）' : ''}`,
     });
     for (const ph of postHits) {
       if (ph.outcome.justDied || ph.outcome.triggeredUndying) {
@@ -656,13 +678,15 @@ function castSkill(
           );
     let totalDmg = 0;
     let anyCrit = false;
+    let anyCounter = false;
     const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     const postHits: Array<{ target: RuntimeUnit; outcome: DamageOutcome }> = [];
     const chance = skill.effectChance ?? 1;
     for (const t of targets) {
-      const { damage: dmg, isCrit } = calcDamage(actor, t, skill.power, rng, config, 0, true);
+      const { damage: dmg, isCrit, isCounter } = calcDamage(actor, t, skill.power, rng, config, 0, true);
       if (isCrit) anyCrit = true;
+      if (isCounter) anyCounter = true;
       const out = applyDamageDetailed(t, dmg, rageMax);
       totalDmg += out.dealt;
       targetDamages[t.id] = (targetDamages[t.id] ?? 0) + dmg;
@@ -686,9 +710,10 @@ function castSkill(
       damage: totalDmg,
       targetDamages,
       isCrit: anyCrit || undefined,
+      counterBonus: anyCounter || undefined,
       healed: leech > 0 ? leech : undefined,
       stunnedTargets,
-      detail: `${actor.name} 施放【${skill.name}】，造成 ${totalDmg} 点伤害，眩晕 ${stunnedTargets.length} 人`,
+      detail: `${actor.name} 施放【${skill.name}】，造成 ${totalDmg} 点伤害${anyCounter ? '【克制+20%】' : ''}，眩晕 ${stunnedTargets.length} 人`,
     });
     for (const ph of postHits) {
       if (ph.outcome.justDied || ph.outcome.triggeredUndying) {
@@ -701,7 +726,7 @@ function castSkill(
   if (skill.type === '切后排') {
     const target = pickBackEnemy(enemySide);
     if (!target) return;
-    const { damage: dmg, isCrit } = calcDamage(actor, target, skill.power, rng, config, 0, true);
+    const { damage: dmg, isCrit, isCounter } = calcDamage(actor, target, skill.power, rng, config, 0, true);
     const out = applyDamageDetailed(target, dmg, rageMax);
     const leech = applyLifesteal(actor, out.dealt);
     const stunnedTargets: string[] = [];
@@ -719,8 +744,9 @@ function castSkill(
       damage: dmg,
       targetDamages: { [target.id]: dmg },
       isCrit: isCrit || undefined,
+      counterBonus: isCounter || undefined,
       healed: leech > 0 ? leech : undefined,
-      detail: `${actor.name} 施放【${skill.name}】切入后排攻击 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
+      detail: `${actor.name} 施放【${skill.name}】切入后排攻击 ${target.name}，造成 ${dmg} 点伤害${isCounter ? '【克制+20%】' : ''}${isCrit ? '（暴击！）' : ''}`,
     });
     if (out.justDied || out.triggeredUndying) {
       handlePostHitPassives(actor, target, out, enemySide, ownSide, round, config, rng, log, true);
@@ -733,14 +759,16 @@ function castSkill(
     const hitTargets: string[] = [];
     let totalDmg = 0;
     let anyCrit = false;
+    let anyCounter = false;
     const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     const postHits: Array<{ target: RuntimeUnit; outcome: DamageOutcome }> = [];
     for (let hit = 0; hit < 2; hit++) {
       const target = pickFrontEnemy(enemySide);
       if (!target) break;
-      const { damage: dmg, isCrit } = calcDamage(actor, target, skill.power * 0.5, rng, config, 0, true);
+      const { damage: dmg, isCrit, isCounter } = calcDamage(actor, target, skill.power * 0.5, rng, config, 0, true);
       if (isCrit) anyCrit = true;
+      if (isCounter) anyCounter = true;
       const out = applyDamageDetailed(target, dmg, rageMax);
       totalDmg += out.dealt;
       targetDamages[target.id] = (targetDamages[target.id] ?? 0) + dmg;
@@ -761,8 +789,9 @@ function castSkill(
       damage: totalDmg,
       targetDamages,
       isCrit: anyCrit || undefined,
+      counterBonus: anyCounter || undefined,
       healed: leech > 0 ? leech : undefined,
-      detail: `${actor.name} 施放【${skill.name}】二连击，共造成 ${totalDmg} 点伤害${anyCrit ? '（暴击！）' : ''}`,
+      detail: `${actor.name} 施放【${skill.name}】二连击，共造成 ${totalDmg} 点伤害${anyCounter ? '【克制+20%】' : ''}${anyCrit ? '（暴击！）' : ''}`,
     });
     for (const ph of postHits) {
       if (ph.outcome.justDied || ph.outcome.triggeredUndying) {
@@ -780,7 +809,7 @@ function castSkill(
     power *= 1.35;
   }
   const extraCrit = skill.effect === 'crit' ? (skill.effectChance ?? 0.5) : 0;
-  const { damage: dmg, isCrit } = calcDamage(actor, target, power, rng, config, extraCrit, true);
+  const { damage: dmg, isCrit, isCounter } = calcDamage(actor, target, power, rng, config, extraCrit, true);
   const out = applyDamageDetailed(target, dmg, rageMax);
   const leech = applyLifesteal(actor, out.dealt);
   const stunnedTargets: string[] = [];
@@ -797,8 +826,9 @@ function castSkill(
     damage: dmg,
     targetDamages: { [target.id]: dmg },
     isCrit: isCrit || undefined,
+    counterBonus: isCounter || undefined,
     healed: leech > 0 ? leech : undefined,
-    detail: `${actor.name} 施放【${skill.name}】攻击 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
+    detail: `${actor.name} 施放【${skill.name}】攻击 ${target.name}，造成 ${dmg} 点伤害${isCounter ? '【克制+20%】' : ''}${isCrit ? '（暴击！）' : ''}`,
   });
   if (out.justDied || out.triggeredUndying) {
     handlePostHitPassives(actor, target, out, enemySide, ownSide, round, config, rng, log, true);
@@ -913,7 +943,7 @@ export function simulateBattle(
       } else {
         const target = pickFrontEnemy(enemySide);
         if (target) {
-          const { damage: dmg, isCrit } = calcDamage(actor, target, 1.0, rng, config);
+          const { damage: dmg, isCrit, isCounter } = calcDamage(actor, target, 1.0, rng, config);
           const out = applyDamageDetailed(target, dmg, config.rageMax);
           const leech = applyLifesteal(actor, out.dealt);
           actor.rage = Math.min(config.rageMax, actor.rage + RAGE_ON_BASIC);
@@ -927,8 +957,9 @@ export function simulateBattle(
             damage: dmg,
             targetDamages: { [target.id]: dmg },
             isCrit: isCrit || undefined,
+            counterBonus: isCounter || undefined,
             healed: leech > 0 ? leech : undefined,
-            detail: `${actor.name} 普攻 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
+            detail: `${actor.name} 普攻 ${target.name}，造成 ${dmg} 点伤害${isCounter ? '【克制+20%】' : ''}${isCrit ? '（暴击！）' : ''}`,
           });
           if (out.justDied || out.triggeredUndying) {
             handlePostHitPassives(actor, target, out, enemySide, ownSide, round, config, rng, log, true);

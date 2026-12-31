@@ -186,6 +186,10 @@ export default function JuyitangTab({
     marketRemainMin >= 60
       ? `${Math.floor(marketRemainMin / 60)}时${marketRemainMin % 60}分`
       : `${marketRemainMin}分`;
+  const patrolLeadHero = state.lineup[0] ? heroMap.get(state.lineup[0]) ?? null : null;
+  const patrolEnemyHero = stage.enemies[0] ? heroMap.get(stage.enemies[0].heroId) ?? null : null;
+  const chestCycleMin = Math.floor(pendingIdle.effectiveMinutes) % 30;
+  const chestCyclePct = Math.min(100, Math.round((chestCycleMin / 30) * 100));
 
   return (
     <section className="tab-panel juyitang-panel">
@@ -248,6 +252,30 @@ export default function JuyitangTab({
           )}
         </div>
       )}
+
+      {/* P2-2 主屏轻量自动巡战条（reduced-motion 优雅降级） */}
+      <div className="patrol-bar" aria-label="山寨自动巡战实况">
+        <div className="patrol-arena">
+          <div className="patrol-unit patrol-ally">
+            <span className="patrol-dot patrol-dot-ally">⚔️</span>
+            <span className="patrol-name">{patrolLeadHero?.name ?? '义军先锋'}</span>
+          </div>
+          <div className="patrol-clash" aria-hidden="true">
+            <span className="patrol-spark">💥</span>
+            <span className="patrol-coins">+{Math.max(1, Math.round(ratePerMin))}两/分</span>
+          </div>
+          <div className="patrol-unit patrol-enemy">
+            <span className="patrol-name">{patrolEnemyHero?.name ?? '官军哨探'}</span>
+            <span className="patrol-dot patrol-dot-enemy">🛡️</span>
+          </div>
+        </div>
+        <div className="patrol-meta">
+          <span>巡战第 {effectiveIdleStage} 关 · 下一木匣 {chestCycleMin}/30分</span>
+          <div className="patrol-progress-track" aria-hidden="true">
+            <div className="patrol-progress-fill" style={{ width: `${chestCyclePct}%` }} />
+          </div>
+        </div>
+      </div>
 
       {/* 关卡卡片 */}
       <div className={`paper-card stage-card ${stage.isBoss ? 'stage-card-boss' : ''}`}>
@@ -453,16 +481,21 @@ export default function JuyitangTab({
           </button>
         </div>
         <div className="lineup-bond-subrow">
-          {bondInfo.details.length > 0 ? (
+          {bondInfo.details.length > 0 || bondInfo.combos.length > 0 ? (
             <div className="bond-list">
               {bondInfo.details.map((b) => (
                 <span key={b.faction} className="bond-tag">
                   {b.faction}×{b.count} +{Math.round(b.bonus * 100)}%
                 </span>
               ))}
+              {bondInfo.combos.map((c) => (
+                <span key={c.id} className="combo-tag" title={c.desc}>
+                  ✨{c.name} +{Math.round(c.bonus * 100)}%
+                </span>
+              ))}
             </div>
           ) : (
-            <span className="muted-small">同阵营 2/3/5 人激活羁绊</span>
+            <span className="muted-small">同阵营 2/3/5 人或经典水浒组合激活羁绊</span>
           )}
           <span className="muted-small">1–2前排抗伤 · 3–5后排输出辅助</span>
         </div>

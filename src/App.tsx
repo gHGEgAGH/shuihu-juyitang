@@ -49,6 +49,7 @@ import {
   gachaEquip,
   getLineupBonds,
   getNavRedDots,
+  getStage,
   levelUpHero,
   levelUpHeroBatch,
   openChestAction,
@@ -808,6 +809,7 @@ export default function App() {
             state={state}
             config={DEFAULT_CONFIG}
             heroes={DEFAULT_HEROES}
+            frontierStage={getStage(state.maxStage + 1, DEFAULT_STAGES, DEFAULT_HEROES)}
             initialSlotIndex={formationModalSlot}
             onSwapSlots={handleSwapLineupSlots}
             onReplaceHero={handleReplaceLineup}

@@ -87,6 +87,13 @@
     "智谋",
     "步战"
   ],
+  "factionCounters": {
+    "马军": "步战",
+    "步战": "智谋",
+    "智谋": "水军",
+    "水军": "马军"
+  },
+  "factionCounterBonus": 0.2,
   "bonds": [
     {
       "count": 2,
@@ -99,6 +106,72 @@
     {
       "count": 5,
       "bonus": 0.2
+    }
+  ],
+  "heroCombos": [
+    {
+      "id": "wuhu",
+      "name": "五虎上将",
+      "heroIds": ["hero-05", "hero-06", "hero-07", "hero-08", "hero-15"],
+      "minCount": 3,
+      "bonus": 0.08,
+      "desc": "梁山马军五虎将（关胜/林冲/秦明/呼延灼/董平）三人齐阵全队+8%"
+    },
+    {
+      "id": "sanruan",
+      "name": "阮氏三雄",
+      "heroIds": ["hero-27", "hero-29", "hero-31"],
+      "minCount": 2,
+      "bonus": 0.07,
+      "desc": "阮小二/阮小五/阮小七二人齐阵全队+7%"
+    },
+    {
+      "id": "zhongyi",
+      "name": "忠义双绝",
+      "heroIds": ["hero-01", "hero-02"],
+      "minCount": 2,
+      "bonus": 0.08,
+      "desc": "宋江与卢俊义梁山正副寨主齐阵全队+8%"
+    },
+    {
+      "id": "zhifa",
+      "name": "智法双星",
+      "heroIds": ["hero-03", "hero-04"],
+      "minCount": 2,
+      "bonus": 0.07,
+      "desc": "吴用与公孙胜正副军师合璧全队+7%"
+    },
+    {
+      "id": "erlongshan",
+      "name": "二龙山双豪",
+      "heroIds": ["hero-13", "hero-14"],
+      "minCount": 2,
+      "bonus": 0.06,
+      "desc": "鲁智深与武松二龙山旧交齐阵全队+6%"
+    },
+    {
+      "id": "shuangdu",
+      "name": "登州双毒",
+      "heroIds": ["hero-34", "hero-35"],
+      "minCount": 2,
+      "bonus": 0.06,
+      "desc": "解珍与解宝双毒猎手齐阵全队+6%"
+    },
+    {
+      "id": "shuibo",
+      "name": "水泊双龙",
+      "heroIds": ["hero-26", "hero-30"],
+      "minCount": 2,
+      "bonus": 0.06,
+      "desc": "李俊与张顺水军双杰齐阵全队+6%"
+    },
+    {
+      "id": "zhupu",
+      "name": "主仆忠魂",
+      "heroIds": ["hero-02", "hero-36"],
+      "minCount": 2,
+      "bonus": 0.07,
+      "desc": "卢俊义与燕青跨阵营忠义配合全队+7%"
     }
   ],
   "stageGrowth": 1.04,

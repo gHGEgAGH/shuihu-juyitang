@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import configRaw from '../src/data/config.json' with { type: 'json' };
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
-import { bondBonus, calcPower, levelStats } from '../src/engine/progress.ts';
+import { bondBonus, calcPower, comboBonus, levelStats } from '../src/engine/progress.ts';
 import type { GameConfig, HeroDef } from '../src/engine/types.ts';
 import {
   createNewGame,
@@ -171,7 +171,9 @@ test('teamPower after replaceLineupHero matches the swapped lineup and equals pr
     const entry = res.nextState.roster[id];
     return acc + calcPower(levelStats(def, entry.level, config, entry.star), config);
   }, 0);
-  const expectedPower = Math.round(expectedRaw * (1 + bondBonus(activeHeroes, config)));
+  const expectedPower = Math.round(
+    expectedRaw * (1 + bondBonus(activeHeroes, config) + comboBonus(res.nextState.lineup, config)),
+  );
   assert.equal(teamPower(res.nextState, config, heroes), expectedPower);
 
   // Swapping back restores exact pre-swap teamPower

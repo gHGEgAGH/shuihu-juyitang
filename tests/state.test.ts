@@ -431,9 +431,9 @@ test('settleOffline auto-pushes stages with real battles and parks all gains int
   assert.equal(claimed.nextState.silver, INITIAL_SILVER + claimed.claimed);
 });
 
-test('teamPower sums member powers and applies faction bondBonus', () => {
+test('teamPower sums member powers and applies faction bondBonus + hero comboBonus', () => {
   const s0 = createNewGame(1000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
-  // Starter lineup is 5 步战 heroes -> bondBonus = +20% (0.2)
+  // Starter lineup is 5 步战 heroes (+20%) + 二龙山双豪 (鲁智深+武松 +6%) = +26%
   const heroMap = new Map(heroes.map((h) => [h.id, h]));
   const rawSum = s0.lineup.reduce((acc, id) => {
     const def = heroMap.get(id)!;
@@ -441,7 +441,7 @@ test('teamPower sums member powers and applies faction bondBonus', () => {
   }, 0);
 
   const powerWithBond = teamPower(s0, config, heroes);
-  assert.equal(powerWithBond, Math.round(rawSum * 1.2));
+  assert.equal(powerWithBond, Math.round(rawSum * 1.26));
   assert.ok(powerWithBond > rawSum);
 
   // Empty lineup yields 0

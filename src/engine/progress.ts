@@ -7,6 +7,7 @@ import type {
   GachaPullResult,
   GachaState,
   GameConfig,
+  HeroComboConfig,
   HeroDef,
   OfflineSettleResult,
   Rarity,
@@ -166,6 +167,79 @@ export function heroFinalStats(
     def: Math.round(baseStats.def * ascendMult * (1 + (eb?.def ?? 0))),
     spd: Math.round(baseStats.spd * ascendMult * (1 + (eb?.spd ?? 0))),
   };
+}
+
+export interface ActiveHeroCombo extends HeroComboConfig {
+  matchedIds: string[];
+}
+
+export const DEFAULT_FACTION_COUNTERS: Readonly<Partial<Record<Faction, Faction>>> = {
+  马军: '步战',
+  步战: '智谋',
+  智谋: '水军',
+  水军: '马军',
+};
+
+/** 阵营克制判定：马军→步战→智谋→水军→马军，聚义中立 */
+export function isFactionCounter(
+  attackerFaction: Faction | undefined,
+  defenderFaction: Faction | undefined,
+  config?: Pick<GameConfig, 'factionCounters'>,
+): boolean {
+  if (!attackerFaction || !defenderFaction) return false;
+  const table = config?.factionCounters ?? DEFAULT_FACTION_COUNTERS;
+  return table[attackerFaction] === defenderFaction;
+}
+
+export function getFactionCounterBonus(
+  attackerFaction: Faction | undefined,
+  defenderFaction: Faction | undefined,
+  config?: Pick<GameConfig, 'factionCounters' | 'factionCounterBonus'>,
+): number {
+  if (!isFactionCounter(attackerFaction, defenderFaction, config)) return 0;
+  return config?.factionCounterBonus ?? 0.2;
+}
+
+/** 获取某个敌方阵营被谁克制（用于布阵弹窗策略提示） */
+export function factionCounteredBy(
+  targetFaction: Faction,
+  config?: Pick<GameConfig, 'factionCounters'>,
+): Faction | null {
+  const table = config?.factionCounters ?? DEFAULT_FACTION_COUNTERS;
+  for (const [atk, def] of Object.entries(table)) {
+    if (def === targetFaction) return atk as Faction;
+  }
+  return null;
+}
+
+/** 返回当前上阵英雄激活的所有水浒经典小羁绊 */
+export function getActiveHeroCombos(
+  heroIds: ReadonlyArray<string>,
+  config?: Pick<GameConfig, 'heroCombos'>,
+): ActiveHeroCombo[] {
+  const combos = config?.heroCombos;
+  if (!combos || combos.length === 0 || heroIds.length === 0) return [];
+  const present = new Set(heroIds);
+  const active: ActiveHeroCombo[] = [];
+  for (const c of combos) {
+    const matchedIds = c.heroIds.filter((id) => present.has(id));
+    if (matchedIds.length >= c.minCount) {
+      active.push({ ...c, matchedIds });
+    }
+  }
+  return active;
+}
+
+/** 小羁绊总属性加成（如 0.06 表示全队攻防血速 +6%） */
+export function comboBonus(
+  heroIds: ReadonlyArray<string>,
+  config?: Pick<GameConfig, 'heroCombos'>,
+): number {
+  const total = getActiveHeroCombos(heroIds, config).reduce(
+    (acc, c) => acc + c.bonus,
+    0,
+  );
+  return Math.round(total * 10000) / 10000;
 }
 
 export function bondBonus(
@@ -689,7 +763,12 @@ export function buildAllyTeam(
     bondBonus(
       resolved.map((r) => r.hero),
       config,
-    ) + Math.max(0, extraTeamBonus);
+    ) +
+    comboBonus(
+      resolved.map((r) => r.hero.id),
+      config,
+    ) +
+    Math.max(0, extraTeamBonus);
 
   return resolved.map(({ spec, hero, idx }) => {
     const baseStats = heroFinalStats(

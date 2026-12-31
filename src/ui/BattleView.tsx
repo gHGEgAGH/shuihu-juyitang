@@ -249,9 +249,10 @@ function computePlaybackSnapshot(
         }
         if (isLast) {
           for (const [tid, total] of acc.entries()) {
+            const counterPrefix = entry.counterBonus ? '⚡克制 ' : '';
             popups[tid] = entry.isCrit
-              ? { text: `💥-${total}`, kind: 'crit' }
-              : { text: `-${total}`, kind: 'dmg' };
+              ? { text: `${counterPrefix}💥-${total}`, kind: 'crit' }
+              : { text: `${counterPrefix}-${total}`, kind: 'dmg' };
             hitTargetIds.add(tid);
           }
         }

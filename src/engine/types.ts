@@ -58,6 +58,15 @@ export interface BondConfig {
   bonus: number;
 }
 
+export interface HeroComboConfig {
+  id: string;
+  name: string;
+  heroIds: string[];
+  minCount: number;
+  bonus: number;
+  desc: string;
+}
+
 export interface GachaConfig {
   currency?: 'silver' | 'talismans';
   cost: number;
@@ -150,7 +159,10 @@ export interface GameConfig {
   starMax: number;
   rarityMult: Record<Rarity, number>;
   factions: Faction[];
+  factionCounters?: Partial<Record<Faction, Faction>>;
+  factionCounterBonus?: number;
   bonds: BondConfig[];
+  heroCombos?: HeroComboConfig[];
   stageGrowth: number;
   bossMult: number;
   idlePerMinPerStage: number;
@@ -222,6 +234,7 @@ export interface BattleLogEntry {
   damage?: number;
   targetDamages?: Record<string, number>;
   isCrit?: boolean;
+  counterBonus?: boolean;
   healed?: number;
   shielded?: number;
   stunnedTargets?: string[];
