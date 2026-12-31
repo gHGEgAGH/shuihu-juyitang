@@ -167,8 +167,9 @@ export default function CodexTab({
         </div>
 
         <p className="codex-playable-note">
-          当前可玩招募 <strong>{counts.playable}</strong> 位好汉（36 天罡 + 12 地煞）；图鉴全局属性加成：
-          <strong>+{statBonusPct}%</strong>（收集 10/20/30/48 位激活 +3%/6%/10%/15%）。
+          当前可玩招募 <strong>{counts.playable}</strong> 位好汉（36 天罡 +{' '}
+          {Math.max(0, counts.playable - 36)} 地煞，百八全员可玩）；图鉴全局属性加成：
+          <strong>+{statBonusPct}%</strong>（收集 10/20/30/48/60/80/108 位最高激活 +28%）。
         </p>
 
         {/* 图鉴收藏里程碑 + 一键领奖 */}

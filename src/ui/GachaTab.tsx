@@ -767,7 +767,7 @@ export default function GachaTab({
               {MINION_COST_RANDOM_SR} 喽啰 · 随机地煞碎片
             </span>
             <span className="gacha-exchange-btn-sub gacha-num">
-              {canRandomSr ? '随机 12 位地煞 SR' : `还差 ${randomSrMissing} 张`}
+              {canRandomSr ? '随机 72 位地煞 SR' : `还差 ${randomSrMissing} 张`}
             </span>
           </button>
 
@@ -781,7 +781,7 @@ export default function GachaTab({
               {MINION_COST_PICK} 喽啰 · 自选好汉碎片
             </span>
             <span className="gacha-exchange-btn-sub gacha-num">
-              {canPick ? '48 位好汉任选' : `还差 ${pickMissing} 张`}
+              {canPick ? '108 位好汉任选' : `还差 ${pickMissing} 张`}
             </span>
           </button>
         </div>
@@ -826,7 +826,7 @@ export default function GachaTab({
                   地煞 SR
                 </span>
                 <strong className="gacha-rate-pct gacha-num">{srPct}%</strong>
-                <span className="gacha-rate-desc">12 地煞星</span>
+                <span className="gacha-rate-desc">72 地煞星</span>
               </div>
               <div className="gacha-rate-tile gacha-rate-tile-r">
                 <span className="gacha-rate-badge gacha-rate-badge-r">
