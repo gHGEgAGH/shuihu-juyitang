@@ -13,8 +13,8 @@ import type {
   TeamMemberSpec,
 } from './types.ts';
 
-/** 战斗回放每步时长（ms），与 BattleView 播放速度一致＝正常速度 */
-export const BATTLE_LOG_STEP_MS = 380;
+/** 战斗回放每步时长（ms），与 BattleView 1x 播放速度一致＝正常速度 */
+export const BATTLE_LOG_STEP_MS = 240;
 /** 单次离线结算最多模拟的战斗场次（防止超长离线拖慢主线程） */
 export const MAX_OFFLINE_BATTLES = 300;
 /** 同一关连续失败达到上限后停止自动闯关，剩余时间转为挂机 */

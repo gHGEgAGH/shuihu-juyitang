@@ -8,8 +8,37 @@ const HERO_ID_BY_NAME = new Map<string, string>(
   heroes.map((hero) => [hero.name, hero.id]),
 );
 
-export const ULT_CUTIN_DURATION_MS = 1000;
+export const ULT_CUTIN_DURATION_MS = 700;
 export const ULT_CUTIN_REDUCED_DURATION_MS = 300;
+export const COMPACT_CUTIN_MAX_PER_BATTLE = 2;
+
+export type CutinMode = 'compact' | 'all' | 'off';
+
+export interface ShouldTriggerUltCutinOptions {
+  mode: CutinMode;
+  playedCount: number;
+  coreAllyId: string | null;
+  bossEnemyId: string | null;
+  playedActors: ReadonlySet<string>;
+}
+
+/**
+ * 判定本次大招是否应弹出全屏立绘 Cutin（P0-2 4A 精简节奏）：
+ * - off：永不弹全屏（仅场上快闪技能横幅）
+ * - all：每次大招都弹全屏（仍受连续同人去重保护）
+ * - compact（默认）：每场最多 2 次，仅触发我方主 C 首次大招 + 敌方首领/最强将首次大招
+ */
+export function shouldTriggerUltCutin(
+  entry: BattleLogEntry | null | undefined,
+  opts: ShouldTriggerUltCutinOptions,
+): boolean {
+  if (!isUltLogEntry(entry)) return false;
+  if (opts.mode === 'off') return false;
+  if (opts.mode === 'all') return true;
+  if (opts.playedCount >= COMPACT_CUTIN_MAX_PER_BATTLE) return false;
+  if (opts.playedActors.has(entry.actorId)) return false;
+  return entry.actorId === opts.coreAllyId || entry.actorId === opts.bossEnemyId;
+}
 
 export interface UltCaption {
   star: number;

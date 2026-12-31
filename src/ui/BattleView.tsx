@@ -6,7 +6,11 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { BATTLE_LOG_STEP_MS } from '../engine/offline.ts';
+import {
+  computeBattleCombatStats,
+  isNearMissDefeat,
+} from '../engine/battle.ts';
+import { calcPower } from '../engine/progress.ts';
 import type {
   BattleLogEntry,
   BattleSide,
@@ -32,11 +36,24 @@ import {
   toViewportWidthPercent,
   type SlotDepthLayout,
 } from './battleLayout.ts';
-import { isUltLogEntry, ultDedupeKey } from './cutout.ts';
+import {
+  isUltLogEntry,
+  shouldTriggerUltCutin,
+  ultDedupeKey,
+  type CutinMode,
+} from './cutout.ts';
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
 import { heroAuraProps, isHoloStar } from './heroAura.ts';
 import { computeIdleFloatDelay, useAnimatedNumber } from './motion.ts';
+import {
+  getBattleStepMs,
+  loadUserPrefs,
+  saveUserPrefs,
+  sfx,
+  type BattleSpeed,
+  type UserPrefs,
+} from './sfx.ts';
 import { resolveStageBg } from './stageBg.ts';
 import UltCutin from './UltCutin.tsx';
 
@@ -69,13 +86,30 @@ function extractHeroId(unitId: string): string | null {
 
 interface FloatPopup {
   text: string;
-  kind: 'dmg' | 'heal' | 'shield' | 'buff' | 'stun';
+  kind: 'dmg' | 'crit' | 'heal' | 'shield' | 'buff' | 'stun';
 }
 
-// 与离线自动闯关共用同一「正常速度」常量（engine/offline.ts）
-const LOG_STEP_MS = BATTLE_LOG_STEP_MS;
 const REWARD_ROLL_MS = 520;
 const STANDEE_BREATHE_CYCLE_MS = 2100;
+const AUTO_PUSH_DELAY_MS = 1000;
+
+const CUTIN_MODE_LABELS: Readonly<Record<CutinMode, string>> = {
+  compact: '大招:精简',
+  all: '大招:全部',
+  off: '大招:关',
+};
+
+function nextCutinMode(cur: CutinMode): CutinMode {
+  if (cur === 'compact') return 'all';
+  if (cur === 'all') return 'off';
+  return 'compact';
+}
+
+function nextBattleSpeed(cur: BattleSpeed): BattleSpeed {
+  if (cur === 1) return 2;
+  if (cur === 2) return 3;
+  return 1;
+}
 
 function computePlaybackSnapshot(
   session: ChallengeStageResult,
@@ -202,7 +236,8 @@ function computePlaybackSnapshot(
         for (const tid of entry.targets) {
           const t = map.get(tid);
           if (!t || !t.alive) continue;
-          let rem = perTarget;
+          const dmgVal = entry.targetDamages?.[tid] ?? perTarget;
+          let rem = dmgVal;
           if (t.shield > 0) {
             const abs = Math.min(t.shield, rem);
             t.shield -= abs;
@@ -210,11 +245,13 @@ function computePlaybackSnapshot(
           }
           t.hp = Math.max(0, t.hp - rem);
           if (t.hp === 0) t.alive = false;
-          acc.set(tid, (acc.get(tid) ?? 0) + perTarget);
+          acc.set(tid, (acc.get(tid) ?? 0) + dmgVal);
         }
         if (isLast) {
           for (const [tid, total] of acc.entries()) {
-            popups[tid] = { text: `-${total}`, kind: 'dmg' };
+            popups[tid] = entry.isCrit
+              ? { text: `💥-${total}`, kind: 'crit' }
+              : { text: `-${total}`, kind: 'dmg' };
             hitTargetIds.add(tid);
           }
         }
@@ -577,6 +614,8 @@ function SettlementPanel({
   session,
   won,
   hasNextStage,
+  autoPush,
+  onToggleAutoPush,
   onNextStage,
   onRetry,
   onClose,
@@ -584,6 +623,8 @@ function SettlementPanel({
   session: ChallengeStageResult;
   won: boolean;
   hasNextStage: boolean;
+  autoPush: boolean;
+  onToggleAutoPush: () => void;
   onNextStage: (nextStageId: number) => void;
   onRetry: (stageId: number) => void;
   onClose: () => void;
@@ -598,6 +639,30 @@ function SettlementPanel({
     ? DEFAULT_EQUIPMENT.find((d) => d.id === session.drop.equip!.defId) ?? null
     : null;
   const dropTokens = session.drop?.tokens ?? 0;
+  const dropTalismans = session.drop?.talismans ?? 0;
+
+  const combatStats = useMemo(
+    () => computeBattleCombatStats(session.result),
+    [session.result],
+  );
+  const maxStatVal = useMemo(() => {
+    let mx = 1;
+    for (const a of combatStats.allies) {
+      mx = Math.max(mx, a.damageDealt, a.damageTaken, a.healingDone);
+    }
+    return mx;
+  }, [combatStats]);
+
+  const nearMiss = isNearMissDefeat(session.result);
+  const enemyRemPct = Math.max(1, Math.round(session.result.enemyHpRatio * 100));
+
+  useEffect(() => {
+    if (!autoPush || !won || !hasNextStage) return;
+    const timer = window.setTimeout(() => {
+      onNextStage(session.stage.id + 1);
+    }, AUTO_PUSH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autoPush, won, hasNextStage, onNextStage, session.stage.id]);
 
   return (
     <div
@@ -625,14 +690,21 @@ function SettlementPanel({
       <div className="settlement-rewards">
         {won ? (
           <>
-            {session.isFirstClear && (
+            {session.isFirstClear ? (
               <span className="first-clear-badge">🏆 首通奖励</span>
+            ) : (
+              <span className="repeat-clear-badge">⚔️ 演武复盘</span>
             )}
             <span className="reward-silver">
               获得银两：<strong>+{displayReward.toLocaleString()} 两</strong>
             </span>
-            {(dropTokens > 0 || dropEquipDef) && (
+            {(dropTokens > 0 || dropTalismans > 0 || dropEquipDef) && (
               <div className="settlement-drops">
+                {dropTalismans > 0 && (
+                  <span className="settlement-drop-talisman">
+                    📜 天书符 +{dropTalismans}
+                  </span>
+                )}
                 {dropTokens > 0 && (
                   <span className="settlement-drop-token">
                     🎖️ 军令 +{dropTokens}
@@ -648,11 +720,58 @@ function SettlementPanel({
               </div>
             )}
           </>
+        ) : nearMiss ? (
+          <div className="near-miss-banner">
+            <strong>🔥 仅差一线！敌方仅剩 {enemyRemPct}% 血量</strong>
+            <span>建议把主 C 升几级、或调整 1 号位抗伤与控制挂件站位即可翻盘！</span>
+          </div>
         ) : (
           <span className="muted-small">
-            未获银两，快去升级好汉、升阶、穿戴装备或抽卡补强阵容吧！
+            敌方剩余 {enemyRemPct}% 血量。快去集中强化主 C、升阶、穿戴神兵或抽卡补强！
           </span>
         )}
+      </div>
+
+      {/* 战后 DPS / 承伤 / 治疗 统计面板 */}
+      <div className="dps-panel" aria-label="本场战绩统计">
+        <div className="dps-panel-head">
+          <span>📊 战绩统计</span>
+          <span className="muted-small">输出 / 承伤 / 治疗</span>
+        </div>
+        <div className="dps-list">
+          {combatStats.allies.map((u) => {
+            const isMvp = u.id === combatStats.mvpAllyId;
+            const dmgPct = Math.round((u.damageDealt / maxStatVal) * 100);
+            const tankPct = Math.round((u.damageTaken / maxStatVal) * 100);
+            return (
+              <div key={u.id} className="dps-row">
+                <div className="dps-name-col">
+                  <span className="dps-hero-name">{u.name}</span>
+                  {isMvp && <span className="dps-mvp-tag">MVP</span>}
+                </div>
+                <div className="dps-bars-col">
+                  <div className="dps-bar-line">
+                    <div
+                      className="dps-bar-fill dps-bar-dmg"
+                      style={{ width: `${Math.max(2, dmgPct)}%` }}
+                    />
+                    <span className="dps-bar-num">⚔️{u.damageDealt.toLocaleString()}</span>
+                  </div>
+                  <div className="dps-bar-line">
+                    <div
+                      className="dps-bar-fill dps-bar-tank"
+                      style={{ width: `${Math.max(2, tankPct)}%` }}
+                    />
+                    <span className="dps-bar-num">
+                      🛡️{u.damageTaken.toLocaleString()}
+                      {u.healingDone > 0 ? ` · 💚${u.healingDone.toLocaleString()}` : ''}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="settlement-actions">
@@ -662,7 +781,9 @@ function SettlementPanel({
             className="btn-primary"
             onClick={() => onNextStage(session.stage.id + 1)}
           >
-            ⚔️ 继续第 {session.stage.id + 1} 关
+            {autoPush
+              ? `⚡ 自动连推第 ${session.stage.id + 1} 关…`
+              : `⚔️ 继续第 ${session.stage.id + 1} 关`}
           </button>
         ) : (
           <button
@@ -671,6 +792,15 @@ function SettlementPanel({
             onClick={() => onRetry(session.stage.id)}
           >
             🔄 再次挑战
+          </button>
+        )}
+        {hasNextStage && (
+          <button
+            type="button"
+            className={`btn-secondary ${autoPush ? 'btn-autopush-on' : ''}`}
+            onClick={onToggleAutoPush}
+          >
+            {autoPush ? '⏹ 取消连推' : '⚡ 自动连推'}
           </button>
         )}
         <button type="button" className="btn-secondary" onClick={onClose}>
@@ -700,23 +830,65 @@ export default function BattleView({
   onRetry,
   onNextStage,
 }: BattleViewProps) {
+  const [prefs, setPrefs] = useState<UserPrefs>(() => loadUserPrefs());
   const [stepsPlayed, setStepsPlayed] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
   const [activeUlt, setActiveUlt] = useState<ActiveUltCutin | null>(null);
+  const [miniUltBanner, setMiniUltBanner] = useState<{
+    key: number;
+    actorName: string;
+    skillName: string;
+    side: BattleSide;
+  } | null>(null);
   const activeUltRef = useRef<ActiveUltCutin | null>(null);
   const playedUltStepsRef = useRef<Set<number>>(new Set());
+  const playedUltActorsRef = useRef<Set<string>>(new Set());
+  const playedCutinCountRef = useRef<number>(0);
   const lastUltKeyRef = useRef<string | null>(null);
   const committedRef = useRef(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
 
   activeUltRef.current = activeUlt;
 
+  const updatePrefs = useCallback((patch: Partial<UserPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveUserPrefs(next);
+      return next;
+    });
+  }, []);
+
   const stageBgName = resolveStageBg(session.stage as { bg?: string });
   const bands = battleBands(stageBgName);
 
   const totalLogs = session.result.log.length;
   const finished = skipped || stepsPlayed >= totalLogs;
+
+  const { coreAllyId, bossEnemyId } = useMemo(() => {
+    let bestAllyId: string | null = null;
+    let bestAllyPwr = -1;
+    for (const u of session.allyUnits) {
+      const p = calcPower(u.stats, DEFAULT_CONFIG);
+      if (p > bestAllyPwr) {
+        bestAllyPwr = p;
+        bestAllyId = u.id;
+      }
+    }
+    let bestEnemyId: string | null = null;
+    let bestEnemyPwr = -1;
+    for (const u of session.enemyUnits) {
+      const p = calcPower(u.stats, DEFAULT_CONFIG);
+      if (p > bestEnemyPwr) {
+        bestEnemyPwr = p;
+        bestEnemyId = u.id;
+      }
+    }
+    return {
+      coreAllyId: bestAllyId,
+      bossEnemyId: session.stage.isBoss ? bestEnemyId : null,
+    };
+  }, [session.allyUnits, session.enemyUnits, session.stage.isBoss]);
 
   const unitMetaById = useMemo(() => {
     const map = new Map<string, { heroId: string | null; star: number }>();
@@ -752,19 +924,29 @@ export default function BattleView({
     );
   }, [totalLogs]);
 
-  // Step through battle log every 380ms; pause while full-screen ult cutin plays
+  // Step through battle log at selected speed (1x/2x/3x); compact Cutin by default
+  const stepMs = getBattleStepMs(prefs.battleSpeed);
   useEffect(() => {
     if (finished || activeUlt !== null) return;
     const timer = window.setTimeout(() => {
       const nextIndex = stepsPlayed;
       const nextEntry = session.result.log[nextIndex];
-      if (
-        isUltLogEntry(nextEntry) &&
-        !playedUltStepsRef.current.has(nextIndex)
-      ) {
+      if (isUltLogEntry(nextEntry)) {
+        sfx.ult(prefs.muted);
+        const allowCutin =
+          !playedUltStepsRef.current.has(nextIndex) &&
+          shouldTriggerUltCutin(nextEntry, {
+            mode: prefs.cutinMode,
+            playedCount: playedCutinCountRef.current,
+            coreAllyId,
+            bossEnemyId,
+            playedActors: playedUltActorsRef.current,
+          });
         const key = ultDedupeKey(nextEntry);
-        if (lastUltKeyRef.current !== key) {
+        if (allowCutin && lastUltKeyRef.current !== key) {
           playedUltStepsRef.current.add(nextIndex);
+          playedUltActorsRef.current.add(nextEntry.actorId);
+          playedCutinCountRef.current += 1;
           lastUltKeyRef.current = key;
           const meta = unitMetaById.get(nextEntry.actorId);
           const nextUlt: ActiveUltCutin = {
@@ -780,19 +962,52 @@ export default function BattleView({
           setActiveUlt(nextUlt);
           return;
         }
+        // 非全屏模式：顶部非阻断技能快闪横幅
+        setMiniUltBanner({
+          key: nextIndex,
+          actorName: nextEntry.actorName,
+          skillName: nextEntry.skillName,
+          side: nextEntry.actorSide,
+        });
+      } else if (nextEntry?.damage && nextEntry.damage > 0) {
+        sfx.hit(Boolean(nextEntry.isCrit), prefs.muted);
       }
       setStepsPlayed((prev) => Math.min(totalLogs, prev + 1));
-    }, LOG_STEP_MS);
+    }, stepMs);
     return () => window.clearTimeout(timer);
-  }, [stepsPlayed, finished, activeUlt, session, totalLogs, unitMetaById]);
+  }, [
+    stepsPlayed,
+    finished,
+    activeUlt,
+    session,
+    totalLogs,
+    unitMetaById,
+    stepMs,
+    prefs.cutinMode,
+    prefs.muted,
+    coreAllyId,
+    bossEnemyId,
+  ]);
 
-  // Commit battle outcome once playback completes
+  // Clear mini ult banner briefly after flash
+  useEffect(() => {
+    if (!miniUltBanner) return;
+    const t = window.setTimeout(() => setMiniUltBanner(null), 650);
+    return () => window.clearTimeout(t);
+  }, [miniUltBanner]);
+
+  // Commit battle outcome once playback completes & play victory/defeat SFX
   useEffect(() => {
     if (finished && !committedRef.current) {
       committedRef.current = true;
+      if (session.result.winner === 'ally') {
+        sfx.victory(prefs.muted);
+      } else {
+        sfx.defeat(prefs.muted);
+      }
       onCommitResult(session.nextState);
     }
-  }, [finished, onCommitResult, session]);
+  }, [finished, onCommitResult, session, prefs.muted]);
 
   // Auto-scroll combat log
   useEffect(() => {
@@ -838,6 +1053,34 @@ export default function BattleView({
                   <span className="battle-scene-pill">{stageBgName}</span>
                 </div>
                 <div className="battle-top-right">
+                  <button
+                    type="button"
+                    className="battle-ctrl-pill"
+                    onClick={() =>
+                      updatePrefs({ battleSpeed: nextBattleSpeed(prefs.battleSpeed) })
+                    }
+                    title="切换战斗倍速（1x / 2x / 3x）"
+                  >
+                    {prefs.battleSpeed}x
+                  </button>
+                  <button
+                    type="button"
+                    className="battle-ctrl-pill"
+                    onClick={() =>
+                      updatePrefs({ cutinMode: nextCutinMode(prefs.cutinMode) })
+                    }
+                    title="切换大招全屏演出（精简 / 全部 / 关闭）"
+                  >
+                    {CUTIN_MODE_LABELS[prefs.cutinMode]}
+                  </button>
+                  <button
+                    type="button"
+                    className="battle-ctrl-pill"
+                    onClick={() => updatePrefs({ muted: !prefs.muted })}
+                    title={prefs.muted ? '开启音效' : '静音'}
+                  >
+                    {prefs.muted ? '🔇' : '🔊'}
+                  </button>
                   {!finished && (
                     <button
                       type="button"
@@ -851,10 +1094,10 @@ export default function BattleView({
                       跳过 ⏩
                     </button>
                   )}
-                <span className="round-pill">
-                  第 {currentRound} / {session.result.rounds} 回合
-                </span>
-              </div>
+                  <span className="round-pill">
+                    R{currentRound}/{session.result.rounds}
+                  </span>
+                </div>
             </div>
             <h2 className="battle-stage-name">
               第 {session.stage.id} 关 · {session.stage.name}
@@ -877,6 +1120,17 @@ export default function BattleView({
             stepKey={stepsPlayed}
             showShockwave={snapshot.shockwaveSide === 'enemy'}
           />
+
+          {/* 非阻断技能快闪横幅 */}
+          {!finished && miniUltBanner && (
+            <div
+              key={miniUltBanner.key}
+              className={`ult-mini-banner ult-mini-banner-${miniUltBanner.side}`}
+              aria-hidden="true"
+            >
+              <strong>{miniUltBanner.actorName}</strong> · 【{miniUltBanner.skillName}】
+            </div>
+          )}
 
           {/* 中间：播报条 + 战报滚动区 */}
           <div className="battle-mid-panel">
@@ -933,6 +1187,8 @@ export default function BattleView({
               session={session}
               won={won}
               hasNextStage={hasNextStage}
+              autoPush={prefs.autoPush}
+              onToggleAutoPush={() => updatePrefs({ autoPush: !prefs.autoPush })}
               onNextStage={onNextStage}
               onRetry={onRetry}
               onClose={onClose}

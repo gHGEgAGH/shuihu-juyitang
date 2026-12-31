@@ -6,11 +6,13 @@ import { fileURLToPath } from 'node:url';
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import type { BattleLogEntry, HeroDef } from '../src/engine/types.ts';
 import {
+  COMPACT_CUTIN_MAX_PER_BATTLE,
   cutoutUrl,
   findHeroIdByName,
   hasHeroCutout,
   isUltLogEntry,
   resolveUltCutinDuration,
+  shouldTriggerUltCutin,
   ULT_CUTIN_DURATION_MS,
   ULT_CUTIN_REDUCED_DURATION_MS,
   ultCaption,
@@ -120,6 +122,51 @@ test('isUltLogEntry, ultDedupeKey, and resolveUltCutinDuration match battle log 
   );
   assert.equal(resolveUltCutinDuration(false), ULT_CUTIN_DURATION_MS);
   assert.equal(resolveUltCutinDuration(true), ULT_CUTIN_REDUCED_DURATION_MS);
-  assert.ok(ULT_CUTIN_DURATION_MS >= 900 && ULT_CUTIN_DURATION_MS <= 1100);
+  assert.ok(ULT_CUTIN_DURATION_MS >= 600 && ULT_CUTIN_DURATION_MS <= 800);
   assert.equal(ULT_CUTIN_REDUCED_DURATION_MS, 300);
+
+  // P0-2 compact Cutin mode: max 2 per battle, only core ally / boss enemy once each
+  assert.equal(COMPACT_CUTIN_MAX_PER_BATTLE, 2);
+  const played = new Set<string>();
+  assert.equal(
+    shouldTriggerUltCutin(skillEntry, {
+      mode: 'off',
+      playedCount: 0,
+      coreAllyId: 'ally-0-hero-13',
+      bossEnemyId: null,
+      playedActors: played,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldTriggerUltCutin(skillEntry, {
+      mode: 'compact',
+      playedCount: 0,
+      coreAllyId: 'ally-0-hero-13',
+      bossEnemyId: null,
+      playedActors: played,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldTriggerUltCutin(skillEntry, {
+      mode: 'compact',
+      playedCount: 0,
+      coreAllyId: 'ally-1-hero-14',
+      bossEnemyId: null,
+      playedActors: played,
+    }),
+    false,
+  );
+  played.add('ally-0-hero-13');
+  assert.equal(
+    shouldTriggerUltCutin(skillEntry, {
+      mode: 'compact',
+      playedCount: 1,
+      coreAllyId: 'ally-0-hero-13',
+      bossEnemyId: null,
+      playedActors: played,
+    }),
+    false,
+  );
 });

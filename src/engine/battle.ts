@@ -95,12 +95,23 @@ function calcDamage(
   defender: RuntimeUnit,
   multiplier: number,
   rng: () => number,
-): number {
+  config: GameConfig,
+  extraCritChance = 0,
+): { damage: number; isCrit: boolean } {
   const atk = getEffectiveAtk(attacker);
   const def = getEffectiveDef(defender);
-  const mitigation = 100 / (100 + def);
+  const defCoeff = config.defMitigationCoeff ?? 0.65;
+  const dmgScale = config.damageScale ?? 1.4;
+  const mitigation = 100 / (100 + def * defCoeff);
   const variance = 0.95 + rng() * 0.1;
-  return Math.max(1, Math.round(atk * multiplier * mitigation * variance));
+  const critRate = Math.min(0.95, (config.baseCritRate ?? 0.1) + extraCritChance);
+  const isCrit = rng() < critRate;
+  const critMult = isCrit ? (config.baseCritMult ?? 1.5) : 1;
+  const damage = Math.max(
+    1,
+    Math.round(atk * multiplier * dmgScale * mitigation * variance * critMult),
+  );
+  return { damage, isCrit };
 }
 
 function applyDamage(
@@ -227,10 +238,11 @@ function triggerReactiveHit(
   defender: RuntimeUnit,
   damageDealt: number,
   round: number,
-  rageMax: number,
+  config: GameConfig,
   rng: () => number,
   log: BattleLogEntry[],
 ): void {
+  const rageMax = config.rageMax;
   if (!attacker.alive || !defender.alive) return;
   if (defender.reflectTurns > 0) {
     const reflectDmg = Math.max(1, Math.round(damageDealt * 0.25));
@@ -243,10 +255,11 @@ function triggerReactiveHit(
       action: 'counter',
       targets: [attacker.id],
       damage: reflectDmg,
+      targetDamages: { [attacker.id]: reflectDmg },
       detail: `${defender.name} 反弹 ${reflectDmg} 点伤害给 ${attacker.name}`,
     });
   } else if (defender.counterTurns > 0) {
-    const counterDmg = calcDamage(defender, attacker, 0.65, rng);
+    const { damage: counterDmg, isCrit } = calcDamage(defender, attacker, 0.65, rng, config);
     applyDamage(attacker, counterDmg, rageMax);
     log.push({
       round,
@@ -256,7 +269,9 @@ function triggerReactiveHit(
       action: 'counter',
       targets: [attacker.id],
       damage: counterDmg,
-      detail: `${defender.name} 反击 ${attacker.name} 造成 ${counterDmg} 点伤害`,
+      targetDamages: { [attacker.id]: counterDmg },
+      isCrit: isCrit || undefined,
+      detail: `${defender.name} 反击 ${attacker.name} 造成 ${counterDmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
     });
   }
 }
@@ -368,10 +383,14 @@ function castSkill(
   if (skill.type === '群攻') {
     const targets = enemySide.filter((u) => u.alive);
     let totalDmg = 0;
+    let anyCrit = false;
+    const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     for (const t of targets) {
-      const dmg = calcDamage(actor, t, skill.power, rng);
+      const { damage: dmg, isCrit } = calcDamage(actor, t, skill.power, rng, config);
+      if (isCrit) anyCrit = true;
       totalDmg += applyDamage(t, dmg, rageMax);
+      targetDamages[t.id] = (targetDamages[t.id] ?? 0) + dmg;
       applySecondaryEffect(actor, t, skill, rng, rageMax, stunnedTargets);
     }
     if (skill.effect === 'taunt') actor.tauntTurns = 2;
@@ -393,9 +412,11 @@ function castSkill(
       skillType: skill.type,
       targets: targets.map((t) => t.id),
       damage: totalDmg,
+      targetDamages,
+      isCrit: anyCrit || undefined,
       healed: selfHeal > 0 ? selfHeal : undefined,
       stunnedTargets: stunnedTargets.length > 0 ? stunnedTargets : undefined,
-      detail: `${actor.name} 施放【${skill.name}】群攻，共造成 ${totalDmg} 点伤害`,
+      detail: `${actor.name} 施放【${skill.name}】群攻，共造成 ${totalDmg} 点伤害${anyCrit ? '（暴击！）' : ''}`,
     });
     return;
   }
@@ -408,11 +429,15 @@ function castSkill(
             (u): u is RuntimeUnit => u !== null,
           );
     let totalDmg = 0;
+    let anyCrit = false;
+    const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     const chance = skill.effectChance ?? 1;
     for (const t of targets) {
-      const dmg = calcDamage(actor, t, skill.power, rng);
+      const { damage: dmg, isCrit } = calcDamage(actor, t, skill.power, rng, config);
+      if (isCrit) anyCrit = true;
       totalDmg += applyDamage(t, dmg, rageMax);
+      targetDamages[t.id] = (targetDamages[t.id] ?? 0) + dmg;
       if (t.alive && rng() < chance) {
         t.stunnedTurns = Math.max(t.stunnedTurns, 1);
         stunnedTargets.push(t.id);
@@ -428,6 +453,8 @@ function castSkill(
       skillType: skill.type,
       targets: targets.map((t) => t.id),
       damage: totalDmg,
+      targetDamages,
+      isCrit: anyCrit || undefined,
       stunnedTargets,
       detail: `${actor.name} 施放【${skill.name}】，造成 ${totalDmg} 点伤害，眩晕 ${stunnedTargets.length} 人`,
     });
@@ -437,7 +464,7 @@ function castSkill(
   if (skill.type === '切后排') {
     const target = pickBackEnemy(enemySide);
     if (!target) return;
-    const dmg = calcDamage(actor, target, skill.power, rng);
+    const { damage: dmg, isCrit } = calcDamage(actor, target, skill.power, rng, config);
     applyDamage(target, dmg, rageMax);
     const stunnedTargets: string[] = [];
     applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
@@ -452,21 +479,27 @@ function castSkill(
       skillType: skill.type,
       targets: [target.id],
       damage: dmg,
-      detail: `${actor.name} 施放【${skill.name}】切入后排攻击 ${target.name}，造成 ${dmg} 点伤害`,
+      targetDamages: { [target.id]: dmg },
+      isCrit: isCrit || undefined,
+      detail: `${actor.name} 施放【${skill.name}】切入后排攻击 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
     });
-    triggerReactiveHit(actor, target, dmg, round, rageMax, rng, log);
+    triggerReactiveHit(actor, target, dmg, round, config, rng, log);
     return;
   }
 
   if (skill.type === '连击') {
     const hitTargets: string[] = [];
     let totalDmg = 0;
+    let anyCrit = false;
+    const targetDamages: Record<string, number> = {};
     const stunnedTargets: string[] = [];
     for (let hit = 0; hit < 2; hit++) {
       const target = pickFrontEnemy(enemySide);
       if (!target) break;
-      const dmg = calcDamage(actor, target, skill.power * 0.5, rng);
+      const { damage: dmg, isCrit } = calcDamage(actor, target, skill.power * 0.5, rng, config);
+      if (isCrit) anyCrit = true;
       totalDmg += applyDamage(target, dmg, rageMax);
+      targetDamages[target.id] = (targetDamages[target.id] ?? 0) + dmg;
       hitTargets.push(target.id);
       applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
     }
@@ -480,7 +513,9 @@ function castSkill(
       skillType: skill.type,
       targets: hitTargets,
       damage: totalDmg,
-      detail: `${actor.name} 施放【${skill.name}】二连击，共造成 ${totalDmg} 点伤害`,
+      targetDamages,
+      isCrit: anyCrit || undefined,
+      detail: `${actor.name} 施放【${skill.name}】二连击，共造成 ${totalDmg} 点伤害${anyCrit ? '（暴击！）' : ''}`,
     });
     return;
   }
@@ -492,10 +527,8 @@ function castSkill(
   if (skill.effect === 'execute' && target.hp / target.maxHp <= 0.35) {
     power *= 1.35;
   }
-  if (skill.effect === 'crit' && rng() < (skill.effectChance ?? 0.5)) {
-    power *= 1.5;
-  }
-  const dmg = calcDamage(actor, target, power, rng);
+  const extraCrit = skill.effect === 'crit' ? (skill.effectChance ?? 0.5) : 0;
+  const { damage: dmg, isCrit } = calcDamage(actor, target, power, rng, config, extraCrit);
   applyDamage(target, dmg, rageMax);
   const stunnedTargets: string[] = [];
   applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
@@ -509,9 +542,11 @@ function castSkill(
     skillType: skill.type,
     targets: [target.id],
     damage: dmg,
-    detail: `${actor.name} 施放【${skill.name}】攻击 ${target.name}，造成 ${dmg} 点伤害`,
+    targetDamages: { [target.id]: dmg },
+    isCrit: isCrit || undefined,
+    detail: `${actor.name} 施放【${skill.name}】攻击 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
   });
-  triggerReactiveHit(actor, target, dmg, round, rageMax, rng, log);
+  triggerReactiveHit(actor, target, dmg, round, config, rng, log);
 }
 
 function summarize(units: RuntimeUnit[]): BattleUnitSummary[] {
@@ -587,6 +622,7 @@ export function simulateBattle(
           action: 'poison_tick',
           targets: [actor.id],
           damage: dot,
+          targetDamages: { [actor.id]: dot },
           detail: `${actor.name} 受到毒伤 ${dot} 点`,
         });
         if (!actor.alive) {
@@ -620,7 +656,7 @@ export function simulateBattle(
       } else {
         const target = pickFrontEnemy(enemySide);
         if (target) {
-          const dmg = calcDamage(actor, target, 1.0, rng);
+          const { damage: dmg, isCrit } = calcDamage(actor, target, 1.0, rng, config);
           applyDamage(target, dmg, config.rageMax);
           actor.rage = Math.min(config.rageMax, actor.rage + RAGE_ON_BASIC);
           log.push({
@@ -631,9 +667,11 @@ export function simulateBattle(
             action: 'basic',
             targets: [target.id],
             damage: dmg,
-            detail: `${actor.name} 普攻 ${target.name}，造成 ${dmg} 点伤害`,
+            targetDamages: { [target.id]: dmg },
+            isCrit: isCrit || undefined,
+            detail: `${actor.name} 普攻 ${target.name}，造成 ${dmg} 点伤害${isCrit ? '（暴击！）' : ''}`,
           });
-          triggerReactiveHit(actor, target, dmg, round, config.rageMax, rng, log);
+          triggerReactiveHit(actor, target, dmg, round, config, rng, log);
         }
       }
 
@@ -660,4 +698,79 @@ export function simulateBattle(
     enemies: summarize(enemies),
     log,
   };
+}
+
+export interface BattleUnitCombatStat {
+  id: string;
+  name: string;
+  side: BattleSide;
+  damageDealt: number;
+  damageTaken: number;
+  healingDone: number;
+  alive: boolean;
+}
+
+export interface BattleCombatStatsReport {
+  allies: BattleUnitCombatStat[];
+  enemies: BattleUnitCombatStat[];
+  mvpAllyId: string | null;
+}
+
+/** 从 BattleResult.log 聚合每位好汉的本场输出 / 承伤 / 治疗统计，用于结算 DPS 面板 */
+export function computeBattleCombatStats(result: BattleResult): BattleCombatStatsReport {
+  const map = new Map<string, BattleUnitCombatStat>();
+  for (const u of [...result.allies, ...result.enemies]) {
+    map.set(u.id, {
+      id: u.id,
+      name: u.name,
+      side: u.side,
+      damageDealt: 0,
+      damageTaken: 0,
+      healingDone: 0,
+      alive: u.alive,
+    });
+  }
+
+  for (const entry of result.log) {
+    const actor = map.get(entry.actorId);
+    if (entry.damage && entry.damage > 0) {
+      if (actor && entry.action !== 'poison_tick') {
+        actor.damageDealt += entry.damage;
+      }
+      if (entry.targetDamages) {
+        for (const [tid, dmg] of Object.entries(entry.targetDamages)) {
+          const target = map.get(tid);
+          if (target) target.damageTaken += dmg;
+        }
+      } else if (entry.targets.length > 0) {
+        const per = Math.round(entry.damage / entry.targets.length);
+        for (const tid of entry.targets) {
+          const target = map.get(tid);
+          if (target) target.damageTaken += per;
+        }
+      }
+    }
+    if (entry.healed && entry.healed > 0 && actor) {
+      actor.healingDone += entry.healed;
+    }
+  }
+
+  const allies = result.allies.map((u) => map.get(u.id)!);
+  const enemies = result.enemies.map((u) => map.get(u.id)!);
+
+  let mvpAllyId: string | null = null;
+  let bestScore = -1;
+  for (const a of allies) {
+    const score = a.damageDealt + a.healingDone * 0.8 + a.damageTaken * 0.25;
+    if (score > bestScore) {
+      bestScore = score;
+      mvpAllyId = a.id;
+    }
+  }
+
+  return { allies, enemies, mvpAllyId };
+}
+
+export function isNearMissDefeat(result: Pick<BattleResult, 'winner' | 'enemyHpRatio'>): boolean {
+  return result.winner === 'enemy' && result.enemyHpRatio > 0 && result.enemyHpRatio <= 0.25;
 }

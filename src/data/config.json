@@ -141,6 +141,10 @@
       "silver": 30000
     }
   },
-  "maxRounds": 20,
-  "rageMax": 100
+  "maxRounds": 15,
+  "rageMax": 100,
+  "defMitigationCoeff": 0.65,
+  "damageScale": 1.4,
+  "baseCritRate": 0.1,
+  "baseCritMult": 1.5
 }

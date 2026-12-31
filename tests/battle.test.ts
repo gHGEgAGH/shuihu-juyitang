@@ -2,9 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import configRaw from '../src/data/config.json' with { type: 'json' };
-import { simulateBattle } from '../src/engine/battle.ts';
-import { buildAllyTeam } from '../src/engine/progress.ts';
-import type { BattleUnitInput, GameConfig, HeroDef } from '../src/engine/types.ts';
+import {
+  computeBattleCombatStats,
+  isNearMissDefeat,
+  simulateBattle,
+} from '../src/engine/battle.ts';
+import { buildAllyTeam, buildStageEnemies } from '../src/engine/progress.ts';
+import stagesRaw from '../src/data/stages.json' with { type: 'json' };
+import type { BattleUnitInput, GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
+import { STARTER_FACTION_PRESETS } from '../src/state/accounts.ts';
+
+const stages = stagesRaw as StageDef[];
 
 const heroes = heroesRaw as HeroDef[];
 const config = configRaw as GameConfig;
@@ -236,4 +244,43 @@ test('round cap (20 rounds) decides winner by remaining HP percentage', () => {
   assert.equal(reverse.rounds, config.maxRounds);
   assert.equal(reverse.timedOut, true);
   assert.equal(reverse.winner, 'enemy');
+});
+
+test('P0-2 4A fast combat: Stage 1 averages 4-9 rounds with low timeout rate, base crits, and accurate DPS stats', () => {
+  const stage1 = stages[0];
+  const preset = STARTER_FACTION_PRESETS[0]; // 步战 3B
+  const allies = buildAllyTeam(
+    preset.heroIds.map((heroId) => ({ heroId, level: 1, star: 1 })),
+    heroes,
+    config,
+  );
+  const enemies = buildStageEnemies(stage1, heroes, config);
+
+  let totalRounds = 0;
+  let timeouts = 0;
+  let crits = 0;
+  const trials = 60;
+  for (let i = 0; i < trials; i++) {
+    const res = simulateBattle(allies, enemies, config, mulberry32(1000 + i));
+    totalRounds += res.rounds;
+    if (res.timedOut) timeouts += 1;
+    crits += res.log.filter((l) => l.isCrit).length;
+  }
+  const avgRounds = totalRounds / trials;
+  assert.ok(avgRounds >= 3 && avgRounds <= 9, `Stage 1 avg rounds ${avgRounds.toFixed(2)} should be brisk (3..9)`);
+  assert.ok(timeouts / trials < 0.05, `Stage 1 timeout rate ${timeouts}/${trials} must be <5%`);
+  assert.ok(crits > 0, 'Base crit rate should trigger critical hits');
+
+  // Verify DPS / Tank / Heal combat stat aggregator & near-miss helper
+  const sample = simulateBattle(allies, enemies, config, mulberry32(2026));
+  const stats = computeBattleCombatStats(sample);
+  assert.equal(stats.allies.length, allies.length);
+  assert.ok(stats.mvpAllyId !== null);
+  const totalAllyDealt = stats.allies.reduce((s, u) => s + u.damageDealt, 0);
+  const totalEnemyTaken = stats.enemies.reduce((s, u) => s + u.damageTaken, 0);
+  assert.ok(totalAllyDealt > 0);
+  assert.ok(totalEnemyTaken > 0);
+  assert.equal(isNearMissDefeat({ winner: 'enemy', enemyHpRatio: 0.12 }), true);
+  assert.equal(isNearMissDefeat({ winner: 'enemy', enemyHpRatio: 0.6 }), false);
+  assert.equal(isNearMissDefeat({ winner: 'ally', enemyHpRatio: 0 }), false);
 });
