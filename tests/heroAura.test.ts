@@ -5,7 +5,9 @@ import { resolve } from 'node:path';
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import type { HeroDef } from '../src/engine/types.ts';
 import {
+  formatCompactStars,
   getHeroAura,
+  getStarRealmTrack,
   hasHeroAura,
   HERO_AURA,
   HERO_AURA_MOTIFS,
@@ -46,7 +48,18 @@ test('getHeroAura returns null for unknown or prototype hero ids', () => {
   assert.equal(getHeroAura('toString'), null);
 });
 
-test('heroAuraTier maps 1..6, falls back to 1 for 0/negative/NaN, and scales when starMax varies', () => {
+test('heroAuraTier maps 20★ linearly across 1..6 (only 20★ reaches tier 6), supports legacy 6★ and custom starMax', () => {
+  // Default 20★ exact buckets: 1~4→1, 5~8→2, 9~12→3, 13~16→4, 17~19→5, 20→6
+  for (let s = 1; s <= 4; s += 1) assert.equal(heroAuraTier(s), 1);
+  for (let s = 5; s <= 8; s += 1) assert.equal(heroAuraTier(s), 2);
+  for (let s = 9; s <= 12; s += 1) assert.equal(heroAuraTier(s), 3);
+  for (let s = 13; s <= 16; s += 1) assert.equal(heroAuraTier(s), 4);
+  for (let s = 17; s <= 19; s += 1) assert.equal(heroAuraTier(s), 5);
+  assert.equal(heroAuraTier(20), 6);
+  assert.equal(heroAuraTier(25), 6);
+  assert.equal(heroAuraTier(0), 1);
+
+  // Explicit starMax = 6 maps 1..6 directly
   assert.equal(heroAuraTier(1, { starMax: 6 }), 1);
   assert.equal(heroAuraTier(2, { starMax: 6 }), 2);
   assert.equal(heroAuraTier(3, { starMax: 6 }), 3);
@@ -58,19 +71,28 @@ test('heroAuraTier maps 1..6, falls back to 1 for 0/negative/NaN, and scales whe
   assert.equal(heroAuraTier(-3, { starMax: 6 }), 1);
   assert.equal(heroAuraTier(Number.NaN, { starMax: 6 }), 1);
 
-  // No config: clamps directly to 1..6
-  assert.equal(heroAuraTier(1), 1);
-  assert.equal(heroAuraTier(6), 6);
-  assert.equal(heroAuraTier(9), 6);
-  assert.equal(heroAuraTier(0), 1);
-
-  // Proportional mapping when starMax !== 6
+  // Proportional mapping when starMax varies (only star >= starMax hits tier 6)
   assert.equal(heroAuraTier(1, { starMax: 5 }), 1);
+  assert.equal(heroAuraTier(4, { starMax: 5 }), 4);
   assert.equal(heroAuraTier(5, { starMax: 5 }), 6);
   assert.equal(heroAuraTier(1, { starMax: 3 }), 1);
-  assert.equal(heroAuraTier(2, { starMax: 3 }), 4);
+  assert.equal(heroAuraTier(2, { starMax: 3 }), 3);
   assert.equal(heroAuraTier(3, { starMax: 3 }), 6);
   assert.equal(heroAuraTier(1, { starMax: 1 }), 6);
+
+  // Compact 20★ formatter & realm slot track stay compact
+  assert.equal(formatCompactStars(1, 20), '★');
+  assert.equal(formatCompactStars(4, 20), '★★★★');
+  assert.equal(formatCompactStars(5, 20), '✦ 5★');
+  assert.equal(formatCompactStars(12, 20), '◆◆◆◆ 12★');
+  assert.equal(formatCompactStars(16, 20), '❖❖❖❖ 16★');
+  assert.equal(formatCompactStars(19, 20), '♛♛♛ 19★');
+  assert.equal(formatCompactStars(20, 20), '♛♛♛♛ 20★');
+  for (let s = 1; s <= 20; s += 1) {
+    const track = getStarRealmTrack(s, 20);
+    assert.ok(track.slots.length >= 1 && track.slots.length <= 4, `track at ${s}★ must have <=4 slots`);
+    assert.ok(track.slots.includes(s));
+  }
 });
 
 test('HERO_AURA_TIERS strictly increases power (<= 0.85), size, spin speed, and 1..6 layer unlocks', () => {

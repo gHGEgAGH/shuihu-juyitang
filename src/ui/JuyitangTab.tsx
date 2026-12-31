@@ -8,7 +8,7 @@ import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import {
-  EARLY_STAGE_TALISMANS,
+  firstClearTalismanDrop,
   getDailyRedDotCount,
   getLineupBonds,
   getModeModifiers,
@@ -111,7 +111,7 @@ export default function JuyitangTab({
   const mods = getModeModifiers(state.mode);
   const previewReward = isFirstClear ? Math.round(30 * stage.id * mods.rewardMult) : 0;
   const previewTalismans = isFirstClear
-    ? (EARLY_STAGE_TALISMANS[stage.id] ?? (stage.isBoss ? 5 : 0))
+    ? firstClearTalismanDrop(stage.id, stage.isBoss)
     : 0;
 
   const effectiveIdleStage = Math.max(1, state.maxStage);

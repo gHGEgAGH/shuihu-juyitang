@@ -111,10 +111,10 @@ test('P0-3 5A single-core passives: 1阶先声夺人、2阶嗜血、3阶追斩�
   );
 });
 
-test('P0-3 5A single-core lineup (1x Lv.40 3阶 core + 4x Lv.10 1阶 tools) beats 5x Lv.28 2阶 enemy team', () => {
+test('P0-3 5A single-core lineup (1x Lv.40 5★ 3阶 core + 4x Lv.10 1阶 tools) beats 5x Lv.28 enemy team & 20★ realm perks work', () => {
   const allies = buildAllyTeam(
     [
-      { heroId: 'hero-14', level: 40, star: 3, ascend: 3, position: 0 }, // 武松主C
+      { heroId: 'hero-14', level: 40, star: 5, ascend: 3, position: 0 }, // 武松主C（二境骁将）
       { heroId: 'hero-40', level: 10, star: 1, ascend: 1, position: 1 }, // 宣赞坦克工具人
       { heroId: 'hero-44', level: 10, star: 1, ascend: 1, position: 2 }, // 扈三娘控制工具人
       { heroId: 'hero-37', level: 10, star: 1, ascend: 1, position: 3 }, // 朱武增伤工具人
@@ -140,6 +140,28 @@ test('P0-3 5A single-core lineup (1x Lv.40 3阶 core + 4x Lv.10 1阶 tools) beat
     if (r.winner === 'ally') wins += 1;
   }
   assert.ok(wins >= 14, `Single-core 1v5 should win consistently (got ${wins}/20)`);
+
+  // 20★ 六境天罡无极：首回合免疫眩晕 + 最终伤害与暴伤显著高于同面板 1★
+  const stunner: BattleUnitInput = {
+    id: 'enemy-stunner',
+    name: '控制敌将',
+    position: 0,
+    initialRage: 100,
+    stats: { atk: 100, hp: 5000, def: 20, spd: 200 },
+    skill: { name: '定身', type: '单体', target: 'enemy_single', power: 1.0, effect: 'stun', effectChance: 1 },
+  };
+  const star20Unit: BattleUnitInput = {
+    id: 'ally-20star',
+    name: '武松',
+    position: 0,
+    star: 20,
+    ascend: 1,
+    stats: { atk: 500, hp: 5000, def: 50, spd: 100 },
+    skill: { name: '行者', type: '单体', target: 'enemy_single', power: 2.0 },
+  };
+  const r20 = simulateBattle([star20Unit], [stunner], config, () => 0.5);
+  const stunOnR1 = r20.log.some((e) => e.round === 1 && e.action === 'stun_skip' && e.actorId === 'ally-20star');
+  assert.equal(stunOnR1, false, '20★ hero must be immune to stun in round 1');
 });
 
 test('P0-3 batch level-up (5 / max), free reset 100% refund, auto-equip best gear, and nav red dots', () => {

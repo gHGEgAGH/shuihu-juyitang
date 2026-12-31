@@ -55,26 +55,50 @@ test('all 48 heroes resolve to existing cutout webp files and unknown names retu
   assert.equal(findHeroIdByName('山贼喽啰'), null);
 });
 
-test('ultCaption returns strictly star and skillName without descriptions or numbers', () => {
-  const cap6 = ultCaption(6, '倒拔垂杨柳');
-  assert.deepEqual(cap6, {
-    star: 6,
-    starsText: '★★★★★★',
-    skillName: '倒拔垂杨柳',
-  });
-  assert.deepEqual(Object.keys(cap6).sort(), ['skillName', 'star', 'starsText']);
-
-  const capTrim = ultCaption(3, '  及时雨  ');
-  assert.deepEqual(capTrim, {
+test('ultCaption formats compact 20★ stars without overflow and preserves 6★ compatibility', () => {
+  // Default 20★ compact display: 1~4★ uses ★, 5~20★ uses segmented realm glyph + star count
+  const cap3 = ultCaption(3, '  及时雨  ');
+  assert.deepEqual(cap3, {
     star: 3,
     starsText: '★★★',
     skillName: '及时雨',
+  });
+  assert.deepEqual(Object.keys(cap3).sort(), ['skillName', 'star', 'starsText']);
+
+  const cap6Default = ultCaption(6, '倒拔垂杨柳');
+  assert.deepEqual(cap6Default, {
+    star: 6,
+    starsText: '✦✦ 6★',
+    skillName: '倒拔垂杨柳',
+  });
+
+  const cap20 = ultCaption(20, '行者');
+  assert.deepEqual(cap20, {
+    star: 20,
+    starsText: '♛♛♛♛ 20★',
+    skillName: '行者',
+  });
+
+  // Never overflows across 1..20★
+  for (let s = 1; s <= 20; s += 1) {
+    const c = ultCaption(s, '测试大招');
+    assert.equal(c.star, s);
+    assert.ok(c.starsText.length <= 9, `star ${s} text "${c.starsText}" must stay compact`);
+  }
+
+  // Backward-compatible explicit starMax = 6
+  const cap6Legacy = ultCaption(6, '倒拔垂杨柳', 6);
+  assert.deepEqual(cap6Legacy, {
+    star: 6,
+    starsText: '★★★★★★',
+    skillName: '倒拔垂杨柳',
   });
 
   // Clamping & invalid star fallback
   assert.equal(ultCaption(0, '豹子头').starsText, '★');
   assert.equal(ultCaption(-2, '豹子头').star, 1);
   assert.equal(ultCaption(Number.NaN, '豹子头').star, 1);
+  assert.equal(ultCaption(25, '豹子头').star, 20);
   assert.equal(ultCaption(9, '豹子头', 6).starsText, '★★★★★★');
 });
 

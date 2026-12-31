@@ -83,7 +83,7 @@ test('all 5 starter faction presets follow 3B (1 SSR core + 2 SR supports, Lv.1)
   }
 });
 
-test('dual-mode accounts isolate normal vs sandbox (100k silver, 100 talismans, 30 tokens, 5x rewards)', () => {
+test('dual-mode accounts isolate normal vs sandbox (100k silver, 100 talismans, 40 tokens, 5x rewards)', () => {
   const mem = createMemoryStorage();
   const t0 = 1_700_000_000_000;
   let reg = ensureAccountRegistry(t0, mem);
@@ -101,7 +101,7 @@ test('dual-mode accounts isolate normal vs sandbox (100k silver, 100 talismans, 
   assert.equal(sb.account?.mode, 'sandbox');
   assert.equal(sb.state?.silver, 100000);
   assert.equal(sb.state?.talismans, 100);
-  assert.equal(sb.state?.tokens, 30);
+  assert.equal(sb.state?.tokens, 40);
   assert.equal(sb.state?.mode, 'sandbox');
 
   // 体验服首通奖励享 5 倍银两倍率，且第 1 关首通加送 5 天书符

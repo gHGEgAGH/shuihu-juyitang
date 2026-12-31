@@ -1,5 +1,9 @@
 import type { CSSProperties } from 'react';
+import configRaw from '../data/config.json' with { type: 'json' };
+import { starRealmTier } from '../engine/progress.ts';
 import type { GameConfig } from '../engine/types.ts';
+
+const DEFAULT_STAR_MAX = (configRaw as GameConfig).starMax;
 
 export const HERO_AURA_MOTIFS = [
   'flow',
@@ -251,42 +255,184 @@ export function heroAuraMotifClass(heroId: string): string {
   return aura ? `hero-aura--${aura.motif}` : '';
 }
 
+export interface StarRealmMeta {
+  tier: HeroAuraTier;
+  name: string;
+  shortName: string;
+  glyph: string;
+  minStar: number;
+  maxStar: number;
+  perkSummary: string;
+}
+
 /**
- * 将星级映射为 1..6 档虹光强度：
+ * 20★ 六大星境元数据（与 6 档光环 1..6 严格一一对应，仅 20★ 满星进入 6 档「天虹 · 炫彩金卡」）
+ */
+export const STAR_REALMS: readonly StarRealmMeta[] = [
+  {
+    tier: 1,
+    name: '聚义新锐',
+    shortName: '初光',
+    glyph: '★',
+    minStar: 1,
+    maxStar: 4,
+    perkSummary: '初入星位，每星全属性 ×1.15',
+  },
+  {
+    tier: 2,
+    name: '梁山骁将',
+    shortName: '微芒',
+    glyph: '✦',
+    minStar: 5,
+    maxStar: 8,
+    perkSummary: '微芒光环 · 战斗暴击率 +4%',
+  },
+  {
+    tier: 3,
+    name: '天罡觉醒',
+    shortName: '流光',
+    glyph: '◆',
+    minStar: 9,
+    maxStar: 12,
+    perkSummary: '流光星环 · 暴击率 +8% / 最终伤害 +8%',
+  },
+  {
+    tier: 4,
+    name: '星宿化境',
+    shortName: '华彩',
+    glyph: '❖',
+    minStar: 13,
+    maxStar: 16,
+    perkSummary: '华彩四芒 · 暴击 +12% / 终伤 +15% / 开局怒气 +15',
+  },
+  {
+    tier: 5,
+    name: '天魁极尊',
+    shortName: '满虹',
+    glyph: '♛',
+    minStar: 17,
+    maxStar: 19,
+    perkSummary: '满虹飘带 · 暴击 +16% / 终伤 +22% / 暴伤 +20% / 开局怒气 +25',
+  },
+  {
+    tier: 6,
+    name: '天罡无极',
+    shortName: '天虹',
+    glyph: '♛',
+    minStar: 20,
+    maxStar: 20,
+    perkSummary: '唯一炫彩金卡 · 暴击 +20% / 终伤 +30% / 暴伤 +35% / 开局怒 +35 / 首回合免控',
+  },
+] as const;
+
+export function getStarRealmMeta(
+  star: number,
+  starMax: number = DEFAULT_STAR_MAX,
+): StarRealmMeta {
+  const tier = heroAuraTier(star, { starMax });
+  return STAR_REALMS[tier - 1] ?? STAR_REALMS[0];
+}
+
+/**
+ * 20★ 防破版紧凑星标格式化：
+ * - 当 starMax <= 6（兼容自定义/测试）时保留 1..6 颗 '★'
+ * - 当 starMax > 6（默认 20★ 体系）时按六大星境分段压缩显示，单行最多 4 枚星符 + 星数，永不挤爆移动端
+ *   1~4★: ★..★★★★ | 5~8★: ✦ 5★..✦✦✦✦ 8★ | 9~12★: ◆ 9★..◆◆◆◆ 12★
+ *   13~16★: ❖ 13★..❖❖❖❖ 16★ | 17~19★: ♛ 17★..♛♛♛ 19★ | 20★: ♛♛♛♛ 20★
+ */
+export function formatCompactStars(
+  star: number,
+  starMax: number = DEFAULT_STAR_MAX,
+): string {
+  const safeMax =
+    Number.isFinite(starMax) && starMax >= 1 ? Math.floor(starMax) : DEFAULT_STAR_MAX;
+  const safeStar = Number.isFinite(star)
+    ? Math.max(1, Math.min(safeMax, Math.floor(star)))
+    : 1;
+  if (safeMax <= 6) {
+    return '★'.repeat(safeStar);
+  }
+  const tier = starRealmTier(safeStar, safeMax);
+  const realm = STAR_REALMS[tier - 1];
+  if (tier === 1) {
+    return '★'.repeat(Math.min(4, safeStar));
+  }
+  if (tier === 6) {
+    return `${realm.glyph.repeat(4)} ${safeStar}★`;
+  }
+  const offset =
+    safeMax === 20
+      ? Math.max(1, Math.min(4, safeStar - realm.minStar + 1))
+      : Math.max(1, Math.min(4, ((safeStar - 1) % 4) + 1));
+  return `${realm.glyph.repeat(offset)} ${safeStar}★`;
+}
+
+export interface StarRealmTrackInfo {
+  realm: StarRealmMeta;
+  slots: number[];
+  glyph: string;
+}
+
+/**
+ * 为升星弹窗与排座次演出提供「当前星境分段槽位」（最多 4 槽），避免 20 颗星挤成一长排。
+ */
+export function getStarRealmTrack(
+  focusStar: number,
+  starMax: number = DEFAULT_STAR_MAX,
+): StarRealmTrackInfo {
+  const safeMax =
+    Number.isFinite(starMax) && starMax >= 1 ? Math.floor(starMax) : DEFAULT_STAR_MAX;
+  const safeStar = Number.isFinite(focusStar)
+    ? Math.max(1, Math.min(safeMax, Math.floor(focusStar)))
+    : 1;
+  const realm = getStarRealmMeta(safeStar, safeMax);
+  if (safeMax <= 6) {
+    return {
+      realm,
+      slots: Array.from({ length: safeMax }, (_, i) => i + 1),
+      glyph: '★',
+    };
+  }
+  if (safeMax === 20) {
+    const slots: number[] = [];
+    for (let s = realm.minStar; s <= realm.maxStar; s += 1) {
+      slots.push(s);
+    }
+    return { realm, slots, glyph: realm.glyph };
+  }
+  // 任意非 20 自定义大星级：按 4 星一组切片
+  const groupStart = Math.floor((safeStar - 1) / 4) * 4 + 1;
+  const groupEnd = Math.min(safeMax, groupStart + 3);
+  const slots: number[] = [];
+  for (let s = groupStart; s <= groupEnd; s += 1) {
+    slots.push(s);
+  }
+  return { realm, slots, glyph: realm.glyph };
+}
+
+/**
+ * 将星级按比例线性映射为 1..6 档虹光强度：
  * - star <= 0 / NaN / 负数兜底为 1 档（初光）
- * - 默认 starMax === 6 或无 config 时直接 clamp 到 1..6
- * - 当 starMax !== 6 且 starMax > 1 时，将 [1, starMax] 线性映射到 [1, 6]（满星对应 6 档）
- * - 当 starMax === 1 时，star >= 1 直接对应 6 档天虹
+ * - 默认跟随 config.json 的 starMax（20★）：1~4★ 档1、5~8★ 档2、9~12★ 档3、13~16★ 档4、17~19★ 档5、20★ 档6
+ * - 只有达到满星（star >= starMax）才进入 6 档「天虹」
  */
 export function heroAuraTier(
   star: number,
-  config?: { starMax: number; holoStarThreshold?: number },
+  config?: { starMax: number },
 ): HeroAuraTier {
   if (!Number.isFinite(star) || star <= 0) {
     return 1;
   }
-  const holoAt = config?.holoStarThreshold ?? 6;
-  const starMax = config?.starMax;
-  if (typeof starMax === 'number' && Number.isFinite(starMax) && starMax >= 1) {
-    if (starMax === 1) {
-      return 6;
-    }
-    // 当 starMax > 6（如 10★ 天罡觉醒）时，1..6★ 对应 1..6 档，6★ 及以上均满 6 档天虹
-    if (starMax > holoAt) {
-      return Math.max(1, Math.min(6, Math.floor(star))) as HeroAuraTier;
-    }
-    if (starMax !== 6) {
-      const clamped = Math.max(1, Math.min(starMax, Math.floor(star)));
-      const ratio = (clamped - 1) / (starMax - 1);
-      return Math.max(1, Math.min(6, Math.round(1 + ratio * 5))) as HeroAuraTier;
-    }
-  }
-  return Math.max(1, Math.min(6, Math.floor(star))) as HeroAuraTier;
+  const starMax =
+    typeof config?.starMax === 'number' && Number.isFinite(config.starMax) && config.starMax >= 1
+      ? config.starMax
+      : DEFAULT_STAR_MAX;
+  return starRealmTier(star, starMax);
 }
 
 export function hasHeroAura(
   star: number,
-  config: { starMax: number },
+  config: { starMax: number } = { starMax: DEFAULT_STAR_MAX },
 ): boolean {
   if (!Number.isFinite(star) || !Number.isFinite(config.starMax)) {
     return false;
@@ -295,12 +441,11 @@ export function hasHeroAura(
 }
 
 /**
- * 判断某星级是否达到「炫彩金卡」阈值（默认 6★ 里程碑，7~10★ 天罡觉醒保持炫彩金卡效果）。
- * 若自定义 starMax < 6，则以 starMax 为阈值保持向后兼容。
+ * 判断某星级是否达到「炫彩金卡」满星阈值：严格按「满星 = config.starMax」判定（20★ 才 true）。
  */
 export function isHoloStar(
   star: number,
-  config: Pick<GameConfig, 'starMax' | 'holoStarThreshold'>,
+  config: Pick<GameConfig, 'starMax'> = { starMax: DEFAULT_STAR_MAX },
 ): boolean {
   if (!Number.isFinite(star) || !Number.isFinite(config.starMax)) {
     return false;
@@ -308,8 +453,7 @@ export function isHoloStar(
   if (config.starMax < 1) {
     return false;
   }
-  const threshold = Math.min(config.starMax, config.holoStarThreshold ?? 6);
-  return star >= threshold;
+  return star >= config.starMax;
 }
 
 export function heroAuraProps(

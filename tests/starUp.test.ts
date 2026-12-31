@@ -34,57 +34,63 @@ test('buildStarUpPreview computes exact engine power delta, multiplier, and shor
   assert.equal(ready.silverMissing, 0);
   assert.deepEqual(ready.missingReasons, []);
   assert.equal(formatStarMultiplier(ready.currentMult), '×1');
-  assert.equal(formatStarMultiplier(ready.nextMult!), '×1.25');
+  assert.equal(formatStarMultiplier(ready.nextMult!), '×1.15');
   assert.equal(formatStarUpButtonLabel(ready), '升星 · 碎片 1 / 500 两');
 
   const lackingBoth = buildStarUpPreview(
     wuSong,
-    { level: 10, star: 2, duplicates: 1 },
-    1200,
+    { level: 10, star: 4, duplicates: 1 },
+    3200,
     DEFAULT_CONFIG,
   );
   assert.equal(lackingBoth.canPromote, false);
   assert.equal(lackingBoth.dupMissing, 1);
-  assert.equal(lackingBoth.silverMissing, 800);
-  assert.deepEqual(lackingBoth.missingReasons, ['碎片差 1', '银两差 800 两']);
-  assert.equal(formatStarUpButtonLabel(lackingBoth), '升星 · 碎片 2 / 2000 两');
+  assert.equal(lackingBoth.silverMissing, 1800);
+  assert.equal(lackingBoth.crossesRealm, true);
+  assert.equal(lackingBoth.nextRealm?.tier, 2);
+  assert.deepEqual(lackingBoth.missingReasons, ['碎片差 1', '银两差 1800 两']);
+  assert.equal(formatStarUpButtonLabel(lackingBoth), '升星 · 碎片 2 / 5000 两');
 });
 
-test('buildStarUpPreview handles 5★ -> 6★ holo milestone, 6★ -> 10★ awakening, and max star (10★) state cleanly', () => {
-  assert.equal(DEFAULT_CONFIG.starMax, 10);
+test('buildStarUpPreview handles 20★ realm breakthroughs (4→5★, 8→9★, 19→20★ holo) and max star (20★) cleanly', () => {
+  assert.equal(DEFAULT_CONFIG.starMax, 20);
   assert.equal(MAX_STAR_STATUS_TEXT, '已臻天罡无极');
 
-  const toSix = buildStarUpPreview(
+  const toAwaken = buildStarUpPreview(
     wuSong,
-    { level: 60, star: 5, duplicates: 5 },
-    30000,
+    { level: 80, star: 8, duplicates: 3 },
+    38000,
     DEFAULT_CONFIG,
   );
-  assert.equal(toSix.isMaxStar, false);
-  assert.equal(toSix.canPromote, true);
-  assert.equal(toSix.nextStar, 6);
-  assert.deepEqual(toSix.cost, { dup: 5, silver: 30000 });
-  assert.equal(formatStarUpButtonLabel(toSix), '升星 · 碎片 5 / 30000 两');
+  assert.equal(toAwaken.isMaxStar, false);
+  assert.equal(toAwaken.canPromote, true);
+  assert.equal(toAwaken.nextStar, 9);
+  assert.equal(toAwaken.crossesRealm, true);
+  assert.equal(toAwaken.nextRealm?.tier, 3);
+  assert.deepEqual(toAwaken.cost, { dup: 3, silver: 38000 });
+  assert.equal(formatStarUpButtonLabel(toAwaken), '升星 · 碎片 3 / 38000 两');
 
-  const toSeven = buildStarUpPreview(
+  const toHolo = buildStarUpPreview(
     wuSong,
-    { level: 100, star: 6, duplicates: 5 },
-    60000,
+    { level: 240, star: 19, duplicates: 8 },
+    3000000,
     DEFAULT_CONFIG,
   );
-  assert.equal(toSeven.isMaxStar, false);
-  assert.equal(toSeven.canPromote, true);
-  assert.equal(toSeven.nextStar, 7);
-  assert.deepEqual(toSeven.cost, { dup: 5, silver: 60000 });
+  assert.equal(toHolo.isMaxStar, false);
+  assert.equal(toHolo.canPromote, true);
+  assert.equal(toHolo.nextStar, 20);
+  assert.equal(toHolo.crossesRealm, true);
+  assert.equal(toHolo.nextRealm?.tier, 6);
+  assert.deepEqual(toHolo.cost, { dup: 8, silver: 3000000 });
 
   const maxed = buildStarUpPreview(
     wuSong,
-    { level: 200, star: DEFAULT_CONFIG.starMax, duplicates: 99 },
-    9999999,
+    { level: 240, star: DEFAULT_CONFIG.starMax, duplicates: 99 },
+    99999999,
     DEFAULT_CONFIG,
   );
 
-  assert.equal(maxed.maxStar, 10);
+  assert.equal(maxed.maxStar, 20);
   assert.equal(maxed.isMaxStar, true);
   assert.equal(maxed.canPromote, false);
   assert.equal(maxed.nextStar, null);
@@ -94,7 +100,7 @@ test('buildStarUpPreview handles 5★ -> 6★ holo milestone, 6★ -> 10★ awak
   assert.equal(formatStarUpButtonLabel(maxed), MAX_STAR_STATUS_TEXT);
 });
 
-test('star rank tiers vary across 1★–10★, match 6★ holo & 7-10★ awakening copy, and ceremony duration stays within 1.6s', () => {
+test('star rank tiers vary across 1★–20★, match 6 realms & 20★ holo copy, and ceremony duration stays within 1.6s', () => {
   assert.ok(
     STAR_UP_CEREMONY_DURATION_MS > 0 && STAR_UP_CEREMONY_DURATION_MS <= 1600,
     `Ceremony duration ${STAR_UP_CEREMONY_DURATION_MS}ms must be <= 1600ms`,
@@ -102,38 +108,37 @@ test('star rank tiers vary across 1★–10★, match 6★ holo & 7-10★ awaken
 
   const tier1 = getStarRankTier(1);
   assert.equal(tier1.seal, '初入');
-  assert.equal(tier1.seatLabel, '第 1 阶 · 初入聚义');
-  assert.equal(tier1.headline, '天罡星位 · 初入聚义');
-  assert.equal(tier1.flavor, '初上梁山，星位初定，一点微光随行。');
+  assert.ok(tier1.seatLabel.includes('聚义新锐'));
 
-  const tiers2to10 = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => getStarRankTier(star));
-  const headlines = new Set(tiers2to10.map((t) => t.headline));
-  const seals = new Set(tiers2to10.map((t) => t.seal));
-  const flavors = new Set(tiers2to10.map((t) => t.flavor));
-  assert.equal(headlines.size, 9);
-  assert.equal(seals.size, 9);
-  assert.equal(flavors.size, 9);
+  const tiers2to20 = Array.from({ length: 19 }, (_, i) => getStarRankTier(i + 2));
+  const headlines = new Set(tiers2to20.map((t) => t.headline));
+  const seals = new Set(tiers2to20.map((t) => t.seal));
+  const flavors = new Set(tiers2to20.map((t) => t.flavor));
+  assert.equal(headlines.size, 19);
+  assert.equal(seals.size, 19);
+  assert.equal(flavors.size, 19);
 
-  const tier5 = getStarRankTier(5);
-  assert.equal(tier5.seal, '正位');
-  assert.equal(tier5.seatLabel, '第 5 阶 · 星宿圆满');
+  const tier9 = getStarRankTier(9);
+  assert.ok(tier9.seatLabel.includes('天罡觉醒'));
 
-  const tier6 = getStarRankTier(6);
-  assert.equal(tier6.seal, '天位');
-  assert.equal(tier6.seatLabel, '第 6 阶 · 炫彩金卡');
-  assert.equal(tier6.headline, '天罡星位 +1 · 天虹加身');
+  const tier13 = getStarRankTier(13);
+  assert.ok(tier13.seatLabel.includes('星宿化境'));
 
-  const tier10 = getStarRankTier(10);
-  assert.equal(tier10.seal, '无极');
-  assert.ok(tier10.seatLabel.includes('天罡觉醒'));
+  const tier17 = getStarRankTier(17);
+  assert.ok(tier17.seatLabel.includes('天魁极尊'));
+
+  const tier20 = getStarRankTier(20);
+  assert.equal(tier20.seal, '无极');
+  assert.ok(tier20.seatLabel.includes('天虹炫彩金卡'));
+  assert.ok(tier20.headline.includes('20★'));
 
   // Clamping out-of-range stars
   assert.equal(getStarRankTier(0).star, 1);
-  assert.equal(getStarRankTier(15).star, 10);
+  assert.equal(getStarRankTier(25).star, 20);
 
-  const banner = formatStarUpSuccessBanner(wuSong.name, 6, 885);
+  const banner = formatStarUpSuccessBanner(wuSong.name, 20, 88888);
   assert.ok(banner.includes('武松'));
-  assert.ok(banner.includes('6★'));
-  assert.ok(banner.includes('天虹加身'));
-  assert.ok(banner.includes('+885'));
+  assert.ok(banner.includes('20★'));
+  assert.ok(banner.includes('天虹炫彩金卡'));
+  assert.ok(banner.includes('+88,888'));
 });

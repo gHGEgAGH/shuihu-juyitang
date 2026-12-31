@@ -26,6 +26,7 @@ function formatReward(r: EconomyReward): string {
   if (r.silver > 0) parts.push(`🪙${r.silver}`);
   if (r.tokens > 0) parts.push(`🎖️军令×${r.tokens}`);
   if (r.minions > 0) parts.push(`⚔️喽啰×${r.minions}`);
+  if (r.talismans && r.talismans > 0) parts.push(`📜天书符×${r.talismans}`);
   return parts.join(' · ');
 }
 

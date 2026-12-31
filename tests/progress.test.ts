@@ -20,14 +20,14 @@ const heroes = heroesRaw as HeroDef[];
 const config = configRaw as GameConfig;
 const wusong = heroes.find((h) => h.name === '武松')!;
 
-test('calcPower and levelStats scale exponentially with level (1.04^(lv-1)) and star (1.25^(star-1))', () => {
+test('calcPower and levelStats scale exponentially with level (1.032^(lv-1)) and star (1.15^(star-1))', () => {
   const lv1 = levelStats(wusong, 1, config, 1);
   assert.deepEqual(lv1, { atk: 160, hp: 1200, def: 70, spd: 105 });
   assert.equal(calcPower(lv1, config), 980);
 
-  // Lv11: 1.04^10
+  // Lv11: 1.032^10
   const lv11 = levelStats(wusong, 11, config, 1);
-  const f11 = Math.pow(1.04, 10);
+  const f11 = Math.pow(1 + config.levelGrowth, 10);
   assert.deepEqual(lv11, {
     atk: Math.round(160 * f11),
     hp: Math.round(1200 * f11),
@@ -35,16 +35,16 @@ test('calcPower and levelStats scale exponentially with level (1.04^(lv-1)) and 
     spd: Math.round(105 * f11),
   });
 
-  // Clamped at levelCap (200)
+  // Clamped at levelCap (240)
   const lvCap = levelStats(wusong, config.levelCap, config, 1);
   const lvOver = levelStats(wusong, config.levelCap + 50, config, 1);
   assert.deepEqual(lvOver, lvCap);
 
-  // 5-star multiplier: 1.25^4 = 2.44140625
-  const lv1Star5 = levelStats(wusong, 1, config, 5);
-  assert.equal(lv1Star5.atk, Math.round(160 * Math.pow(1.25, 4)));
-  assert.equal(lv1Star5.hp, Math.round(1200 * Math.pow(1.25, 4)));
-  assert.ok(calcPower(lv1Star5, config) > calcPower(lv1, config) * 2.4);
+  // 20-star multiplier: 1.15^19 = 14.23x
+  const lv1Star20 = levelStats(wusong, 1, config, 20);
+  assert.equal(lv1Star20.atk, Math.round(160 * Math.pow(config.starMult, 19)));
+  assert.equal(lv1Star20.hp, Math.round(1200 * Math.pow(config.starMult, 19)));
+  assert.ok(calcPower(lv1Star20, config) > calcPower(lv1, config) * 14);
 });
 
 test('bondBonus computes 2 / 3 / 5 faction thresholds and combinations', () => {
@@ -105,31 +105,31 @@ test('bondBonus computes 2 / 3 / 5 faction thresholds and combinations', () => {
   assert.equal(boosted.hp, 1440);
 });
 
-test('starUpCost, canStarUp, and starUp enforce requirements up to 10★ max star', () => {
+test('starUpCost, canStarUp, and starUp enforce requirements up to 20★ max star', () => {
   assert.deepEqual(starUpCost(1, config), { dup: 1, silver: 500 });
-  assert.deepEqual(starUpCost(2, config), { dup: 2, silver: 2000 });
-  assert.deepEqual(starUpCost(3, config), { dup: 3, silver: 6000 });
-  assert.deepEqual(starUpCost(4, config), { dup: 3, silver: 15000 });
-  assert.deepEqual(starUpCost(5, config), { dup: 5, silver: 30000 });
-  assert.deepEqual(starUpCost(6, config), { dup: 5, silver: 60000 });
-  assert.deepEqual(starUpCost(9, config), { dup: 10, silver: 500000 });
-  assert.equal(starUpCost(10, config), null);
+  assert.deepEqual(starUpCost(2, config), { dup: 1, silver: 1200 });
+  assert.deepEqual(starUpCost(3, config), { dup: 1, silver: 2500 });
+  assert.deepEqual(starUpCost(4, config), { dup: 2, silver: 5000 });
+  assert.deepEqual(starUpCost(8, config), { dup: 3, silver: 38000 });
+  assert.deepEqual(starUpCost(12, config), { dup: 4, silver: 195000 });
+  assert.deepEqual(starUpCost(16, config), { dup: 6, silver: 950000 });
+  assert.deepEqual(starUpCost(19, config), { dup: 8, silver: 3000000 });
+  assert.equal(starUpCost(20, config), null);
 
   assert.equal(canStarUp(1, 0, 500, config), false);
   assert.equal(canStarUp(1, 1, 499, config), false);
   assert.equal(canStarUp(1, 1, 500, config), true);
-  assert.equal(canStarUp(5, 4, 30000, config), false);
-  assert.equal(canStarUp(5, 5, 29999, config), false);
-  assert.equal(canStarUp(5, 5, 30000, config), true);
-  assert.equal(canStarUp(6, 5, 60000, config), true);
-  assert.equal(canStarUp(10, 99, 9999999, config), false);
+  assert.equal(canStarUp(19, 7, 3000000, config), false);
+  assert.equal(canStarUp(19, 8, 2999999, config), false);
+  assert.equal(canStarUp(19, 8, 3000000, config), true);
+  assert.equal(canStarUp(20, 99, 99999999, config), false);
 
-  const initial = { star: 1, duplicates: 3, silver: 3000 };
+  const initial = { star: 1, duplicates: 2, silver: 2000 };
   const step1 = starUp(initial, config);
   assert.equal(step1.ok, true);
   assert.equal(step1.star, 2);
-  assert.equal(step1.duplicates, 2);
-  assert.equal(step1.silver, 2500);
+  assert.equal(step1.duplicates, 1);
+  assert.equal(step1.silver, 1500);
   // Original state is not mutated
   assert.equal(initial.star, 1);
 
@@ -140,7 +140,7 @@ test('starUpCost, canStarUp, and starUp enforce requirements up to 10★ max sta
   assert.equal(step2.ok, true);
   assert.equal(step2.star, 3);
   assert.equal(step2.duplicates, 0);
-  assert.equal(step2.silver, 500);
+  assert.equal(step2.silver, 300);
 
   const step3 = starUp(
     { star: step2.star, duplicates: step2.duplicates, silver: step2.silver },

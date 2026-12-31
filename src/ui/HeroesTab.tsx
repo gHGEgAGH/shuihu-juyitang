@@ -33,6 +33,8 @@ import {
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
 import {
+  formatCompactStars,
+  getStarRealmMeta,
   heroAuraProps,
   isHoloStar,
   type HeroAuraPropsResult,
@@ -96,6 +98,8 @@ const ASCEND_LABELS = [
   '八阶',
   '九阶',
   '十阶',
+  '十一阶',
+  '十二阶',
 ] as const;
 
 const ASCEND_TRAIT_HINTS: Readonly<Record<number, string>> = {
@@ -161,11 +165,7 @@ function describeSkill(skill: Skill): string {
 }
 
 function renderStars(star: number, maxStar: number): string {
-  if (star > 6) {
-    return `★★★★★★ 觉醒+${star - 6}`;
-  }
-  const baseMax = Math.min(6, maxStar);
-  return '★'.repeat(star) + '☆'.repeat(Math.max(0, baseMax - star));
+  return formatCompactStars(star, maxStar);
 }
 
 function starTextAuraClass(aura: HeroAuraPropsResult | null): string {
@@ -1055,6 +1055,9 @@ export default function HeroesTab({
                       }
                     >
                       {renderStars(entry.star, config.starMax)}
+                    </span>
+                    <span className="star-realm-chip">
+                      {getStarRealmMeta(entry.star, config.starMax).name}
                     </span>
                   </div>
                 </div>

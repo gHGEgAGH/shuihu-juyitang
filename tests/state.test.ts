@@ -7,6 +7,7 @@ import { calcPower, levelStats } from '../src/engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 import {
   challengeStage,
+  claimDailyMilestone,
   claimPendingIdle,
   collectIdle,
   createNewGame,
@@ -18,10 +19,12 @@ import {
   settleOffline,
   STARTER_HERO_IDS,
   starUpHero,
+  syncStateEconomy,
   teamPower,
   toggleLineup,
 } from '../src/state/gameState.ts';
 import { load, reset, save, SAVE_KEY, type StorageLike } from '../src/state/storage.ts';
+import { heroAuraTier, isHoloStar } from '../src/ui/heroAura.ts';
 
 const config = configRaw as GameConfig;
 const heroes = heroesRaw as HeroDef[];
@@ -80,9 +83,9 @@ test('createNewGame initializes INITIAL_SILVER silver, 10 talismans, 3 starter h
   assert.equal(state.mode, 'normal');
 });
 
-test('levelUpHero deducts round(80*1.055^(lv-1)) silver, enforces levelCap, and rejects invalid calls without deducting silver', () => {
+test('levelUpHero deducts round(80*1.045^(lv-1)) silver, enforces levelCap, and rejects invalid calls without deducting silver', () => {
   assert.equal(levelUpCost(1), 80);
-  assert.equal(levelUpCost(15), Math.round(80 * Math.pow(1.055, 14)));
+  assert.equal(levelUpCost(15), Math.round(80 * Math.pow(1.045, 14)));
 
   const s0 = createNewGame(1000);
   const up1 = levelUpHero(s0, 'hero-14', config);
@@ -516,4 +519,44 @@ test('load() migrates legacy saves without pendingIdle/talismans/mode/wishlist/c
   assert.equal(load(mem), null);
   mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, mode: 'cheater' }));
   assert.equal(load(mem), null);
+});
+
+test('20★ migration preserves legacy 6★ heroes intact, maps 6★ to tier 2 (non-holo), allows 6★->7★, and daily milestones award talismans', () => {
+  const mem = createMemoryStorage();
+  const t0 = 1_700_000_000_000;
+  const s0 = createNewGame(t0);
+  const legacy6Star = {
+    ...s0,
+    silver: 100_000,
+    roster: {
+      ...s0.roster,
+      'hero-14': { ...s0.roster['hero-14'], level: 60, star: 6, duplicates: 5, ascend: 5 },
+    },
+  };
+  mem.setItem(SAVE_KEY, JSON.stringify(legacy6Star));
+
+  const loaded = load(mem);
+  assert.ok(loaded);
+  assert.equal(loaded!.roster['hero-14'].star, 6);
+  assert.equal(heroAuraTier(6, config), 2);
+  assert.equal(isHoloStar(6, config), false);
+  assert.equal(isHoloStar(20, config), true);
+
+  // Legacy 6★ hero can seamlessly promote to 7★ under the 20★ system
+  const promoted = starUpHero(loaded!, 'hero-14', config);
+  assert.equal(promoted.ok, true);
+  assert.equal(promoted.nextState.roster['hero-14'].star, 7);
+
+  // Daily milestones m3 (+1) and m5 (+2) award talismans
+  const econReady = syncStateEconomy(loaded!, t0);
+  econReady.economy!.dailyClaimed = ['battle', 'gacha', 'levelup', 'equip', 'convoy'];
+  const beforeTal = econReady.talismans;
+  const m3 = claimDailyMilestone(econReady, 'm3', t0);
+  assert.equal(m3.ok, true);
+  assert.equal(m3.reward?.talismans, 1);
+  assert.equal(m3.nextState.talismans, beforeTal + 1);
+  const m5 = claimDailyMilestone(m3.nextState, 'm5', t0);
+  assert.equal(m5.ok, true);
+  assert.equal(m5.reward?.talismans, 2);
+  assert.equal(m5.nextState.talismans, beforeTal + 3);
 });

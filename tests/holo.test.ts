@@ -8,19 +8,18 @@ import { isHoloStar } from '../src/ui/heroAura.ts';
 
 const defaultConfig = configRaw as GameConfig;
 
-test('isHoloStar returns false for 1..5★ and true for 6★..10★ under default config (holoStarThreshold=6, starMax=10)', () => {
-  assert.equal(defaultConfig.starMax, 10);
-  assert.equal(defaultConfig.holoStarThreshold, 6);
+test('isHoloStar returns false for 1..19★ and true only for 20★ (starMax) under default config', () => {
+  assert.equal(defaultConfig.starMax, 20);
 
-  for (const star of [1, 2, 3, 4, 5]) {
+  for (let star = 1; star <= 19; star += 1) {
     assert.equal(
       isHoloStar(star, defaultConfig),
       false,
-      `expected ${star}★ to not be holo`,
+      `expected ${star}★ to not be holo under 20★ cap`,
     );
   }
 
-  for (const star of [6, 7, 8, 9, 10, 99]) {
+  for (const star of [20, 21, 99]) {
     assert.equal(isHoloStar(star, defaultConfig), true, `expected ${star}★ to be holo`);
   }
 });

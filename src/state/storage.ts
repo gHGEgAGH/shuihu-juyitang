@@ -79,6 +79,7 @@ function isValidRosterHero(value: unknown): value is Partial<RosterHero> & {
   ) {
     return false;
   }
+  // star 在老存档中为 1..6（升级至 20★ 体系后保留原星级数值不变、仅放开上限至 starMax）
   // ascend 为后加字段：老存档缺省视为 0，存在时必须是 0..ascendMax 的整数
   if (
     v.ascend !== undefined &&

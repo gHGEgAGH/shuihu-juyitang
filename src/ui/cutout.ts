@@ -1,7 +1,10 @@
+import configRaw from '../data/config.json' with { type: 'json' };
 import heroesRaw from '../data/heroes.json' with { type: 'json' };
-import type { BattleLogEntry, HeroDef } from '../engine/types.ts';
+import type { BattleLogEntry, GameConfig, HeroDef } from '../engine/types.ts';
 import { assetUrl } from './heroArt.ts';
+import { formatCompactStars } from './heroAura.ts';
 
+const DEFAULT_STAR_MAX = (configRaw as GameConfig).starMax;
 const heroes = heroesRaw as HeroDef[];
 
 const HERO_ID_BY_NAME = new Map<string, string>(
@@ -80,21 +83,22 @@ export function findHeroIdByName(name: string): string | null {
 }
 
 /**
- * 生成大招全屏演出文案：仅含星级与技能名，不含任何技能描述、倍率或类型标签。
+ * 生成大招全屏演出文案：仅含紧凑星级标识与技能名，不含冗长描述；
+ * 20★ 体系下按六大星境压缩为最多 4 枚星符 + 星数，永不破版。
  */
 export function ultCaption(
   star: number,
   skillName: string,
-  starMax = 6,
+  starMax: number = DEFAULT_STAR_MAX,
 ): UltCaption {
   const clampedMax =
-    Number.isFinite(starMax) && starMax >= 1 ? Math.floor(starMax) : 6;
+    Number.isFinite(starMax) && starMax >= 1 ? Math.floor(starMax) : DEFAULT_STAR_MAX;
   const safeStar = Number.isFinite(star)
     ? Math.max(1, Math.min(clampedMax, Math.floor(star)))
     : 1;
   return {
     star: safeStar,
-    starsText: '★'.repeat(safeStar),
+    starsText: formatCompactStars(safeStar, clampedMax),
     skillName: skillName.trim(),
   };
 }

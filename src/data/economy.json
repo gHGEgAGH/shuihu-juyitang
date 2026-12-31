@@ -41,13 +41,13 @@
       "id": "m3",
       "needClaimed": 3,
       "title": "三课圆满",
-      "reward": { "silver": 800, "tokens": 2, "minions": 5 }
+      "reward": { "silver": 800, "tokens": 2, "minions": 5, "talismans": 1 }
     },
     {
       "id": "m5",
       "needClaimed": 5,
       "title": "日课全清",
-      "reward": { "silver": 1500, "tokens": 4, "minions": 10 }
+      "reward": { "silver": 1500, "tokens": 4, "minions": 10, "talismans": 2 }
     }
   ],
   "convoy": {

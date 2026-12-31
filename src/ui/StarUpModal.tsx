@@ -11,10 +11,12 @@ import type { RosterHero } from '../state/gameState.ts';
 import { heroArtUrl } from './heroArt.ts';
 import HeroAura from './HeroAura.tsx';
 import {
+  getStarRealmTrack,
   heroAuraProps,
   heroAuraTier,
   heroAuraVars,
   isHoloStar,
+  STAR_REALMS,
 } from './heroAura.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
 import { sfx } from './sfx.ts';
@@ -119,8 +121,8 @@ function CeremonyView({
     { startFrom: snapshot.beforePower },
   );
 
-  const starIndices = Array.from({ length: maxStar }, (_, idx) => idx + 1);
-  const igniteDelayMs = Math.min(snapshot.fromStar, 5) * 65 + 120;
+  const ceremonyTrack = getStarRealmTrack(snapshot.toStar, maxStar);
+  const igniteDelayMs = Math.min(ceremonyTrack.slots.length - 1, 4) * 65 + 120;
   const stampDelayMs = Math.max(STAR_UP_STAMP_DELAY_MS, igniteDelayMs + 200);
   const auraConfig = { starMax: maxStar };
   const aura = heroAuraProps(hero.id, snapshot.toStar, auraConfig);
@@ -188,7 +190,7 @@ function CeremonyView({
       </div>
 
       <div className="starup-ceremony-stars" aria-label={`晋升至 ${snapshot.toStar} 星`}>
-        {starIndices.map((slot) => {
+        {ceremonyTrack.slots.map((slot, idx) => {
           const isKept = slot <= snapshot.fromStar;
           const isIgnited = slot === snapshot.toStar;
           const stateClass = isKept
@@ -203,12 +205,12 @@ function CeremonyView({
               className={`starup-ceremony-star ${stateClass}`}
               style={
                 {
-                  '--star-delay': `${Math.min(slot - 1, 5) * 65}ms`,
+                  '--star-delay': `${Math.min(idx, 4) * 65}ms`,
                   '--ignite-delay': `${igniteDelayMs}ms`,
                 } as CSSProperties
               }
             >
-              {isKept || isIgnited ? '★' : '☆'}
+              {isKept || isIgnited ? ceremonyTrack.glyph : '☆'}
             </span>
           );
         })}
@@ -350,7 +352,8 @@ export default function StarUpModal({
     }
   };
 
-  const starIndices = Array.from({ length: preview.maxStar }, (_, idx) => idx + 1);
+  const focusStar = preview.nextStar ?? preview.currentStar;
+  const realmTrack = getStarRealmTrack(focusStar, preview.maxStar);
 
   return (
     <div
@@ -416,7 +419,7 @@ export default function StarUpModal({
                       : `当前 ${preview.currentStar} 星，即将晋升 ${preview.nextStar} 星`
                   }
                 >
-                  {starIndices.map((slot) => {
+                  {realmTrack.slots.map((slot) => {
                     const isFilled = slot <= preview.currentStar;
                     const isNext = !preview.isMaxStar && slot === preview.nextStar;
                     return (
@@ -430,7 +433,7 @@ export default function StarUpModal({
                               : 'starup-slot-empty'
                         }`}
                       >
-                        {isFilled || isNext ? '★' : '☆'}
+                        {isFilled || isNext ? realmTrack.glyph : '☆'}
                       </span>
                     );
                   })}
@@ -441,6 +444,32 @@ export default function StarUpModal({
                     : `${preview.currentStar}★ → ${preview.nextStar}★`}
                 </span>
               </div>
+              {preview.maxStar > 6 && (
+                <div className="starup-realm-stepper" aria-label="六大星境进度">
+                  {STAR_REALMS.map((r) => {
+                    const reached = preview.currentStar >= r.minStar;
+                    const isCurrent = preview.currentRealm.tier === r.tier;
+                    const isNextRealm = preview.crossesRealm && preview.nextRealm?.tier === r.tier;
+                    return (
+                      <span
+                        key={r.tier}
+                        className={`starup-realm-pill ${
+                          isNextRealm
+                            ? 'starup-realm-pill-next'
+                            : isCurrent
+                              ? 'starup-realm-pill-cur'
+                              : reached
+                                ? 'starup-realm-pill-done'
+                                : ''
+                        }`}
+                        title={`${r.name}（${r.minStar === r.maxStar ? `${r.minStar}★` : `${r.minStar}~${r.maxStar}★`}）：${r.perkSummary}`}
+                      >
+                        {r.shortName}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -470,23 +499,29 @@ export default function StarUpModal({
                   </span>
                 </div>
 
-                <div className="starup-power-preview">
-                  <span className="starup-power-label">单人战力</span>
-                  <div className="starup-power-numbers">
-                    <span className="starup-power-before">
-                      {preview.currentPower.toLocaleString()}
-                    </span>
-                    <span className="starup-arrow" aria-hidden="true">
-                      →
-                    </span>
-                    <strong className="starup-power-after">
-                      {preview.nextPower!.toLocaleString()}
-                    </strong>
-                    <span className="starup-power-delta-pill">
-                      +{preview.powerDelta.toLocaleString()}
-                    </span>
+                  <div className="starup-power-preview">
+                    <span className="starup-power-label">单人战力</span>
+                    <div className="starup-power-numbers">
+                      <span className="starup-power-before">
+                        {preview.currentPower.toLocaleString()}
+                      </span>
+                      <span className="starup-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      <strong className="starup-power-after">
+                        {preview.nextPower!.toLocaleString()}
+                      </strong>
+                      <span className="starup-power-delta-pill">
+                        +{preview.powerDelta.toLocaleString()}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                  {preview.crossesRealm && preview.nextRealm && (
+                    <div className="starup-realm-break-banner">
+                      ✨ 破境解锁【{preview.nextRealm.name} · {preview.nextRealm.shortName}】：
+                      {preview.nextRealm.perkSummary}
+                    </div>
+                  )}
 
                 {preview.nextStats && (
                   <div className="starup-stats-preview">

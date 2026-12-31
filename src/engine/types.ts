@@ -148,7 +148,6 @@ export interface GameConfig {
   stageDrop?: StageDropConfig;
   starMult: number;
   starMax: number;
-  holoStarThreshold?: number;
   rarityMult: Record<Rarity, number>;
   factions: Faction[];
   bonds: BondConfig[];
@@ -189,6 +188,7 @@ export interface BattleUnitInput {
   skill: Skill;
   position?: number;
   initialRage?: number;
+  star?: number;
   ascend?: number;
   role?: string;
   faction?: Faction;

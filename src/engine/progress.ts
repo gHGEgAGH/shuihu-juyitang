@@ -94,9 +94,57 @@ export function ascendCostOf(
   return config.ascendCost[String(curAscend + 1)] ?? null;
 }
 
+export type StarRealmTier = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface StarRealmCombatPerk {
+  tier: StarRealmTier;
+  /** 额外基础暴击率（如 0.08 表示 +8%） */
+  critBonus: number;
+  /** 最终伤害倍率加成（如 0.15 表示 +15%） */
+  dmgBonus: number;
+  /** 额外暴击伤害倍率（如 0.2 表示暴伤 +20%） */
+  critDmgBonus: number;
+  /** 开局额外怒气 */
+  startRageBonus: number;
+  /** 第 1 回合免疫眩晕控制（仅 20★ 满星天罡无极） */
+  firstTurnCcImmune: boolean;
+}
+
+/**
+ * 将星级线性映射到 6 大星境 / 光环档位（1..6）：
+ * - 只有达到满星（star >= starMax）才进入 6 档「天虹 · 炫彩金卡」
+ * - 20★ 下精确分段：1~4★ 档1、5~8★ 档2、9~12★ 档3、13~16★ 档4、17~19★ 档5、20★ 档6
+ * - 6★ 兼容：1..6★ 一一对应 1..6 档
+ */
+export function starRealmTier(star: number, starMax: number): StarRealmTier {
+  if (!Number.isFinite(star) || star <= 0) return 1;
+  if (!Number.isFinite(starMax) || starMax <= 1) return 6;
+  const s = Math.floor(star);
+  const max = Math.floor(starMax);
+  if (s >= max) return 6;
+  if (max === 6) return Math.max(1, Math.min(6, s)) as StarRealmTier;
+  const clamped = Math.max(1, Math.min(max - 1, s));
+  const tier = 1 + Math.floor(((clamped - 1) * 5) / (max - 1));
+  return Math.max(1, Math.min(5, tier)) as StarRealmTier;
+}
+
+const STAR_REALM_PERKS: Readonly<Record<StarRealmTier, StarRealmCombatPerk>> = {
+  1: { tier: 1, critBonus: 0, dmgBonus: 0, critDmgBonus: 0, startRageBonus: 0, firstTurnCcImmune: false },
+  2: { tier: 2, critBonus: 0.04, dmgBonus: 0, critDmgBonus: 0, startRageBonus: 0, firstTurnCcImmune: false },
+  3: { tier: 3, critBonus: 0.08, dmgBonus: 0.08, critDmgBonus: 0, startRageBonus: 0, firstTurnCcImmune: false },
+  4: { tier: 4, critBonus: 0.12, dmgBonus: 0.15, critDmgBonus: 0, startRageBonus: 15, firstTurnCcImmune: false },
+  5: { tier: 5, critBonus: 0.16, dmgBonus: 0.22, critDmgBonus: 0.2, startRageBonus: 25, firstTurnCcImmune: false },
+  6: { tier: 6, critBonus: 0.2, dmgBonus: 0.3, critDmgBonus: 0.35, startRageBonus: 35, firstTurnCcImmune: true },
+};
+
+export function getStarRealmCombatPerk(star: number, starMax: number): StarRealmCombatPerk {
+  const tier = starRealmTier(star, starMax);
+  return STAR_REALM_PERKS[tier];
+}
+
 /**
  * 统一好汉最终属性口径（不含队伍羁绊）：
- * round(levelStats.stat * (1 + ascendBonus * ascend) * (1 + equipBonus.stat))
+ * round(levelStats.stat * ascendMult * (1 + equipBonus.stat))
  */
 export function heroFinalStats(
   hero: Pick<HeroDef, 'base'>,
@@ -104,7 +152,7 @@ export function heroFinalStats(
   config: GameConfig,
 ): Stats {
   const baseStats = levelStats(hero, input.level, config, input.star ?? 1);
-  const maxAscend = config.ascendMax ?? 10;
+  const maxAscend = config.ascendMax ?? 12;
   const safeAscend = Math.max(0, Math.min(maxAscend, Math.floor(input.ascend ?? 0)));
   const ascendMult =
     config.ascendBonusMode === 'exp'
@@ -554,6 +602,7 @@ export function buildAllyTeam(
       name: hero.name,
       position: spec.position ?? idx,
       skill: hero.skill,
+      star: spec.star ?? 1,
       ascend: spec.ascend ?? 0,
       role: hero.role,
       faction: hero.faction,

@@ -1,3 +1,4 @@
+import { getStarRealmCombatPerk, type StarRealmCombatPerk } from './progress.ts';
 import type {
   BattleLogEntry,
   BattleResult,
@@ -19,6 +20,8 @@ interface RuntimeUnit {
   baseDef: number;
   baseSpd: number;
   skill: Skill;
+  star: number;
+  starPerk: StarRealmCombatPerk;
   ascend: number;
   role: string;
   roleCategory: 'tank' | 'dps' | 'support';
@@ -57,15 +60,18 @@ function createRuntimeUnit(
   input: BattleUnitInput,
   side: BattleSide,
   defaultPos: number,
-  rageMax: number,
+  config: GameConfig,
 ): RuntimeUnit {
+  const rageMax = config.rageMax;
   const maxHp = Math.max(1, Math.round(input.stats.hp));
+  const star = Math.max(1, Math.floor(input.star ?? 1));
+  const starPerk = getStarRealmCombatPerk(star, config.starMax);
   const ascend = Math.max(0, Math.floor(input.ascend ?? 0));
   const role = input.role ?? '';
   const roleCategory = classifyUnitRole(role);
-  // 1阶先声夺人：开局自带 50 怒气（辅助/控制带 70 怒气，保障 5A 低级工具人开局出手放技）
+  // 1阶先声夺人：开局自带 50 怒气（辅助/控制带 70 怒气）+ 13★起星境开局额外怒气
   const autoStartRage =
-    ascend >= 1 ? (roleCategory === 'support' ? 70 : 50) : 0;
+    (ascend >= 1 ? (roleCategory === 'support' ? 70 : 50) : 0) + starPerk.startRageBonus;
   const startRage = input.initialRage !== undefined ? input.initialRage : autoStartRage;
   return {
     id: input.id,
@@ -78,6 +84,8 @@ function createRuntimeUnit(
     baseDef: Math.max(0, Math.round(input.stats.def)),
     baseSpd: Math.max(1, Math.round(input.stats.spd)),
     skill: input.skill,
+    star,
+    starPerk,
     ascend,
     role,
     roleCategory,
@@ -134,19 +142,33 @@ function calcDamage(
   const dmgScale = config.damageScale ?? 1.4;
   const mitigation = 100 / (100 + def * defCoeff);
   const variance = 0.95 + rng() * 0.1;
-  // 5阶暴击+10%，大招最终增伤+15%（6~10阶每阶再+10%）
+  // 5阶暴击+10%，大招最终增伤+15%（6~12阶每阶再+10%）+ 20★六境星魂词条
   const ascendCrit = attacker.ascend >= 5 ? 0.1 : 0;
-  const critRate = Math.min(0.95, (config.baseCritRate ?? 0.1) + extraCritChance + ascendCrit);
+  const critRate = Math.min(
+    0.95,
+    (config.baseCritRate ?? 0.1) + extraCritChance + ascendCrit + attacker.starPerk.critBonus,
+  );
   const isCrit = rng() < critRate;
-  const critMult = isCrit ? (config.baseCritMult ?? 1.5) : 1;
+  const critMult = isCrit
+    ? (config.baseCritMult ?? 1.5) + attacker.starPerk.critDmgBonus
+    : 1;
   const ultAscendMult =
     isUlt && attacker.ascend >= 5 ? 1.15 + Math.max(0, attacker.ascend - 5) * 0.1 : 1;
+  const starRealmDmgMult = 1 + attacker.starPerk.dmgBonus;
   // 2阶坦克获得 10% 减伤
   const tankDefMult = defender.ascend >= 2 && defender.roleCategory === 'tank' ? 0.9 : 1;
   const damage = Math.max(
     1,
     Math.round(
-      atk * multiplier * dmgScale * mitigation * variance * critMult * ultAscendMult * tankDefMult,
+      atk *
+        multiplier *
+        dmgScale *
+        mitigation *
+        variance *
+        critMult *
+        ultAscendMult *
+        starRealmDmgMult *
+        tankDefMult,
     ),
   );
   return { damage, isCrit };
@@ -261,7 +283,8 @@ function handlePostHitPassives(
       if (livingEnemies.length > 0) {
         const idx = Math.min(livingEnemies.length - 1, Math.floor(rng() * livingEnemies.length));
         const victim = livingEnemies[idx];
-        const resist = victim.ascend >= 4 ? 0.75 : 1;
+        const immuneCc = round === 1 && victim.starPerk.firstTurnCcImmune;
+        const resist = immuneCc ? 0 : victim.ascend >= 4 ? 0.75 : 1;
         if (rng() < resist) {
           victim.stunnedTurns = Math.max(victim.stunnedTurns, 1);
           log.push({
@@ -383,11 +406,13 @@ function applySecondaryEffect(
   rng: () => number,
   rageMax: number,
   stunnedOut: string[],
+  round: number,
 ): void {
   if (!skill.effect) return;
   const chance = skill.effectChance ?? 1;
   switch (skill.effect) {
     case 'stun': {
+      if (round === 1 && target.starPerk.firstTurnCcImmune) break;
       const effChance = target.ascend >= 4 ? chance * 0.75 : chance;
       if (target.alive && rng() < effChance) {
         target.stunnedTurns = Math.max(target.stunnedTurns, 1);
@@ -587,7 +612,7 @@ function castSkill(
       totalDmg += out.dealt;
       targetDamages[t.id] = (targetDamages[t.id] ?? 0) + dmg;
       postHits.push({ target: t, outcome: out });
-      applySecondaryEffect(actor, t, skill, rng, rageMax, stunnedTargets);
+      applySecondaryEffect(actor, t, skill, rng, rageMax, stunnedTargets, round);
     }
     if (skill.effect === 'taunt') actor.tauntTurns = 2;
     let selfHeal = applyLifesteal(actor, totalDmg);
@@ -680,7 +705,7 @@ function castSkill(
     const out = applyDamageDetailed(target, dmg, rageMax);
     const leech = applyLifesteal(actor, out.dealt);
     const stunnedTargets: string[] = [];
-    applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
+    applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets, round);
     if (skill.effect === 'counter') actor.counterTurns = 2;
     log.push({
       round,
@@ -721,7 +746,7 @@ function castSkill(
       targetDamages[target.id] = (targetDamages[target.id] ?? 0) + dmg;
       hitTargets.push(target.id);
       postHits.push({ target, outcome: out });
-      applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
+      applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets, round);
     }
     const leech = applyLifesteal(actor, totalDmg);
     log.push({
@@ -759,7 +784,7 @@ function castSkill(
   const out = applyDamageDetailed(target, dmg, rageMax);
   const leech = applyLifesteal(actor, out.dealt);
   const stunnedTargets: string[] = [];
-  applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets);
+  applySecondaryEffect(actor, target, skill, rng, rageMax, stunnedTargets, round);
   log.push({
     round,
     actorId: actor.id,
@@ -806,10 +831,10 @@ export function simulateBattle(
   rng: () => number,
 ): BattleResult {
   const allies = alliesInput.map((u, i) =>
-    createRuntimeUnit(u, 'ally', i, config.rageMax),
+    createRuntimeUnit(u, 'ally', i, config),
   );
   const enemies = enemiesInput.map((u, i) =>
-    createRuntimeUnit(u, 'enemy', i, config.rageMax),
+    createRuntimeUnit(u, 'enemy', i, config),
   );
   const log: BattleLogEntry[] = [];
 

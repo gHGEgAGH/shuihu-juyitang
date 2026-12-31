@@ -14,6 +14,7 @@ export interface EconomyReward {
   silver: number;
   tokens: number;
   minions: number;
+  talismans?: number;
 }
 
 export interface DailyTaskDef {

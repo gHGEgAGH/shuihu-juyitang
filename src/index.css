@@ -11436,3 +11436,64 @@ button:disabled {
   border-color: var(--gold) !important;
   box-shadow: 0 0 10px rgba(224, 182, 90, 0.35);
 }
+
+/* === P0-4-rev (t20261231-shuihu-04): 20★ 六大星境分段紧凑展示 === */
+.star-realm-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #f4d68c;
+  background: rgba(212, 162, 76, 0.16);
+  border: 1px solid rgba(212, 162, 76, 0.35);
+  vertical-align: middle;
+}
+
+.starup-realm-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.starup-realm-pill {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  color: rgba(240, 232, 214, 0.55);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.starup-realm-pill-done {
+  color: #d6c5a3;
+  background: rgba(212, 162, 76, 0.12);
+  border-color: rgba(212, 162, 76, 0.25);
+}
+
+.starup-realm-pill-cur {
+  color: #fff3d1;
+  font-weight: 700;
+  background: rgba(212, 162, 76, 0.28);
+  border-color: rgba(244, 200, 108, 0.65);
+}
+
+.starup-realm-pill-next {
+  color: #ffd77a;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(212, 162, 76, 0.24), rgba(155, 126, 216, 0.26));
+  border-color: rgba(255, 215, 122, 0.75);
+}
+
+.starup-realm-break-banner {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffe7a8;
+  background: linear-gradient(90deg, rgba(212, 162, 76, 0.18), rgba(155, 126, 216, 0.16));
+  border: 1px solid rgba(255, 215, 122, 0.45);
+}

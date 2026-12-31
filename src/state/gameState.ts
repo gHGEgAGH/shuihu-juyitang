@@ -97,7 +97,7 @@ export const INITIAL_TALISMANS = 10;
 /** 畅玩体验服初始资源与收益倍率（P0-1 1C 方案甲） */
 export const SANDBOX_INITIAL_SILVER = 100000;
 export const SANDBOX_INITIAL_TALISMANS = 100;
-export const SANDBOX_INITIAL_TOKENS = 30;
+export const SANDBOX_INITIAL_TOKENS = 40;
 export const SANDBOX_REWARD_MULT = 5;
 
 export interface ModeModifiers {
@@ -130,12 +130,19 @@ export function getModeModifiers(mode: AccountMode = 'normal'): ModeModifiers {
   };
 }
 
-/** 前 5 关首通加送天书符（合计 20 符 + 初始 10 符 = 开局前 5 分钟 30 抽），每 10 关 Boss 另赠天书符 */
+/** 前 5 关首通加送天书符（合计 20 符 + 初始 10 符 = 开局前 5 分钟 30 抽），每 10 关 Boss 另赠天书符（适配 20★ 抽卡节奏） */
 export const EARLY_STAGE_TALISMANS: Readonly<Record<number, number>> = {
   1: 5,
   3: 5,
   5: 10,
+  10: 10,
+  20: 8,
+  30: 10,
 };
+
+export function firstClearTalismanDrop(stageId: number, isBoss: boolean): number {
+  return EARLY_STAGE_TALISMANS[stageId] ?? (isBoss ? 8 : 0);
+}
 
 export const MAX_LINEUP_SIZE = 5;
 export const MINION_COST_RANDOM_SR = 10;
@@ -385,7 +392,7 @@ export function createNewGame(
 
 export function levelUpCost(curLevel: number): number {
   const lv = Math.max(1, Math.floor(curLevel));
-  return Math.round(80 * Math.pow(1.055, lv - 1));
+  return Math.round(80 * Math.pow(1.045, lv - 1));
 }
 
 export interface BatchLevelUpResult {
@@ -1617,7 +1624,7 @@ export function challengeStage(
     dropTokens = stage.isBoss
       ? (dropCfg?.tokenFirstBoss ?? 3)
       : (dropCfg?.tokenFirstNormal ?? 1);
-    dropTalismans = EARLY_STAGE_TALISMANS[stageId] ?? (stage.isBoss ? 5 : 0);
+    dropTalismans = firstClearTalismanDrop(stageId, stage.isBoss);
 
     const equipChance = dropCfg?.equipFirstChance ?? 0.2;
     if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
@@ -2129,17 +2136,23 @@ export function claimDailyTask(
   }
   const mods = getModeModifiers(synced.mode);
   const scaledSilver = Math.round(taskDef.reward.silver * mods.rewardMult);
+  const scaledTalismans = Math.round((taskDef.reward.talismans ?? 0) * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
     silver: synced.silver + scaledSilver,
     tokens: synced.tokens + taskDef.reward.tokens,
     minions: synced.minions + taskDef.reward.minions,
+    talismans: (synced.talismans ?? 0) + scaledTalismans,
     economy: {
       ...econ,
       dailyClaimed: [...econ.dailyClaimed, taskId],
     },
   };
-  return { ok: true, nextState, reward: { ...taskDef.reward, silver: scaledSilver } };
+  return {
+    ok: true,
+    nextState,
+    reward: { ...taskDef.reward, silver: scaledSilver, talismans: scaledTalismans || undefined },
+  };
 }
 
 export function claimDailyMilestone(
@@ -2166,17 +2179,23 @@ export function claimDailyMilestone(
   }
   const mods = getModeModifiers(synced.mode);
   const scaledSilver = Math.round(def.reward.silver * mods.rewardMult);
+  const scaledTalismans = Math.round((def.reward.talismans ?? 0) * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
     silver: synced.silver + scaledSilver,
     tokens: synced.tokens + def.reward.tokens,
     minions: synced.minions + def.reward.minions,
+    talismans: (synced.talismans ?? 0) + scaledTalismans,
     economy: {
       ...econ,
       milestonesClaimed: [...econ.milestonesClaimed, milestoneId],
     },
   };
-  return { ok: true, nextState, reward: { ...def.reward, silver: scaledSilver } };
+  return {
+    ok: true,
+    nextState,
+    reward: { ...def.reward, silver: scaledSilver, talismans: scaledTalismans || undefined },
+  };
 }
 
 export interface ConvoyChallengeResult {

@@ -32,11 +32,12 @@ function withHero(
   };
 }
 
-test('levelCapFor scales with ascend thresholds (10..200) and caps at config.levelCap', () => {
+test('levelCapFor scales with ascend thresholds (10..240) and caps at config.levelCap', () => {
   assert.equal(levelCapFor(0, config), 10);
   assert.equal(levelCapFor(1, config), 20);
   assert.equal(levelCapFor(2, config), 40);
-  assert.equal(levelCapFor(10, config), config.levelCap);
+  assert.equal(levelCapFor(10, config), 200);
+  assert.equal(levelCapFor(12, config), config.levelCap);
   assert.equal(levelCapFor(99, config), config.levelCap);
   assert.equal(levelCapFor(-3, config), 10);
 });
@@ -105,7 +106,7 @@ test('levelUpHero follows the ascend-gated level cap', () => {
   assert.match(blocked20.error ?? '', /Lv\.20/);
 });
 
-test('heroFinalStats applies exponential ascend bonus (1.18^ascend) and rounding', () => {
+test('heroFinalStats applies exponential ascend bonus (1.15^ascend) and rounding', () => {
   const hero = heroes.find((h) => h.id === HERO_ID)!;
   const base = levelStats(hero, 12, config, 2);
   const got = heroFinalStats(hero, { level: 12, star: 2, ascend: 3, equipBonus: {} }, config);
