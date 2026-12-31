@@ -2,111 +2,50 @@ import configRaw from '../src/data/config.json' with { type: 'json' };
 import { DEFAULT_EQUIPMENT } from '../src/data/equipment.ts';
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import stagesRaw from '../src/data/stages.json' with { type: 'json' };
-import { simulateBattle } from '../src/engine/battle.ts';
 import {
-  enhanceEquipCost,
-  EQUIP_ENHANCE_MAX,
-  EQUIP_SLOTS,
-  equipBonusOf,
-  equipInstanceBonus,
-} from '../src/engine/equipment.ts';
+  CHEST_TIERS,
+  normalizeChestBag,
+  totalChestCount,
+} from '../src/engine/chests.ts';
+import { DEFAULT_ECONOMY_CONFIG } from '../src/engine/economy.ts';
+import { TOWER_MAX_FLOOR, TOWER_UNLOCK_STAGE } from '../src/engine/tower.ts';
+import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 import {
   ascendCostOf,
-  bondBonus,
-  buildAllyTeam,
-  buildStageEnemies,
-  calcPower,
-  canStarUp,
-  heroFinalStats,
-  idleIncome,
-  levelCapFor,
-} from '../src/engine/progress.ts';
-import type {
-  EquipDef,
-  EquipInstance,
-  Faction,
-  GameConfig,
-  HeroDef,
-  StageDef,
-  TeamMemberSpec,
-} from '../src/engine/types.ts';
-import {
   ascendHero,
+  ascendRequiredLevel,
+  autoArrangeLineupState,
+  autoClimbTower,
+  autoEquipBestForHero,
   challengeStage,
+  claimAllCodexRewards,
+  claimDailyMilestone,
+  claimDailyTask,
   claimPendingIdle,
+  claimQuickIdle,
+  claimTowerDailySalary,
   collectIdle,
   createNewGame,
   enhanceEquip,
-  equipItem,
-  gachaEquip,
-  levelUpCost,
-  levelUpHero,
-  MAX_LINEUP_SIZE,
+  exchangeMinionsPick,
+  levelCapFor,
+  levelUpHeroBatch,
+  MINION_COST_PICK,
+  openChestAction,
   pullGacha,
+  runConvoyChallenge,
   starUpHero,
+  syncStateEconomy,
   teamPower,
   toggleLineup,
   type PlayerState,
 } from '../src/state/gameState.ts';
+import { getStarRealmMeta } from '../src/ui/heroAura.ts';
 
-// ===== 可配置模拟参数 =====
-export interface SimOptions {
-  /** 首达胜率评估对战局数 */
-  evalTrials: number;
-  /** 固定随机种子（确保可复现） */
-  seed: number;
-  /** 挂机推进时间步长（分钟） */
-  idleStepMinutes: number;
-  /** 单关最大允许挂机小时数（超过则判定卡死并终止该关循环） */
-  maxStageIdleHours: number;
-  /** 阵容最低等级达到该值后开始穿插十连抽 */
-  gachaStartLevel: number;
-  /** 达到 gachaStartLevel 后，每提升多少级执行一次十连抽 */
-  gachaEveryLevels: number;
-  /** 是否打印详细 30 关表 */
-  verbose: boolean;
-}
-
-export const DEFAULT_SIM_OPTIONS: SimOptions = {
-  evalTrials: 200,
-  seed: 20261226,
-  idleStepMinutes: 5,
-  maxStageIdleHours: 24,
-  gachaStartLevel: 10,
-  gachaEveryLevels: 6,
-  verbose: true,
-};
-
-export interface StageSimRow {
-  stageId: number;
-  chapter: string;
-  name: string;
-  isBoss: boolean;
-  stageScale: number;
-  firstReachPower: number;
-  firstReachAvgLevel: number;
-  firstReachWinRate: number;
-  firstReachAvgRounds: number;
-  stageIdleMinutes: number;
-  cumIdleMinutes: number;
-  clearPower: number;
-  clearAvgLevel: number;
-  attempts: number;
-  cleared: boolean;
-}
-
-export interface SimSummary {
-  rows: StageSimRow[];
-  totalIdleHours: number;
-  maxStageIdleHours: number;
-  maxStageIdleId: number;
-  highWinRateStages: number[];
-  lowWinRateStages: number[];
-  allCleared: boolean;
-  finalPower: number;
-  finalPulls: number;
-  elapsedMs: number;
-}
+const config = configRaw as GameConfig;
+const heroes = heroesRaw as HeroDef[];
+const stages = stagesRaw as StageDef[];
+const heroMap = new Map(heroes.map((h) => [h.id, h]));
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -119,797 +58,405 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/**
- * 从当前已拥有名册中挑选出综合战力（含阵营羁绊）最高的 5 人阵容，
- * 并按承伤能力排序（坦克/高血防在前排，刺客/脆皮在后排）。
- */
-function pickOptimalLineupIds(
-  state: PlayerState,
-  heroes: ReadonlyArray<HeroDef>,
-  config: GameConfig,
-): string[] {
-  const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
-  const ownedIds = Object.keys(state.roster).filter((id) => heroMap.has(id));
-  if (ownedIds.length <= MAX_LINEUP_SIZE) {
-    if (
-      state.lineup.length === ownedIds.length &&
-      ownedIds.every((id) => state.lineup.includes(id))
-    ) {
-      return [...state.lineup];
-    }
-    return sortLineupPositions(ownedIds, state, heroMap, config);
-  }
-
-  interface Candidate {
-    id: string;
-    hero: HeroDef;
-    power: number;
-  }
-
-  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
-  const candidates: Candidate[] = ownedIds.map((id) => {
-    const hero = heroMap.get(id)!;
-    const entry = state.roster[id];
-    const equipBonus = equipBonusOf(
-      entry.equip,
-      state.equipment,
-      DEFAULT_EQUIPMENT,
-      stepBonus,
-    );
-    const stats = heroFinalStats(
-      hero,
-      {
-        level: entry.level,
-        star: entry.star,
-        ascend: entry.ascend ?? 0,
-        equipBonus,
-      },
-      config,
-    );
-    return {
-      id,
-      hero,
-      power: calcPower(stats, config),
-    };
-  });
-  candidates.sort((a, b) => b.power - a.power || a.id.localeCompare(b.id));
-
-  const byFaction = new Map<Faction, Candidate[]>();
-  for (const f of config.factions) {
-    byFaction.set(f, []);
-  }
-  for (const c of candidates) {
-    byFaction.get(c.hero.faction)?.push(c);
-  }
-
-  let bestTeam: Candidate[] = candidates.slice(0, MAX_LINEUP_SIZE);
-  let bestScore = scoreTeam(bestTeam, config);
-
-  const tryTeam = (team: Candidate[]) => {
-    if (team.length !== MAX_LINEUP_SIZE) return;
-    const score = scoreTeam(team, config);
-    if (score > bestScore) {
-      bestScore = score;
-      bestTeam = team;
-    }
-  };
-
-  const fillRemaining = (picked: Candidate[], need: number): Candidate[] => {
-    const used = new Set(picked.map((p) => p.id));
-    const res = [...picked];
-    for (const c of candidates) {
-      if (res.length >= picked.length + need) break;
-      if (!used.has(c.id)) {
-        res.push(c);
-        used.add(c.id);
-      }
-    }
-    return res;
-  };
-
-  const factions = config.factions;
-  // 5-same faction
-  for (const f of factions) {
-    const list = byFaction.get(f) ?? [];
-    if (list.length >= 5) {
-      tryTeam(list.slice(0, 5));
-    }
-  }
-  // 3 + 2 or 3 + top 2
-  for (const f1 of factions) {
-    const l1 = byFaction.get(f1) ?? [];
-    if (l1.length < 3) continue;
-    const base3 = l1.slice(0, 3);
-    tryTeam(fillRemaining(base3, 2));
-    for (const f2 of factions) {
-      if (f2 === f1) continue;
-      const l2 = byFaction.get(f2) ?? [];
-      if (l2.length >= 2) {
-        tryTeam([...base3, ...l2.slice(0, 2)]);
-      }
-    }
-  }
-  // 2 + 2 + top 1, or 2 + top 3
-  for (let i = 0; i < factions.length; i++) {
-    const l1 = byFaction.get(factions[i]) ?? [];
-    if (l1.length < 2) continue;
-    const base2 = l1.slice(0, 2);
-    tryTeam(fillRemaining(base2, 3));
-    for (let j = i + 1; j < factions.length; j++) {
-      const l2 = byFaction.get(factions[j]) ?? [];
-      if (l2.length >= 2) {
-        tryTeam(fillRemaining([...base2, ...l2.slice(0, 2)], 1));
-      }
-    }
-  }
-
-  const bestIds = bestTeam.map((c) => c.id);
-  if (
-    state.lineup.length === bestIds.length &&
-    bestIds.every((id) => state.lineup.includes(id))
-  ) {
-    return [...state.lineup];
-  }
-
-  return sortLineupPositions(bestIds, state, heroMap, config);
+export interface DaySnapshot {
+  day: number;
+  maxStage: number;
+  towerFloor: number;
+  coreLevel: number;
+  coreStar: number;
+  coreRealm: string;
+  coreAscend: number;
+  teamPower: number;
+  totalPulls: number;
+  chestsOpened: number;
+  chestRound: number;
+  convoyBestDmg: number;
+  silver: number;
+  tokens: number;
+  talismans: number;
 }
 
-function scoreTeam(
-  team: ReadonlyArray<{ hero: HeroDef; power: number }>,
-  config: GameConfig,
-): number {
-  const raw = team.reduce((acc, item) => acc + item.power, 0);
-  const bonus = bondBonus(
-    team.map((item) => item.hero),
-    config,
-  );
-  return Math.round(raw * (1 + bonus));
+export interface FullCurveSimResult {
+  snapshots: DaySnapshot[];
+  elapsedMs: number;
 }
 
-function sortLineupPositions(
-  ids: string[],
-  state: PlayerState,
-  heroMap: Map<string, HeroDef>,
-  config: GameConfig,
-): string[] {
-  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
-  return [...ids].sort((a, b) => {
-    const ha = heroMap.get(a)!;
-    const hb = heroMap.get(b)!;
-    const ea = state.roster[a];
-    const eb = state.roster[b];
-    const sa = heroFinalStats(
-      ha,
-      {
-        level: ea.level,
-        star: ea.star,
-        ascend: ea.ascend ?? 0,
-        equipBonus: equipBonusOf(ea.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
-      },
-      config,
-    );
-    const sb = heroFinalStats(
-      hb,
-      {
-        level: eb.level,
-        star: eb.star,
-        ascend: eb.ascend ?? 0,
-        equipBonus: equipBonusOf(eb.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
-      },
-      config,
-    );
-    const tankA = sa.hp + sa.def * 6;
-    const tankB = sb.hp + sb.def * 6;
-    return tankB - tankA || a.localeCompare(b);
-  });
-}
+const CORE_HERO_ID = 'hero-14'; // 武松（步战单核主 C）
+const PREFERRED_SUPPORTS = ['hero-40', 'hero-44', 'hero-37', 'hero-47', 'hero-01', 'hero-03'];
 
-/**
- * 通过 gameState.toggleLineup 同步阵容到最优 5 人（复用状态函数，不绕过校验）。
- */
-function syncOptimalLineup(
-  state: PlayerState,
-  heroes: ReadonlyArray<HeroDef>,
-  config: GameConfig,
-): PlayerState {
-  const desired = pickOptimalLineupIds(state, heroes, config);
-  if (
-    desired.length === state.lineup.length &&
-    desired.every((id, i) => state.lineup[i] === id)
-  ) {
-    return state;
-  }
-
-  let next = state;
-  for (const id of [...next.lineup]) {
-    const res = toggleLineup(next, id);
-    if (res.ok) next = res.nextState;
-  }
-  for (const id of desired) {
-    const res = toggleLineup(next, id);
-    if (res.ok) next = res.nextState;
-  }
-  return next;
-}
-
-function avgLineupLevel(state: PlayerState): number {
-  if (state.lineup.length === 0) return 0;
-  const total = state.lineup.reduce(
-    (sum, id) => sum + (state.roster[id]?.level ?? 1),
-    0,
-  );
-  return total / state.lineup.length;
-}
-
-function minLineupLevel(state: PlayerState): number {
-  if (state.lineup.length === 0) return 0;
-  return Math.min(...state.lineup.map((id) => state.roster[id]?.level ?? 1));
-}
-
-function equipScore(
-  inst: EquipInstance,
-  defMap: ReadonlyMap<string, EquipDef>,
-  stepBonus: number,
-): number {
-  const def = defMap.get(inst.defId);
-  if (!def) return 0;
-  const b = equipInstanceBonus(inst, DEFAULT_EQUIPMENT, stepBonus);
-  return def.quality * 100 + (b.atk + b.hp + b.def + b.spd) * 100 + inst.level * 2;
-}
-
-/**
- * 自动将背包中同槽位品质/加成更高的装备穿给当前上阵最强好汉。
- */
-function autoEquipBestGear(
-  state: PlayerState,
-  heroes: ReadonlyArray<HeroDef>,
-  config: GameConfig,
-): { nextState: PlayerState; changed: boolean } {
-  if (state.equipment.length === 0 || state.lineup.length === 0) {
-    return { nextState: state, changed: false };
-  }
-  const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
-  const defMap = new Map<string, EquipDef>(DEFAULT_EQUIPMENT.map((d) => [d.id, d]));
-  const instMap = new Map<number, EquipInstance>(
-    state.equipment.map((e) => [e.uid, e]),
-  );
-  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
-
-  // 按裸身战力（含阶/星/级）降序排列上阵好汉，优先把最好装备给主力输出/最强好汉
-  const rankedLineup = [...state.lineup].sort((a, b) => {
-    const ha = heroMap.get(a);
-    const hb = heroMap.get(b);
-    const ea = state.roster[a];
-    const eb = state.roster[b];
-    if (!ha || !hb || !ea || !eb) return a.localeCompare(b);
-    const pa = calcPower(
-      heroFinalStats(ha, { level: ea.level, star: ea.star, ascend: ea.ascend ?? 0 }, config),
-      config,
-    );
-    const pb = calcPower(
-      heroFinalStats(hb, { level: eb.level, star: eb.star, ascend: eb.ascend ?? 0 }, config),
-      config,
-    );
-    return pb - pa || a.localeCompare(b);
-  });
-
+function ensureFullLineup(state: PlayerState): PlayerState {
   let cur = state;
-  let changed = false;
-
-  for (const slot of EQUIP_SLOTS) {
-    const pool = cur.equipment
-      .filter((inst) => defMap.get(inst.defId)?.slot === slot)
-      .sort(
-        (a, b) =>
-          equipScore(b, defMap, stepBonus) - equipScore(a, defMap, stepBonus) ||
-          a.uid - b.uid,
-      );
-
-    for (let i = 0; i < rankedLineup.length && i < pool.length; i++) {
-      const heroId = rankedLineup[i];
-      const desired = pool[i];
-      const currentUid = cur.roster[heroId]?.equip?.[slot] ?? null;
-      if (currentUid === desired.uid) continue;
-
-      const curInst = currentUid != null ? instMap.get(currentUid) : null;
-      const curScore = curInst ? equipScore(curInst, defMap, stepBonus) : -1;
-      const desiredScore = equipScore(desired, defMap, stepBonus);
-      if (desiredScore > curScore) {
-        const res = equipItem(cur, heroId, desired.uid, DEFAULT_EQUIPMENT);
-        if (res.ok) {
-          cur = res.nextState;
-          changed = true;
-        }
-      }
+  if (cur.lineup.length < 5) {
+    // 优先补齐优质控制/增伤/治疗挂件，再补任意已拥有好汉
+    const candidates = [
+      ...PREFERRED_SUPPORTS,
+      ...Object.keys(cur.roster).filter((id) => !PREFERRED_SUPPORTS.includes(id)),
+    ];
+    for (const id of candidates) {
+      if (cur.lineup.length >= 5) break;
+      if (!cur.roster[id] || cur.lineup.includes(id)) continue;
+      const r = toggleLineup(cur, id);
+      if (r.ok) cur = r.nextState;
     }
+    const arranged = autoArrangeLineupState(cur, heroes);
+    if (arranged.ok) cur = arranged.nextState;
   }
-
-  return { nextState: cur, changed };
+  return cur;
 }
 
-/**
- * 银两消费策略：
- * 0. 拿到装备自动给当前最强好汉穿上；
- * 1. 先检查上阵主力是否满足升星条件（有同名卡且银两足够），立即升星；
- * 2. 达到当前阶等级上限且军令+银两足够时，立即升阶；
- * 3. 达到抽卡阶段里程碑且满十连费用时，穿插十连抽；
- * 4. 持续把主力阵容中未达当前阶上限、等级最低的好汉升级；
- * 5. 银两富余时去军械库抽装备，并适度强化主力已穿装备。
- */
-function spendSilver(
-  state: PlayerState,
-  config: GameConfig,
-  heroes: ReadonlyArray<HeroDef>,
-  gachaRng: () => number,
-  options: SimOptions,
-  armoryTracker: { pulls: number },
-): { nextState: PlayerState; upgraded: boolean } {
-  let cur = syncOptimalLineup(state, heroes, config);
-  let upgraded = false;
-  const eq0 = autoEquipBestGear(cur, heroes, config);
-  if (eq0.changed) {
-    cur = eq0.nextState;
-    upgraded = true;
+/** 5A 单核养成策略：全力倾注主 C（升星 → 突破 → 升级 → 穿装与强装），4 名挂件拉至 Lv.10 1阶解锁先声夺人与忠义遗志 */
+function investSingleCore(state: PlayerState): PlayerState {
+  let cur = ensureFullLineup(state);
+
+  // 1) 主 C 升星（优先把同名碎片变现为星级倍率与星境词条）
+  for (let i = 0; i < 20; i += 1) {
+    const r = starUpHero(cur, CORE_HERO_ID, config);
+    if (!r.ok) break;
+    cur = r.nextState;
   }
 
-  const defMap = new Map<string, EquipDef>(DEFAULT_EQUIPMENT.map((d) => [d.id, d]));
-  const equipGachaCost = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
-  const maxEnhance = config.equipEnhanceMax ?? EQUIP_ENHANCE_MAX;
-  let guard = 0;
-
-  while (guard++ < 500) {
-    let didAction = false;
-
-    // 1. 优先升星主力
-    for (const heroId of cur.lineup) {
-      const entry = cur.roster[heroId];
-      if (entry && canStarUp(entry.star, entry.duplicates, cur.silver, config)) {
-        const res = starUpHero(cur, heroId, config);
-        if (res.ok) {
-          cur = res.nextState;
-          upgraded = true;
-          didAction = true;
-        }
+  // 2) 工具人升至 Lv.10 + 1阶（仅当银两充裕且主 C 已经起飞时，解锁开局 50/70 怒与忠义遗志）
+  const coreEntry = cur.roster[CORE_HERO_ID];
+  if (coreEntry && coreEntry.level >= 20) {
+    for (const id of cur.lineup) {
+      if (id === CORE_HERO_ID) continue;
+      const e = cur.roster[id];
+      if (!e) continue;
+      if (e.level < 10 && cur.silver > 5000) {
+        const up = levelUpHeroBatch(cur, id, 10 - e.level, config);
+        if (up.ok) cur = up.nextState;
+      }
+      if ((cur.roster[id]?.ascend ?? 0) === 0 && (cur.roster[id]?.level ?? 1) >= 10 && cur.tokens >= 6) {
+        const asc = ascendHero(cur, id, config);
+        if (asc.ok) cur = asc.nextState;
       }
     }
-    if (didAction) {
-      cur = syncOptimalLineup(cur, heroes, config);
-      cur = autoEquipBestGear(cur, heroes, config).nextState;
-      continue;
-    }
-
-    // 2. 达到里程碑时穿插十连抽（或在全队满级后持续十连抽）
-    const minLv = minLineupLevel(cur);
-    const allMaxLevel = minLv >= config.levelCap;
-    const targetPulls =
-      minLv >= options.gachaStartLevel
-        ? (Math.floor((minLv - options.gachaStartLevel) / options.gachaEveryLevels) + 1) * 10
-        : 0;
-    const tenPullCost = config.gacha.cost * 10;
-    const needTenPull = allMaxLevel || cur.gacha.totalPulls < targetPulls;
-
-    if (needTenPull) {
-      if (cur.silver >= tenPullCost) {
-        const pullRes = pullGacha(cur, 10, gachaRng, config, heroes);
-        if (pullRes.ok) {
-          cur = syncOptimalLineup(pullRes.nextState, heroes, config);
-          cur = autoEquipBestGear(cur, heroes, config).nextState;
-          upgraded = true;
-          didAction = true;
-          continue;
-        }
-      } else {
-        break;
-      }
-    }
-
-
-    // 3. 升阶优先：等级达到升阶门槛且军令/银两够 → 立即升阶（四维 +8%）
-    const heroMapLocal = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
-    const ascendCandidates = cur.lineup
-      .map((heroId) => ({ heroId, entry: cur.roster[heroId] }))
-      .filter((x): x is { heroId: string; entry: NonNullable<typeof x.entry> } => {
-        if (!x.entry) return false;
-        const curAsc = x.entry.ascend ?? 0;
-        if (curAsc >= config.ascendMax) return false;
-        const reqLevel = config.ascendLevelStep * (curAsc + 1);
-        if (x.entry.level < reqLevel) return false;
-        const cost = ascendCostOf(curAsc, config);
-        return !!cost && cur.tokens >= cost.tokens && cur.silver >= cost.silver;
-      })
-      .sort(
-        (a, b) =>
-          (a.entry.ascend ?? 0) - (b.entry.ascend ?? 0) ||
-          (heroMapLocal.get(b.heroId)?.base.atk ?? 0) -
-            (heroMapLocal.get(a.heroId)?.base.atk ?? 0),
-      );
-    if (ascendCandidates.length > 0) {
-      const target = ascendCandidates[0];
-      const res = ascendHero(cur, target.heroId, config);
-      if (res.ok) {
-        cur = res.nextState;
-        upgraded = true;
-        didAction = true;
-        continue;
-      }
-    }
-
-    // 4. 把主力阵容中等级最低的好汉升级（银两不够则等待）
-    if (!allMaxLevel) {
-      let lowestId: string | null = null;
-      let lowestLv = Infinity;
-      for (const heroId of cur.lineup) {
-        const entry = cur.roster[heroId];
-        if (!entry) continue;
-        const cap = levelCapFor(entry.ascend ?? 0, config);
-        if (entry.level < cap && entry.level < lowestLv) {
-          lowestLv = entry.level;
-          lowestId = heroId;
-        }
-      }
-      if (lowestId) {
-        if (cur.silver >= levelUpCost(lowestLv)) {
-          const upRes = levelUpHero(cur, lowestId, config);
-          if (upRes.ok) {
-            cur = upRes.nextState;
-            upgraded = true;
-            didAction = true;
-            continue;
-          }
-        } else {
-          break;
-        }
-      }
-    }
-
-    if (!didAction) break;
   }
 
-  cur = syncOptimalLineup(cur, heroes, config);
-  const eqEnd = autoEquipBestGear(cur, heroes, config);
-  if (eqEnd.changed) {
-    cur = eqEnd.nextState;
-    upgraded = true;
-  }
-  return { nextState: cur, upgraded };
-}
-
-/**
- * 对当前阵容挑战指定关卡跑 N 场固定种子对战，统计胜率与平均回合数。
- */
-function evaluateWinRate(
-  state: PlayerState,
-  stage: StageDef,
-  config: GameConfig,
-  heroes: ReadonlyArray<HeroDef>,
-  trials: number,
-  seed: number,
-): { winRate: number; avgRounds: number } {
-  const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
-  const members: TeamMemberSpec[] = state.lineup.map((heroId, idx) => {
-    const owned = state.roster[heroId];
-    return {
-      heroId,
-      level: owned.level,
-      star: owned.star,
-      ascend: owned.ascend ?? 0,
-      equipBonus: equipBonusOf(owned.equip, state.equipment, DEFAULT_EQUIPMENT, stepBonus),
-      position: idx,
-    };
-  });
-  const allyUnits = buildAllyTeam(members, heroes, config);
-  const enemyUnits = buildStageEnemies(stage, heroes, config);
-
-  let wins = 0;
-  let totalRounds = 0;
-  for (let i = 0; i < trials; i++) {
-    const rng = mulberry32((seed + i * 2654435761) >>> 0);
-    const res = simulateBattle(allyUnits, enemyUnits, config, rng);
-    if (res.winner === 'ally') wins += 1;
-    totalRounds += res.rounds;
-  }
-  return {
-    winRate: wins / trials,
-    avgRounds: totalRounds / trials,
-  };
-}
-
-export function runBalanceSimulation(
-  config: GameConfig = configRaw as GameConfig,
-  heroes: ReadonlyArray<HeroDef> = heroesRaw as HeroDef[],
-  stages: ReadonlyArray<StageDef> = stagesRaw as StageDef[],
-  partialOptions: Partial<SimOptions> = {},
-): SimSummary {
-  const startPerf = Date.now();
-  const options: SimOptions = { ...DEFAULT_SIM_OPTIONS, ...partialOptions };
-
-  const startTs = 1_700_000_000_000;
-  let currentTs = startTs;
-  let state = createNewGame(startTs);
-  // 平衡模拟固定按原始 500 初始银两基线，不受测试期 INITIAL_SILVER 调整影响，保证历史结果可复现
-  state = { ...state, silver: 500 };
-  state = syncOptimalLineup(state, heroes, config);
-
-  const battleRng = mulberry32(options.seed);
-  const gachaRng = mulberry32((options.seed ^ 0x9e3779b9) >>> 0);
-  const dropRng = mulberry32((options.seed ^ 0x517cc1b7) >>> 0);
-  const armoryTracker = { pulls: 0 };
-
-  const rows: StageSimRow[] = [];
-  let cumIdleMinutes = 0;
-  let allCleared = true;
-
-  for (const stage of stages) {
-    // 除第 1 关新号首战外，推进到新关卡前先把已有银两（首通奖/余钱）投入养成
-    if (stage.id > 1) {
-      const spent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
-      state = spent.nextState;
+  // 3) 主 C 交替升满当前阶等级 + 升阶突破
+  for (let guard = 0; guard < 15; guard += 1) {
+    const e = cur.roster[CORE_HERO_ID];
+    if (!e) break;
+    const cap = levelCapFor(e.ascend ?? 0, config);
+    let progressed = false;
+    if (e.level < cap) {
+      const up = levelUpHeroBatch(cur, CORE_HERO_ID, 'max', config);
+      if (up.ok) {
+        cur = up.nextState;
+        progressed = true;
+      }
     }
+    const afterLv = cur.roster[CORE_HERO_ID]!;
+    const reqLv = ascendRequiredLevel(afterLv.ascend ?? 0, config);
+    const ascCost = ascendCostOf(afterLv.ascend ?? 0, config);
+    if (
+      ascCost &&
+      afterLv.level >= reqLv &&
+      cur.tokens >= ascCost.tokens &&
+      cur.silver >= ascCost.silver
+    ) {
+      const asc = ascendHero(cur, CORE_HERO_ID, config);
+      if (asc.ok) {
+        cur = asc.nextState;
+        progressed = true;
+      }
+    }
+    if (!progressed) break;
+  }
 
-    const firstReachPower = teamPower(state, config, heroes);
-    const firstReachAvgLevel = avgLineupLevel(state);
-    const evalSeed = (options.seed + stage.id * 10007) >>> 0;
-    const evalRes = evaluateWinRate(
-      state,
-      stage,
-      config,
-      heroes,
-      options.evalTrials,
-      evalSeed,
+  // 4) 主 C 一键穿戴最优神兵，并用余钱强化主 C 3 件装备（留少量银两缓冲）
+  const eqRes = autoEquipBestForHero(cur, CORE_HERO_ID, config, DEFAULT_EQUIPMENT);
+  if (eqRes.ok) cur = eqRes.nextState;
+
+  const coreEquip = cur.roster[CORE_HERO_ID]?.equip;
+  if (coreEquip) {
+    const uids = [coreEquip.weapon, coreEquip.armor, coreEquip.mount].filter(
+      (u): u is number => typeof u === 'number',
     );
+    for (let round = 0; round < 30; round += 1) {
+      let enhancedAny = false;
+      for (const uid of uids) {
+        const enh = enhanceEquip(cur, uid, config, DEFAULT_EQUIPMENT);
+        if (enh.ok) {
+          cur = enh.nextState;
+          enhancedAny = true;
+        }
+      }
+      if (!enhancedAny) break;
+    }
+  }
 
-    let stageIdleMinutes = 0;
-    let attempts = 0;
-    let cleared = false;
+  // 5) 当主 C 突破 Lv.160+ 且资源充裕时，同步培养 2 号副核与全队挂件冲击高塔 300 层！
+  const afterCore = cur.roster[CORE_HERO_ID];
+  if (afterCore && afterCore.level >= 160) {
+    for (const id of cur.lineup) {
+      if (id === CORE_HERO_ID) continue;
+      for (let i = 0; i < 10; i += 1) {
+        const sr = starUpHero(cur, id, config);
+        if (!sr.ok) break;
+        cur = sr.nextState;
+      }
+      const targetCap = Math.min(afterCore.level, levelCapFor(cur.roster[id]?.ascend ?? 0, config));
+      if ((cur.roster[id]?.level ?? 1) < targetCap && cur.silver > 500_000) {
+        const up = levelUpHeroBatch(cur, id, 'max', config);
+        if (up.ok) cur = up.nextState;
+      }
+      const subEntry = cur.roster[id];
+      if (subEntry) {
+        const reqLv = ascendRequiredLevel(subEntry.ascend ?? 0, config);
+        const ascCost = ascendCostOf(subEntry.ascend ?? 0, config);
+        if (ascCost && subEntry.level >= reqLv && cur.tokens >= ascCost.tokens + 30 && cur.silver >= ascCost.silver) {
+          const asc = ascendHero(cur, id, config);
+          if (asc.ok) cur = asc.nextState;
+        }
+      }
+      const eq = autoEquipBestForHero(cur, id, config, DEFAULT_EQUIPMENT);
+      if (eq.ok) cur = eq.nextState;
+    }
+  } else {
+    for (const id of cur.lineup) {
+      if (id === CORE_HERO_ID) continue;
+      const r = starUpHero(cur, id, config);
+      if (r.ok) cur = r.nextState;
+    }
+  }
 
-    // 第一次挑战
-    attempts += 1;
-    let challenge = challengeStage(
-      state,
-      stage.id,
-      battleRng,
-      config,
-      heroes,
-      stages,
-      DEFAULT_EQUIPMENT,
-      dropRng,
-    );
-    state = challenge.nextState;
+  return cur;
+}
 
-    if (challenge.result.winner === 'ally') {
-      cleared = true;
+function spendGachaAndRewards(
+  state: PlayerState,
+  rng: () => number,
+): PlayerState {
+  let cur = state;
+
+  // 1) 领取全部图鉴首录与里程碑奖励（反哺天书符与全局属性）
+  const codex = claimAllCodexRewards(cur, heroes);
+  if (codex.ok) cur = codex.nextState;
+
+  // 2) 天书符十连 / 单抽（优先凑十连吃保底）
+  while ((cur.talismans ?? 0) >= 10) {
+    const r = pullGacha(cur, 10, rng, config, heroes);
+    if (!r.ok) break;
+    cur = r.nextState;
+  }
+  while ((cur.talismans ?? 0) >= 1 && cur.gacha.totalPulls >= 10) {
+    const r = pullGacha(cur, 1, rng, config, heroes);
+    if (!r.ok) break;
+    cur = r.nextState;
+  }
+
+  // 3) 喽啰 40 换 1 主 C 本体碎片
+  while (cur.minions >= MINION_COST_PICK) {
+    const ex = exchangeMinionsPick(cur, CORE_HERO_ID, heroes);
+    if (!ex.ok) break;
+    cur = ex.nextState;
+  }
+
+  // 4) 抽到新将后再领一次图鉴
+  const codex2 = claimAllCodexRewards(cur, heroes);
+  if (codex2.ok) cur = codex2.nextState;
+
+  return cur;
+}
+
+function openAllChests(
+  state: PlayerState,
+  rng: () => number,
+): { nextState: PlayerState; opened: number } {
+  let cur = state;
+  let opened = 0;
+  for (let pass = 0; pass < 6; pass += 1) {
+    const bag = normalizeChestBag(cur.chests);
+    if (totalChestCount(bag) === 0) break;
+    for (const tier of CHEST_TIERS) {
+      const cnt = bag[tier];
+      if (cnt > 0) {
+        const res = openChestAction(cur, tier, 'all', rng, config, heroes, DEFAULT_EQUIPMENT);
+        if (res.ok && res.outcome) {
+          cur = res.nextState;
+          opened += res.outcome.openedCount;
+        }
+      }
+    }
+  }
+  return { nextState: cur, opened };
+}
+
+function pushMainStages(state: PlayerState, rng: () => number, maxSteps = 30): PlayerState {
+  let cur = state;
+  let losses = 0;
+  for (let i = 0; i < maxSteps; i += 1) {
+    const nextStageId = cur.maxStage + 1;
+    const res = challengeStage(cur, nextStageId, rng, config, heroes, stages, DEFAULT_EQUIPMENT, rng);
+    cur = res.nextState;
+    if (res.result.winner === 'ally') {
+      losses = 0;
     } else {
-      // 打不过：进入「挂机攒银两 -> 升级/升星/抽卡 -> 再战」循环
-      // 若身上恰好还有未花银两（例如第 1 关初始 500 两），先花一次再战
-      const maxStageIdleMinutes = options.maxStageIdleHours * 60;
-      const preSpent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
-      if (preSpent.upgraded) {
-        state = preSpent.nextState;
-        attempts += 1;
-        challenge = challengeStage(
-          state,
-          stage.id,
-          battleRng,
-          config,
-          heroes,
-          stages,
-          DEFAULT_EQUIPMENT,
-          dropRng,
-        );
-        state = challenge.nextState;
-        if (challenge.result.winner === 'ally') {
-          cleared = true;
-        }
-      }
+      losses += 1;
+      if (losses >= 3) break;
+    }
+  }
+  return cur;
+}
 
-      const stepMs = options.idleStepMinutes * 60_000;
-      while (!cleared && stageIdleMinutes < maxStageIdleMinutes) {
-        currentTs += stepMs;
-        stageIdleMinutes += options.idleStepMinutes;
-        cumIdleMinutes += options.idleStepMinutes;
+/**
+ * 运行 D1 ~ D30 全闭环数值模拟（20★ 六大星境 + 12阶/Lv.240 + 5A 单核 + 6A 天书符 + 无尽主线 + 300层塔 + 5级宝箱 + 10档生辰纲）
+ */
+export function runFullCurveSim(days = 30, seed = 20261231): FullCurveSimResult {
+  const tStart = performance.now();
+  const rng = mulberry32(seed);
+  let now = new Date(2026, 11, 1, 9, 0, 0).getTime();
 
-        // 严格通过 collectIdle + idleIncome 口径结算挂机银两
-        const effectiveStage = Math.max(1, state.maxStage);
-        const expectedRate = idleIncome(effectiveStage, 1, config);
-        void expectedRate;
-        const settled = collectIdle(state, currentTs, undefined, config);
-        // collectIdle 只累积到待领池，这里立刻领取入账（模拟手动领取）
-        state = claimPendingIdle(settled.nextState, currentTs, config).nextState;
+  let state = syncStateEconomy(
+    createNewGame(now, undefined, 1, { mode: 'normal', faction: '步战' }),
+    now,
+    rng,
+  );
+  let totalChestsOpened = 0;
+  const snapshots: DaySnapshot[] = [];
 
-        const spent = spendSilver(state, config, heroes, gachaRng, options, armoryTracker);
-        state = spent.nextState;
+  for (let day = 1; day <= days; day += 1) {
+    state = syncStateEconomy(state, now, rng);
 
-        // 有实际养成提升时再发起挑战，避免无养成 SL 刷胜率
-        if (spent.upgraded) {
-          attempts += 1;
-          challenge = challengeStage(
-            state,
-            stage.id,
-            battleRng,
-            config,
-            heroes,
-            stages,
-            DEFAULT_EQUIPMENT,
-            dropRng,
-          );
-          state = challenge.nextState;
-          if (challenge.result.winner === 'ally') {
-            cleared = true;
+    // 早间：若非第 1 天，先收隔夜 8 小时满载挂机（必爆 1 银箱 + 16 木匣）
+    if (day > 1) {
+      const morningIdle = collectIdle(state, now, rng, config);
+      state = claimPendingIdle(morningIdle.nextState, now, config).nextState;
+    }
+
+    // 每日免费 2 小时急行军（+4 木匣）
+    const q = claimQuickIdle(state, now, config);
+    if (q.ok) state = q.nextState;
+
+    // 每日镇塔俸禄
+    const sal = claimTowerDailySalary(state, now);
+    if (sal.ok) state = sal.nextState;
+
+    // 循环：开箱 → 抽卡/换将/图鉴 → 单核养成 → 推主线 → 爬塔（每日 3 轮成长正反馈）
+    for (let wave = 0; wave < 3; wave += 1) {
+      const o = openAllChests(state, rng);
+      state = o.nextState;
+      totalChestsOpened += o.opened;
+
+      state = spendGachaAndRewards(state, rng);
+      state = investSingleCore(state);
+      state = pushMainStages(state, rng, 25);
+
+      if (state.maxStage >= TOWER_UNLOCK_STAGE && (state.towerMaxFloor ?? 0) < TOWER_MAX_FLOOR) {
+        let towerStuck = 0;
+        for (let k = 0; k < 5; k += 1) {
+          const climb = autoClimbTower(state, 15, rng, config, heroes, DEFAULT_EQUIPMENT);
+          state = climb.nextState;
+          if (!climb.ok) {
+            towerStuck += 1;
+            if (towerStuck >= 3) break; // 无体力无限重试，允许重试赌控场破关
+          } else {
+            towerStuck = 0;
           }
         }
       }
     }
 
-    if (!cleared) {
-      allCleared = false;
+    // 生辰纲每日 3 次劫镖（吃满高档银两/军令/天书符/宝箱）
+    for (let c = 0; c < DEFAULT_ECONOMY_CONFIG.convoy.dailyLimit; c += 1) {
+      const conv = runConvoyChallenge(state, now, rng, config, heroes, DEFAULT_EQUIPMENT);
+      if (!conv.ok) break;
+      state = conv.nextState;
     }
 
-    rows.push({
-      stageId: stage.id,
-      chapter: stage.chapter,
-      name: stage.name,
-      isBoss: stage.isBoss,
-      stageScale: stage.stageScale ?? 1,
-      firstReachPower,
-      firstReachAvgLevel,
-      firstReachWinRate: evalRes.winRate,
-      firstReachAvgRounds: evalRes.avgRounds,
-      stageIdleMinutes,
-      cumIdleMinutes,
-      clearPower: teamPower(state, config, heroes),
-      clearAvgLevel: avgLineupLevel(state),
-      attempts,
-      cleared,
+    // 领取已完成日课 + 里程碑（含每日 +3 天书符）
+    for (const task of DEFAULT_ECONOMY_CONFIG.dailyTasks) {
+      const ct = claimDailyTask(state, task.id, now);
+      if (ct.ok) state = ct.nextState;
+    }
+    for (const ms of DEFAULT_ECONOMY_CONFIG.dailyMilestones) {
+      const cm = claimDailyMilestone(state, ms.id, now);
+      if (cm.ok) state = cm.nextState;
+    }
+
+    // 晚间再收 1 次 8 小时白班挂机 + 收尾开箱养成推进
+    now += 8 * 3600 * 1000;
+    const eveIdle = collectIdle(state, now, rng, config);
+    state = claimPendingIdle(eveIdle.nextState, now, config).nextState;
+
+    const o2 = openAllChests(state, rng);
+    state = o2.nextState;
+    totalChestsOpened += o2.opened;
+    state = spendGachaAndRewards(state, rng);
+    state = investSingleCore(state);
+    state = pushMainStages(state, rng, 20);
+    if (state.maxStage >= TOWER_UNLOCK_STAGE && (state.towerMaxFloor ?? 0) < TOWER_MAX_FLOOR) {
+      const climb = autoClimbTower(state, 15, rng, config, heroes, DEFAULT_EQUIPMENT);
+      state = climb.nextState;
+    }
+
+    const core = state.roster[CORE_HERO_ID]!;
+    const realm = getStarRealmMeta(core.star, config.starMax);
+    snapshots.push({
+      day,
+      maxStage: state.maxStage,
+      towerFloor: state.towerMaxFloor ?? 0,
+      coreLevel: core.level,
+      coreStar: core.star,
+      coreRealm: realm.shortName,
+      coreAscend: core.ascend ?? 0,
+      teamPower: teamPower(state, config, heroes, DEFAULT_EQUIPMENT),
+      totalPulls: state.gacha.totalPulls,
+      chestsOpened: totalChestsOpened,
+      chestRound: state.chestRound ?? 1,
+      convoyBestDmg: state.economy?.convoyBestDamage ?? 0,
+      silver: state.silver,
+      tokens: state.tokens,
+      talismans: state.talismans ?? 0,
     });
 
-    if (!cleared) {
-      break;
-    }
+    // 推进至次日早间（间隔 16 小时，次日早间收菜受 8h 封顶保护）
+    now += 16 * 3600 * 1000;
   }
 
-  let maxStageIdleMinutes = 0;
-  let maxStageIdleId = 0;
-  const highWinRateStages: number[] = [];
-  const lowWinRateStages: number[] = [];
-
-  for (const r of rows) {
-    if (r.stageIdleMinutes > maxStageIdleMinutes) {
-      maxStageIdleMinutes = r.stageIdleMinutes;
-      maxStageIdleId = r.stageId;
-    }
-    if (r.firstReachWinRate > 0.85) highWinRateStages.push(r.stageId);
-    if (r.firstReachWinRate < 0.15) lowWinRateStages.push(r.stageId);
-  }
-
-  const elapsedMs = Date.now() - startPerf;
   return {
-    rows,
-    totalIdleHours: cumIdleMinutes / 60,
-    maxStageIdleHours: maxStageIdleMinutes / 60,
-    maxStageIdleId,
-    highWinRateStages,
-    lowWinRateStages,
-    allCleared,
-    finalPower: teamPower(state, config, heroes),
-    finalPulls: state.gacha.totalPulls,
-    elapsedMs,
+    snapshots,
+    elapsedMs: performance.now() - tStart,
   };
 }
 
-function padRight(str: string, width: number): string {
-  // 粗略按东亚宽字符占 2 列对齐
-  let visual = 0;
-  for (const ch of str) {
-    visual += ch.charCodeAt(0) > 0x2e7f ? 2 : 1;
-  }
-  return str + ' '.repeat(Math.max(0, width - visual));
+function formatNum(n: number): string {
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}万`;
+  return n.toLocaleString();
 }
 
-export function printSimReport(summary: SimSummary, options: SimOptions): void {
-  const header = [
-    padRight('关卡', 5),
-    padRight('名称', 18),
-    padRight('首达战力', 9),
-    padRight('均级', 6),
-    padRight('首达胜率', 9),
-    padRight('单关挂机(m)', 11),
-    padRight('累计挂机(m)', 11),
-    padRight('均回合', 7),
-    padRight('scale', 7),
-    padRight('状态', 6),
-  ].join(' | ');
-  const sep = '-'.repeat(header.length + 14);
-
-  console.log(
-    `=== 水浒聚义堂 30 关自动数值平衡模拟 (N=${options.evalTrials}, seed=${options.seed}) ===`,
-  );
-  console.log(header);
-  console.log(sep);
-
-  for (const r of summary.rows) {
-    const label = r.isBoss ? `${r.name}[B]` : r.name;
-    const line = [
-      padRight(`#${String(r.stageId).padStart(2, '0')}`, 5),
-      padRight(label, 18),
-      padRight(String(r.firstReachPower), 9),
-      padRight(r.firstReachAvgLevel.toFixed(1), 6),
-      padRight(`${(r.firstReachWinRate * 100).toFixed(1)}%`, 9),
-      padRight(String(r.stageIdleMinutes), 11),
-      padRight(String(r.cumIdleMinutes), 11),
-      padRight(r.firstReachAvgRounds.toFixed(1), 7),
-      padRight(r.stageScale.toFixed(3), 7),
-      padRight(r.cleared ? '通关' : '卡死', 6),
-    ].join(' | ');
-    console.log(line);
-  }
-
-  console.log(sep);
-  console.log('=== 汇总 ===');
-  console.log(
-    `通关状态: ${summary.allCleared ? '全部 30 关通关' : `止步第 ${summary.rows.length} 关（未通关）`}`,
-  );
-  console.log(`通关 30 关累计挂机小时数: ${summary.totalIdleHours.toFixed(2)} h (${Math.round(summary.totalIdleHours * 60)} min)`);
-  console.log(
-    `最大单关卡关小时数: ${summary.maxStageIdleHours.toFixed(2)} h (第 ${summary.maxStageIdleId} 关)`,
-  );
-  console.log(
-    `胜率过高 (>85%) 关卡 (${summary.highWinRateStages.length} 关): ${
-      summary.highWinRateStages.length > 0 ? summary.highWinRateStages.join(', ') : '无'
-    }`,
-  );
-  console.log(
-    `胜率过低 (<15%) 关卡 (${summary.lowWinRateStages.length} 关): ${
-      summary.lowWinRateStages.length > 0 ? summary.lowWinRateStages.join(', ') : '无'
-    }`,
-  );
-  console.log(
-    `最终战力: ${summary.finalPower} | 累计抽卡: ${summary.finalPulls} 抽 | 模拟耗时: ${(summary.elapsedMs / 1000).toFixed(2)}s`,
-  );
-}
-
-function parseCliArgs(argv: string[]): Partial<SimOptions> {
-  const out: Partial<SimOptions> = {};
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    const next = argv[i + 1];
-    if ((arg === '--trials' || arg === '-n') && next) {
-      out.evalTrials = Math.max(1, Number(next));
-      i++;
-    } else if (arg === '--seed' && next) {
-      out.seed = Number(next) >>> 0;
-      i++;
-    } else if (arg === '--step' && next) {
-      out.idleStepMinutes = Math.max(1, Number(next));
-      i++;
-    } else if (arg === '--max-stage-hours' && next) {
-      out.maxStageIdleHours = Math.max(1, Number(next));
-      i++;
-    } else if (arg === '--gacha-start' && next) {
-      out.gachaStartLevel = Math.max(1, Number(next));
-      i++;
-    } else if (arg === '--gacha-every' && next) {
-      out.gachaEveryLevels = Math.max(1, Number(next));
-      i++;
-    }
-  }
-  return out;
-}
-
-const isMain =
+// CLI 直接执行 `npm run sim`
+const isDirectRun =
   typeof process !== 'undefined' &&
-  process.argv[1] !== undefined &&
-  process.argv[1].replace(/\\/g, '/').endsWith('balanceSim.ts');
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, '/').endsWith('scripts/balanceSim.ts');
 
-if (isMain) {
-  const cli = parseCliArgs(process.argv.slice(2));
-  const opts: SimOptions = { ...DEFAULT_SIM_OPTIONS, ...cli };
-  const summary = runBalanceSimulation(
-    configRaw as GameConfig,
-    heroesRaw as HeroDef[],
-    stagesRaw as StageDef[],
-    opts,
+if (isDirectRun) {
+  const res = runFullCurveSim(30, 20261231);
+  const checkpoints = new Set([1, 3, 7, 14, 21, 30]);
+  console.log('\n=== 《水浒·聚义堂》P1 全闭环数值模拟（20★ / 12阶 / Lv.240 / 5A单核 / 6A天书符） ===');
+  console.log(
+    '天数 | 主线关 | 试炼塔 | 主C练度(级/星/境/阶) | 队伍战力 | 累计抽数 | 开箱/轮 | 生辰最高伤',
   );
-  if (opts.verbose) {
-    printSimReport(summary, opts);
+  console.log('-'.repeat(92));
+  for (const s of res.snapshots) {
+    if (!checkpoints.has(s.day)) continue;
+    console.log(
+      `D${String(s.day).padStart(2, '0')}  | ` +
+        `S${String(s.maxStage).padStart(3, ' ')}   | ` +
+        `F${String(s.towerFloor).padStart(3, ' ')}   | ` +
+        `Lv.${String(s.coreLevel).padStart(3, ' ')} ${String(s.coreStar).padStart(2, ' ')}★(${s.coreRealm}) ${String(s.coreAscend).padStart(2, ' ')}阶 | ` +
+        `${formatNum(s.teamPower).padStart(8, ' ')} | ` +
+        `${String(s.totalPulls).padStart(6, ' ')}抽 | ` +
+        `${String(s.chestsOpened).padStart(4, ' ')}/R${s.chestRound} | ` +
+        `${formatNum(s.convoyBestDmg)}`,
+    );
   }
+  const d30 = res.snapshots[res.snapshots.length - 1];
+  console.log('-'.repeat(92));
+  console.log(
+    `模拟耗时 ${res.elapsedMs.toFixed(0)}ms | D30 剩余资源：银两 ${formatNum(d30.silver)} / 军令 ${d30.tokens} / 天书符 ${d30.talismans}\n`,
+  );
 }

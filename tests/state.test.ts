@@ -83,15 +83,15 @@ test('createNewGame initializes INITIAL_SILVER silver, 10 talismans, 3 starter h
   assert.equal(state.mode, 'normal');
 });
 
-test('levelUpHero deducts round(80*1.045^(lv-1)) silver, enforces levelCap, and rejects invalid calls without deducting silver', () => {
-  assert.equal(levelUpCost(1), 80);
-  assert.equal(levelUpCost(15), Math.round(80 * Math.pow(1.045, 14)));
+test('levelUpHero deducts round(100*1.054^(lv-1)) silver, enforces levelCap, and rejects invalid calls without deducting silver', () => {
+  assert.equal(levelUpCost(1), 100);
+  assert.equal(levelUpCost(15), Math.round(100 * Math.pow(1.054, 14)));
 
   const s0 = createNewGame(1000);
   const up1 = levelUpHero(s0, 'hero-14', config);
   assert.equal(up1.ok, true);
-  assert.equal(up1.cost, 80);
-  assert.equal(up1.nextState.silver, INITIAL_SILVER - 80);
+  assert.equal(up1.cost, 100);
+  assert.equal(up1.nextState.silver, INITIAL_SILVER - 100);
   assert.equal(up1.nextState.roster['hero-14'].level, 2);
   // Original state untouched
   assert.equal(s0.silver, INITIAL_SILVER);
@@ -101,7 +101,7 @@ test('levelUpHero deducts round(80*1.045^(lv-1)) silver, enforces levelCap, and 
   const badHero = levelUpHero(up1.nextState, 'hero-999', config);
   assert.equal(badHero.ok, false);
   assert.ok(badHero.error);
-  assert.equal(badHero.nextState.silver, INITIAL_SILVER - 80);
+  assert.equal(badHero.nextState.silver, INITIAL_SILVER - 100);
 
   // Insufficient silver -> fails without deducting silver
   const broke = { ...up1.nextState, silver: 10 };

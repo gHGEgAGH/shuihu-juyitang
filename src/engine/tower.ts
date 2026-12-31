@@ -90,9 +90,9 @@ export function towerEnemyPower(floor: number): number {
   const f = Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.floor(floor)));
   if (f === 1) return 2000;
   let logP = Math.log(2000);
-  logP += towerSegmentDeltaLog(2, Math.min(f, 50), 0.0525);
-  if (f > 50) logP += towerSegmentDeltaLog(51, Math.min(f, 150), 0.0332);
-  if (f > 150) logP += towerSegmentDeltaLog(151, Math.min(f, 300), 0.0268);
+  logP += towerSegmentDeltaLog(2, Math.min(f, 50), 0.072);
+  if (f > 50) logP += towerSegmentDeltaLog(51, Math.min(f, 150), 0.038);
+  if (f > 150) logP += towerSegmentDeltaLog(151, Math.min(f, 300), 0.0185);
   return Math.round(Math.exp(logP));
 }
 
@@ -106,19 +106,21 @@ export function towerFloorReward(floor: number): TowerReward {
   const isElite = !isBoss && f % 5 === 0;
 
   const silver = Math.round(
-    200 * Math.pow(f, 0.85) * Math.pow(1.022, f - 1) * (isBoss ? 2.2 : isElite ? 1.4 : 1.0),
+    140 * Math.pow(f, 0.85) * Math.pow(1.022, f - 1) * (isBoss ? 2.2 : isElite ? 1.4 : 1.0),
   );
   const tokens = isBoss
-    ? Math.min(24, 4 + Math.floor(f / 15) * 2)
+    ? Math.min(20, 3 + Math.floor(f / 20) * 2)
     : isElite
-      ? 2 + Math.floor(f / 100)
-      : 1 + Math.floor(f / 120);
+      ? 2 + Math.floor(f / 120)
+      : f % 2 === 0
+        ? 1 + Math.floor(f / 150)
+        : 1;
 
-  let talismans = isBoss ? 5 + Math.floor(f / 30) : isElite ? 2 : f % 2 === 0 ? 1 : 0;
+  let talismans = isBoss ? 4 + Math.floor(f / 35) : isElite ? 1 : f % 3 === 0 ? 1 : 0;
   let wishlistShards = 0;
   let equipMinQuality: 2 | 3 | 4 | 5 | undefined;
   let chestTier: ChestTierId = 'wood';
-  let chestCount = 1;
+  let chestCount = f % 2 === 1 ? 1 : 0;
   let milestoneBadge: string | undefined;
 
   if (f === 300) {
@@ -171,7 +173,7 @@ export function towerFloorReward(floor: number): TowerReward {
     chestCount = 1;
   } else {
     chestTier = f >= 180 ? 'iron' : 'wood';
-    chestCount = 1;
+    chestCount = f % 2 === 1 ? 1 : 0;
   }
 
   return {

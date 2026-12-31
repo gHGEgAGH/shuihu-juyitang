@@ -61,9 +61,9 @@ test('P1-2 300-floor tower curve is strictly monotonic, deterministic, and rewar
 
   assert.equal(towerEnemyPower(1), 2000);
   assert.ok(towerEnemyPower(300) > 100_000_000, 'F300 should be endgame (>100M)');
-  assert.ok(totalTalismans >= 470 && totalTalismans <= 550, `300F total talismans=${totalTalismans}`);
-  assert.ok(totalTokens >= 1000, `300F total tokens=${totalTokens}`);
-  assert.ok(totalSilver >= 700_000_000, `300F total silver=${totalSilver}`);
+  assert.ok(totalTalismans >= 340 && totalTalismans <= 420, `300F direct talismans=${totalTalismans}`);
+  assert.ok(totalTokens >= 700, `300F total tokens=${totalTokens}`);
+  assert.ok(totalSilver >= 500_000_000, `300F total silver=${totalSilver}`);
   assert.ok(totalShards >= 10, `300F wishlist shards=${totalShards}`);
 
   // Deterministic generation & actual enemy team power smoothness across key floors

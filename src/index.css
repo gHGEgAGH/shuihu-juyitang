@@ -11897,3 +11897,10 @@ button:disabled {
   font-size: 12px;
   white-space: nowrap;
 }
+
+/* === P1-4: 生辰纲 10 档滚动列表 === */
+.convoy-tier-list-10 {
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 4px;
+}

@@ -1,5 +1,8 @@
+import configRaw from '../data/config.json' with { type: 'json' };
 import economyRaw from '../data/economy.json' with { type: 'json' };
 import { simulateBattle } from './battle.ts';
+import type { ChestTier } from './chests.ts';
+import { idleRatePerMin } from './progress.ts';
 import type {
   BattleLogEntry,
   BattleUnitInput,
@@ -7,6 +10,8 @@ import type {
   GameConfig,
   HeroDef,
 } from './types.ts';
+
+const DEFAULT_GAME_CONFIG = configRaw as GameConfig;
 
 export type DailyTaskId = 'battle' | 'gacha' | 'levelup' | 'equip' | 'convoy';
 
@@ -38,6 +43,9 @@ export interface ConvoyTierDef {
   minDamage: number;
   silver: number;
   tokens: number;
+  talismans?: number;
+  chestTier?: ChestTier;
+  chestCount?: number;
 }
 
 export interface EconomyConfig {
@@ -97,7 +105,36 @@ export interface ConvoyBattleOutcome {
   tier: ConvoyTierDef;
   rewardSilver: number;
   rewardTokens: number;
+  rewardTalismans: number;
+  chestTier: ChestTier;
+  chestCount: number;
   log: BattleLogEntry[];
+}
+
+/**
+ * P1-4 经济闭环动态缩放倍率：按当前 maxStage 挂机速率与第 1 关挂机速率之比缩放，
+ * 确保日课、限时黑市、生辰纲与军械库在前中后期（S1~S300+）始终维持健康价值、不崩塌。
+ */
+export function economyStageSilverScale(
+  maxStage: number,
+  config: GameConfig = DEFAULT_GAME_CONFIG,
+): number {
+  const s = Math.max(1, Math.floor(maxStage));
+  if (s <= 1) return 1;
+  const baseRate = Math.max(1, idleRatePerMin(1, config));
+  const curRate = Math.max(baseRate, idleRatePerMin(s, config));
+  return Math.max(1, curRate / baseRate);
+}
+
+/** 军械库抽装备动态成本（S1 仍为 1,200 两，随主线推进温和放大，避免后期 1 分钟挂机无限抽爆） */
+export function armoryGachaCost(
+  maxStage: number,
+  config: GameConfig = DEFAULT_GAME_CONFIG,
+): number {
+  const base = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
+  const scale = economyStageSilverScale(maxStage, config);
+  if (scale <= 1) return base;
+  return Math.round((base * Math.pow(scale, 0.65)) / 50) * 50;
 }
 
 export const DEFAULT_ECONOMY_CONFIG = economyRaw as EconomyConfig;
@@ -171,7 +208,8 @@ export function generateBlackMarketOffers(
   const ssrHeroes = heroes.filter((h) => h.rarity === 'SSR');
   const srHeroes = heroes.filter((h) => h.rarity === 'SR');
   const highEquips = equipmentDefs.filter((e) => e.quality >= 3);
-  const priceScale = 1 + Math.max(0, maxStage - 1) * 0.08;
+  // P1-4: 黑市银两价格与挂机速率动态联动（前期温和，中后期防银两通胀白菜价）
+  const priceScale = economyStageSilverScale(maxStage, DEFAULT_GAME_CONFIG);
   const scaleSilver = (base: number) => Math.max(50, Math.round((base * priceScale) / 10) * 10);
 
   // 1) 军令包（3–5 枚）
@@ -400,40 +438,44 @@ export function simulateConvoyBattle(
   rng: () => number = Math.random,
   econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
 ): ConvoyBattleOutcome {
+  const teamAtkSum = allyUnits.reduce((acc, u) => acc + Math.max(1, u.stats.atk), 0);
+  // 随玩家输出动态撑大镖车血量池，确保 Lv.240 20★ 满配队也能打满 10 回合冲破 1 亿伤害
+  const hpPool = Math.max(32000, Math.round(teamAtkSum * 160));
+  const cartHp = Math.max(50000, Math.round(hpPool * 1.6));
   const convoyEnemies: BattleUnitInput[] = [
     {
       id: 'convoy-0',
       name: '押镖前锋·杨志部',
       position: 0,
-      stats: { atk: 45, hp: 32000, def: 45, spd: 70 },
+      stats: { atk: 45, hp: hpPool, def: 45, spd: 70 },
       skill: { name: '护镖铁盾', type: '护盾', target: 'self', power: 0.6 },
     },
     {
       id: 'convoy-1',
       name: '禁军护卫',
       position: 1,
-      stats: { atk: 42, hp: 32000, def: 42, spd: 68 },
+      stats: { atk: 42, hp: hpPool, def: 42, spd: 68 },
       skill: { name: '列阵防守', type: '单体', target: 'enemy_single', power: 1.0 },
     },
     {
       id: 'convoy-2',
       name: '生辰金银车',
       position: 2,
-      stats: { atk: 20, hp: 50000, def: 30, spd: 50 },
+      stats: { atk: 20, hp: cartHp, def: 30, spd: 50 },
       skill: { name: '金玉满堂', type: '加攻', target: 'self', power: 0.05 },
     },
     {
       id: 'convoy-3',
       name: '府衙老都管',
       position: 3,
-      stats: { atk: 38, hp: 28000, def: 38, spd: 65 },
+      stats: { atk: 38, hp: hpPool, def: 38, spd: 65 },
       skill: { name: '催促赶路', type: '单体', target: 'enemy_single', power: 1.0 },
     },
     {
       id: 'convoy-4',
       name: '押运虞候',
       position: 4,
-      stats: { atk: 40, hp: 28000, def: 38, spd: 66 },
+      stats: { atk: 40, hp: hpPool, def: 38, spd: 66 },
       skill: { name: '长枪戒备', type: '单体', target: 'enemy_single', power: 1.0 },
     },
   ];
@@ -458,6 +500,9 @@ export function simulateConvoyBattle(
     tier,
     rewardSilver: tier.silver,
     rewardTokens: tier.tokens,
+    rewardTalismans: tier.talismans ?? 0,
+    chestTier: tier.chestTier ?? 'wood',
+    chestCount: tier.chestCount ?? 1,
     log: battle.log,
   };
 }

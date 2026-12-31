@@ -12,6 +12,14 @@ interface ConvoyModalProps {
   onClose: () => void;
 }
 
+const CHEST_LABELS: Readonly<Record<string, string>> = {
+  wood: '木匣',
+  iron: '铁箱',
+  silver: '银箱',
+  gold: '金箱',
+  jade: '玉匣',
+};
+
 export default function ConvoyModal({
   state,
   onRunConvoy,
@@ -23,6 +31,7 @@ export default function ConvoyModal({
     grantedFreeRefresh: boolean;
     isNewRecord: boolean;
   } | null>(null);
+  const [showFullLog, setShowFullLog] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,8 +123,8 @@ export default function ConvoyModal({
           </p>
         </div>
 
-        {/* 5 档伤害奖励表 */}
-        <div className="convoy-tier-list">
+        {/* 10 档伤害奖励表（上限破亿伤害） */}
+        <div className="convoy-tier-list convoy-tier-list-10">
           {DEFAULT_ECONOMY_CONFIG.convoy.tiers.map((tier) => {
             const reached =
               lastOutcome
@@ -135,6 +144,12 @@ export default function ConvoyModal({
                 <div className="convoy-tier-reward">
                   <span>🪙 +{tier.silver.toLocaleString()}</span>
                   <span>🎖️ +{tier.tokens}</span>
+                  {(tier.talismans ?? 0) > 0 && <span>📜 +{tier.talismans}</span>}
+                  {tier.chestTier && (
+                    <span>
+                      🎁 {CHEST_LABELS[tier.chestTier] ?? '箱'}×{tier.chestCount ?? 1}
+                    </span>
+                  )}
                 </div>
               </div>
             );
@@ -157,14 +172,29 @@ export default function ConvoyModal({
               战 {lastOutcome.outcome.rounds} 回合 · 入账{' '}
               <strong>+{lastOutcome.outcome.rewardSilver.toLocaleString()} 两</strong> ·{' '}
               <strong>军令 +{lastOutcome.outcome.rewardTokens}</strong>
+              {lastOutcome.outcome.rewardTalismans > 0 && (
+                <strong> · 📜天书符 +{lastOutcome.outcome.rewardTalismans}</strong>
+              )}
+              {' · '}
+              <strong>
+                🎁 {CHEST_LABELS[lastOutcome.outcome.chestTier] ?? '宝箱'}×
+                {lastOutcome.outcome.chestCount}
+              </strong>
               {lastOutcome.grantedFreeRefresh && (
                 <span className="convoy-bonus-pill">赠黑市免费刷新×1</span>
               )}
             </div>
             <div className="convoy-log-preview">
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => setShowFullLog((v) => !v)}
+              >
+                {showFullLog ? '收起战报明细 ▲' : '展开 10 回合快放明细 ▼'}
+              </button>
               {lastOutcome.outcome.log
                 .filter((l) => l.actorSide === 'ally' && l.damage && l.damage > 0)
-                .slice(-4)
+                .slice(showFullLog ? 0 : -4)
                 .map((entry, idx) => (
                   <div key={idx} className="muted-small">
                     [R{entry.round}] {entry.detail}

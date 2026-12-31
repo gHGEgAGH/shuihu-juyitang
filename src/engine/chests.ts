@@ -87,9 +87,9 @@ export function stageFirstClearChest(
   const id = Math.max(1, Math.floor(stageId));
   if (id % 100 === 0) return { tier: 'jade', count: id >= 300 ? 2 : 1 };
   if (id % 50 === 0) return { tier: 'gold', count: id >= 150 ? 2 : 1 };
-  if (isBoss) return { tier: 'silver', count: id >= 30 ? 2 : 1 };
+  if (isBoss) return { tier: 'silver', count: 1 };
   if (id % 5 === 0) return { tier: 'iron', count: 1 };
-  return { tier: 'wood', count: 1 };
+  return { tier: 'wood', count: id % 2 === 1 ? 1 : 0 };
 }
 
 /** 挂机产箱规则：每 30 分钟产 1 个木匣，满 8 小时封顶必额外爆 1 个银箱 */

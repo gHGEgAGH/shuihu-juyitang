@@ -54,11 +54,16 @@
     "dailyLimit": 3,
     "maxRounds": 10,
     "tiers": [
-      { "id": "bronze", "name": "青铜劫镖", "minDamage": 0, "silver": 600, "tokens": 1 },
-      { "id": "silver", "name": "白银劫镖", "minDamage": 6000, "silver": 1200, "tokens": 2 },
-      { "id": "gold", "name": "黄金劫镖", "minDamage": 14000, "silver": 2200, "tokens": 3 },
-      { "id": "jade", "name": "翡翠劫镖", "minDamage": 28000, "silver": 3600, "tokens": 4 },
-      { "id": "legend", "name": "生辰满载", "minDamage": 50000, "silver": 5500, "tokens": 6 }
+      { "id": "bronze", "name": "青铜劫镖", "minDamage": 0, "silver": 600, "tokens": 1, "talismans": 0, "chestTier": "wood", "chestCount": 1 },
+      { "id": "silver", "name": "白银劫镖", "minDamage": 6000, "silver": 1200, "tokens": 2, "talismans": 0, "chestTier": "wood", "chestCount": 2 },
+      { "id": "gold", "name": "黄金劫镖", "minDamage": 20000, "silver": 2400, "tokens": 3, "talismans": 0, "chestTier": "iron", "chestCount": 1 },
+      { "id": "jade", "name": "翡翠劫镖", "minDamage": 80000, "silver": 4800, "tokens": 4, "talismans": 0, "chestTier": "iron", "chestCount": 2 },
+      { "id": "legend", "name": "生辰满载", "minDamage": 300000, "silver": 9600, "tokens": 5, "talismans": 1, "chestTier": "silver", "chestCount": 1 },
+      { "id": "dragon", "name": "潜龙夺纲", "minDamage": 1200000, "silver": 20000, "tokens": 6, "talismans": 1, "chestTier": "silver", "chestCount": 2 },
+      { "id": "tiger", "name": "猛虎破阵", "minDamage": 5000000, "silver": 45000, "tokens": 8, "talismans": 2, "chestTier": "gold", "chestCount": 1 },
+      { "id": "heaven", "name": "天罡临世", "minDamage": 20000000, "silver": 100000, "tokens": 10, "talismans": 3, "chestTier": "gold", "chestCount": 1 },
+      { "id": "supreme", "name": "替天行道", "minDamage": 60000000, "silver": 240000, "tokens": 12, "talismans": 4, "chestTier": "gold", "chestCount": 2 },
+      { "id": "mythic", "name": "破亿神威", "minDamage": 100000000, "silver": 500000, "tokens": 15, "talismans": 6, "chestTier": "jade", "chestCount": 1 }
     ]
   },
   "blackMarket": {

@@ -26,8 +26,10 @@ import {
   rollEquipDef,
 } from '../engine/equipment.ts';
 import {
+  armoryGachaCost,
   createInitialEconomyState,
   DEFAULT_ECONOMY_CONFIG,
+  economyStageSilverScale,
   generateBlackMarketOffers,
   getDayKey,
   simulateConvoyBattle,
@@ -98,10 +100,12 @@ export const DEFAULT_CONFIG = configRaw as GameConfig;
 export const DEFAULT_HEROES = heroesRaw as HeroDef[];
 export const DEFAULT_STAGES = stagesRaw as StageDef[];
 export {
+  armoryGachaCost,
   ascendCostOf,
   ascendRequiredLevel,
   createEmptyEquipRefs,
   DEFAULT_EQUIPMENT,
+  economyStageSilverScale,
   enhanceEquipCost,
   equipBonusOf,
   equipInstanceBonus,
@@ -440,7 +444,7 @@ export function createNewGame(
 
 export function levelUpCost(curLevel: number): number {
   const lv = Math.max(1, Math.floor(curLevel));
-  return Math.round(80 * Math.pow(1.045, lv - 1));
+  return Math.round(100 * Math.pow(1.054, lv - 1));
 }
 
 export interface BatchLevelUpResult {
@@ -1053,7 +1057,7 @@ export function gachaEquip(
   config: GameConfig = DEFAULT_CONFIG,
   equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
 ): GachaEquipResult {
-  const cost = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
+  const cost = armoryGachaCost(state.maxStage, config);
   if (state.silver < cost) {
     return {
       ok: false,
@@ -1681,7 +1685,10 @@ export function challengeStage(
       : (dropCfg?.tokenFirstNormal ?? 1);
     dropTalismans = firstClearTalismanDrop(stageId, stage.isBoss);
     const stageChest = stageFirstClearChest(stageId, stage.isBoss);
-    nextChests = addChests(state.chests, { [stageChest.tier]: stageChest.count });
+    nextChests =
+      stageChest.count > 0
+        ? addChests(state.chests, { [stageChest.tier]: stageChest.count })
+        : normalizeChestBag(state.chests);
 
     const equipChance = dropCfg?.equipFirstChance ?? 0.2;
     if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
@@ -2277,7 +2284,10 @@ export function challengeTowerFloor(
     rewardSilver = Math.round(rw.silver * mods.rewardMult);
     dropTokens = rw.tokens;
     dropTalismans = rw.talismans;
-    nextChests = addChests(state.chests, { [rw.chestTier]: rw.chestCount });
+    nextChests =
+      rw.chestCount > 0
+        ? addChests(state.chests, { [rw.chestTier]: rw.chestCount })
+        : normalizeChestBag(state.chests);
 
     if (rw.wishlistShards > 0) {
       const targetId =
@@ -2671,7 +2681,8 @@ export function claimDailyTask(
     };
   }
   const mods = getModeModifiers(synced.mode);
-  const scaledSilver = Math.round(taskDef.reward.silver * mods.rewardMult);
+  const stageScale = economyStageSilverScale(synced.maxStage, DEFAULT_CONFIG);
+  const scaledSilver = Math.round(taskDef.reward.silver * stageScale * mods.rewardMult);
   const scaledTalismans = Math.round((taskDef.reward.talismans ?? 0) * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
@@ -2714,7 +2725,8 @@ export function claimDailyMilestone(
     };
   }
   const mods = getModeModifiers(synced.mode);
-  const scaledSilver = Math.round(def.reward.silver * mods.rewardMult);
+  const stageScale = economyStageSilverScale(synced.maxStage, DEFAULT_CONFIG);
+  const scaledSilver = Math.round(def.reward.silver * stageScale * mods.rewardMult);
   const scaledTalismans = Math.round((def.reward.talismans ?? 0) * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
@@ -2783,26 +2795,20 @@ export function runConvoyChallenge(
   const outcome = simulateConvoyBattle(allyUnits, config, rng, econConfig);
 
   const mods = getModeModifiers(synced.mode);
-  const scaledSilver = Math.round(outcome.rewardSilver * mods.rewardMult);
+  const stageScale = Math.pow(economyStageSilverScale(synced.maxStage, config), 0.45);
+  const scaledSilver = Math.round(outcome.rewardSilver * stageScale * mods.rewardMult);
   const finalOutcome = { ...outcome, rewardSilver: scaledSilver };
 
   const isFirstToday = econ.convoyRunsUsed === 0;
   const isNewRecord = outcome.totalDamage > econ.convoyBestDamage;
-  const convoyChestTier: ChestTier =
-    outcome.totalDamage >= 500_000
-      ? 'gold'
-      : outcome.totalDamage >= 50_000
-        ? 'silver'
-        : outcome.totalDamage >= 14_000
-          ? 'iron'
-          : 'wood';
 
   const updated: PlayerState = bumpDailyProgress(
     {
       ...synced,
       silver: synced.silver + scaledSilver,
       tokens: synced.tokens + outcome.rewardTokens,
-      chests: addChests(synced.chests, { [convoyChestTier]: 1 }),
+      talismans: (synced.talismans ?? 0) + outcome.rewardTalismans,
+      chests: addChests(synced.chests, { [outcome.chestTier]: outcome.chestCount }),
       economy: {
         ...econ,
         convoyRunsUsed: econ.convoyRunsUsed + 1,

@@ -250,9 +250,9 @@ export function targetStageEnemyPower(stageId: number): number {
   const n = Math.max(1, Math.floor(stageId));
   if (n === 1) return 1400;
   let logP = Math.log(1400);
-  logP += segmentDeltaLog(2, Math.min(n, 50), 0.052);
-  if (n > 50) logP += segmentDeltaLog(51, Math.min(n, 150), 0.036);
-  if (n > 150) logP += segmentDeltaLog(151, Math.min(n, 300), 0.0255);
+  logP += segmentDeltaLog(2, Math.min(n, 50), 0.068);
+  if (n > 50) logP += segmentDeltaLog(51, Math.min(n, 150), 0.041);
+  if (n > 150) logP += segmentDeltaLog(151, Math.min(n, 300), 0.022);
   if (n > 300) logP += segmentDeltaLog(301, n, 0.014);
   return Math.round(Math.exp(logP));
 }

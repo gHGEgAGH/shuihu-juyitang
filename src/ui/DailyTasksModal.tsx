@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   DEFAULT_ECONOMY_CONFIG,
+  economyStageSilverScale,
   type DailyTaskId,
   type EconomyReward,
 } from '../engine/economy.ts';
-import type { PlayerState } from '../state/gameState.ts';
+import { getModeModifiers, type PlayerState } from '../state/gameState.ts';
 
 interface DailyTasksModalProps {
   state: PlayerState;
@@ -21,9 +22,10 @@ interface DailyTasksModalProps {
   onClose: () => void;
 }
 
-function formatReward(r: EconomyReward): string {
+function formatReward(r: EconomyReward, silverScale = 1): string {
   const parts: string[] = [];
-  if (r.silver > 0) parts.push(`🪙${r.silver}`);
+  const silver = Math.round(r.silver * silverScale);
+  if (silver > 0) parts.push(`🪙${silver.toLocaleString()}`);
   if (r.tokens > 0) parts.push(`🎖️军令×${r.tokens}`);
   if (r.minions > 0) parts.push(`⚔️喽啰×${r.minions}`);
   if (r.talismans && r.talismans > 0) parts.push(`📜天书符×${r.talismans}`);
@@ -54,6 +56,8 @@ export default function DailyTasksModal({
 
   const econ = state.economy;
   const claimedCount = econ?.dailyClaimed.length ?? 0;
+  const silverScale =
+    economyStageSilverScale(state.maxStage) * getModeModifiers(state.mode).rewardMult;
 
   return (
     <div
@@ -102,7 +106,7 @@ export default function DailyTasksModal({
                     {Math.min(claimedCount, m.needClaimed)}/{m.needClaimed}
                   </span>
                 </div>
-                <div className="daily-reward-line">{formatReward(m.reward)}</div>
+                <div className="daily-reward-line">{formatReward(m.reward, silverScale)}</div>
                 <button
                   type="button"
                   className={canClaim ? 'btn-primary daily-btn' : 'btn-secondary daily-btn'}
@@ -149,7 +153,9 @@ export default function DailyTasksModal({
                   <div className="daily-bar-track">
                     <div className="daily-bar-fill" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="daily-reward-line">奖励：{formatReward(task.reward)}</div>
+                  <div className="daily-reward-line">
+                    奖励：{formatReward(task.reward, silverScale)}
+                  </div>
                 </div>
                 <button
                   type="button"

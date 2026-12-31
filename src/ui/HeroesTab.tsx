@@ -24,6 +24,7 @@ import type {
 } from '../engine/types.ts';
 import type { GachaEquipResult, PlayerState } from '../state/gameState.ts';
 import {
+  armoryGachaCost,
   calcHeroInvestedResources,
   DEFAULT_EQUIPMENT,
   getLineupBonds,
@@ -631,7 +632,7 @@ function ArmoryModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  const gachaCost = config.equipGachaCost ?? config.equipGacha?.cost ?? 1200;
+  const gachaCost = armoryGachaCost(state.maxStage, config);
   const canAfford = state.silver >= gachaCost;
   const stepBonus = config.equipEnhanceStepBonus ?? 0.1;
 
