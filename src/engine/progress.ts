@@ -193,18 +193,123 @@ export function starUp(
   };
 }
 
+const FACTION_CORE_SSR: Readonly<Record<Faction, string>> = {
+  步战: 'hero-14', // 武松
+  马军: 'hero-06', // 林冲
+  水军: 'hero-26', // 李俊
+  智谋: 'hero-04', // 公孙胜
+  聚义: 'hero-02', // 卢俊义
+};
+
+/** 生成默认 5 格天罡心愿单（1 主心愿 + 4 副心愿，优先所选分寨主 C 与同阵营天罡） */
+export function resolveDefaultWishlist(
+  heroes: ReadonlyArray<HeroDef>,
+  preferredFaction?: Faction,
+  size = 5,
+): string[] {
+  const ssrPool = heroes.filter((h) => h.rarity === 'SSR');
+  if (ssrPool.length === 0) return [];
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  const add = (id: string | undefined) => {
+    if (!id || seen.has(id) || picked.length >= size) return;
+    if (ssrPool.some((h) => h.id === id)) {
+      seen.add(id);
+      picked.push(id);
+    }
+  };
+  if (preferredFaction) {
+    add(FACTION_CORE_SSR[preferredFaction]);
+    for (const h of ssrPool) {
+      if (h.faction === preferredFaction) add(h.id);
+    }
+  }
+  for (const id of ['hero-14', 'hero-06', 'hero-02', 'hero-04', 'hero-13', 'hero-01']) {
+    add(id);
+  }
+  for (const h of ssrPool) {
+    add(h.id);
+  }
+  return picked.slice(0, size);
+}
+
+/** 规范化 5 格心愿单：仅保留有效唯一 SSR，不足 5 格时用默认天罡补齐 */
+export function sanitizeWishlist(
+  rawWishlist: ReadonlyArray<string> | undefined,
+  heroes: ReadonlyArray<HeroDef>,
+  preferredFaction?: Faction,
+  size = 5,
+): string[] {
+  const ssrSet = new Set(heroes.filter((h) => h.rarity === 'SSR').map((h) => h.id));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  if (rawWishlist) {
+    for (const id of rawWishlist) {
+      if (ssrSet.has(id) && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+        if (out.length >= size) break;
+      }
+    }
+  }
+  if (out.length < size) {
+    const defaults = resolveDefaultWishlist(heroes, preferredFaction, Math.max(size, 10));
+    for (const id of defaults) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+        if (out.length >= size) break;
+      }
+    }
+  }
+  return out;
+}
+
+function pickSsrFromWishlist(
+  wishlist: ReadonlyArray<string>,
+  rng: () => number,
+  mainWeight: number,
+  subWeight: number,
+): string | null {
+  if (wishlist.length === 0) return null;
+  if (wishlist.length === 1) return wishlist[0];
+  const weights = wishlist.map((_, idx) => (idx === 0 ? mainWeight : subWeight));
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return wishlist[0];
+  let roll = rng() * total;
+  for (let i = 0; i < wishlist.length; i++) {
+    if (roll < weights[i]) return wishlist[i];
+    roll -= weights[i];
+  }
+  return wishlist[wishlist.length - 1];
+}
+
 function pickHeroIdForRarity(
   rarity: Rarity,
   rng: () => number,
   heroes?: ReadonlyArray<HeroDef>,
+  wishlist?: ReadonlyArray<string>,
+  mainWeight = 0.4,
+  subWeight = 0.15,
 ): string | null {
   if (!heroes || heroes.length === 0 || rarity === 'R') {
     return null;
+  }
+  if (rarity === 'SSR' && wishlist && wishlist.length > 0) {
+    const picked = pickSsrFromWishlist(wishlist, rng, mainWeight, subWeight);
+    if (picked) return picked;
   }
   const pool = heroes.filter((h) => h.rarity === rarity);
   if (pool.length === 0) return null;
   const idx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
   return pool[idx].id;
+}
+
+export interface GachaPullOptions {
+  /** 新手首次十连保底本阵营 SSR */
+  firstTenFaction?: Faction;
+  /** 覆盖心愿单（默认读取 state.wishlist） */
+  preferredFaction?: Faction;
 }
 
 export function gachaPull(
@@ -213,24 +318,51 @@ export function gachaPull(
   config: GameConfig,
   rng: () => number,
   heroes?: ReadonlyArray<HeroDef>,
+  options?: GachaPullOptions,
 ): GachaPullResult {
   const pullCount = Math.max(1, Math.floor(count));
-  const { cost, rates, tenPullGuaranteeSR, hardPity } = config.gacha;
+  const {
+    currency = 'silver',
+    cost,
+    rates,
+    tenPullGuaranteeSR,
+    softPityStart,
+    softPityStep = 0,
+    hardPity,
+    wishlistSize = 0,
+    wishlistMainWeight = 0.4,
+    wishlistSubWeight = 0.15,
+  } = config.gacha;
   let pityCount = Math.max(0, state.pityCount);
   let totalPulls = Math.max(0, state.totalPulls);
   const results: GachaPullItem[] = [];
 
+  const effectiveWishlist =
+    heroes && heroes.length > 0 && (wishlistSize > 0 || (state.wishlist && state.wishlist.length > 0))
+      ? sanitizeWishlist(
+          state.wishlist,
+          heroes,
+          options?.preferredFaction ?? options?.firstTenFaction,
+          wishlistSize > 0 ? wishlistSize : state.wishlist?.length ?? 5,
+        )
+      : undefined;
+
   for (let i = 0; i < pullCount; i++) {
     totalPulls += 1;
-    const isPity = pityCount + 1 >= hardPity;
+    const pullSinceLast = pityCount + 1;
+    const isHardPity = pullSinceLast >= hardPity;
     let rarity: Rarity;
-    if (isPity) {
+    if (isHardPity) {
       rarity = 'SSR';
     } else {
+      const effectiveSsrRate =
+        softPityStart && softPityStep > 0 && pullSinceLast >= softPityStart
+          ? Math.min(1, rates.SSR + (pullSinceLast - softPityStart + 1) * softPityStep)
+          : rates.SSR;
       const roll = rng();
-      if (roll < rates.SSR) {
+      if (roll < effectiveSsrRate) {
         rarity = 'SSR';
-      } else if (roll < rates.SSR + rates.SR) {
+      } else if (roll < effectiveSsrRate + rates.SR) {
         rarity = 'SR';
       } else {
         rarity = 'R';
@@ -245,36 +377,69 @@ export function gachaPull(
 
     results.push({
       rarity,
-      heroId: pickHeroIdForRarity(rarity, rng, heroes),
-      isPity,
+      heroId: pickHeroIdForRarity(
+        rarity,
+        rng,
+        heroes,
+        effectiveWishlist,
+        wishlistMainWeight,
+        wishlistSubWeight,
+      ),
+      isPity: isHardPity,
       isTenPullGuarantee: false,
     });
 
-    // Apply ten-pull SR guarantee at the end of every complete 10-pull batch
-    if (tenPullGuaranteeSR && (i + 1) % 10 === 0) {
+    // Apply ten-pull SR guarantee (and newbie first-ten SSR guarantee) at end of every complete 10-pull batch
+    if ((i + 1) % 10 === 0) {
       const batchStart = i - 9;
       const batch = results.slice(batchStart, i + 1);
-      const hasSROrBetter = batch.some(
-        (item) => item.rarity === 'SR' || item.rarity === 'SSR',
-      );
-      if (!hasSROrBetter) {
+      if (options?.firstTenFaction && i === 9 && !batch.some((item) => item.rarity === 'SSR')) {
+        const factionSsr =
+          heroes?.filter(
+            (h) => h.rarity === 'SSR' && h.faction === options.firstTenFaction,
+          ) ?? [];
+        const preferredPool = effectiveWishlist
+          ? effectiveWishlist.filter((id) => factionSsr.some((h) => h.id === id))
+          : [];
+        const chosenId =
+          preferredPool.length > 0
+            ? preferredPool[0]
+            : factionSsr.length > 0
+              ? factionSsr[Math.floor(rng() * factionSsr.length)].id
+              : pickHeroIdForRarity('SSR', rng, heroes, effectiveWishlist, wishlistMainWeight, wishlistSubWeight);
         results[i] = {
-          rarity: 'SR',
-          heroId: pickHeroIdForRarity('SR', rng, heroes),
+          rarity: 'SSR',
+          heroId: chosenId,
           isPity: false,
           isTenPullGuarantee: true,
         };
+        pityCount = 0;
+      } else if (tenPullGuaranteeSR) {
+        const hasSROrBetter = batch.some(
+          (item) => item.rarity === 'SR' || item.rarity === 'SSR',
+        );
+        if (!hasSROrBetter) {
+          results[i] = {
+            rarity: 'SR',
+            heroId: pickHeroIdForRarity('SR', rng, heroes),
+            isPity: false,
+            isTenPullGuarantee: true,
+          };
+        }
       }
     }
   }
 
+  const totalCost = cost * pullCount;
   return {
     results,
     nextState: {
       pityCount,
       totalPulls,
+      ...(state.wishlist !== undefined ? { wishlist: [...state.wishlist] } : {}),
     },
-    silverCost: cost * pullCount,
+    silverCost: currency === 'talismans' ? 0 : totalCost,
+    talismanCost: currency === 'talismans' ? totalCost : 0,
   };
 }
 

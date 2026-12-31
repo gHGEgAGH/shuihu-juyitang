@@ -34,7 +34,7 @@ function createMemoryStorage(): StorageLike & { store: Map<string, string> } {
 }
 
 test('createNewGame initializes minions to 0 and pullGacha increments minions only on R pulls', () => {
-  const s0 = { ...createNewGame(1_700_000_000_000), silver: 5000 };
+  const s0 = { ...createNewGame(1_700_000_000_000), talismans: 50, firstTenDone: true };
   assert.equal(s0.minions, 0);
 
   // Single R pull (roll 0.99 -> R, heroId === null) -> minions +1
@@ -96,7 +96,7 @@ test('exchangeMinionsRandomSr rejects when minions < 10 without mutating state',
   assert.equal(s0.minions, 9);
 });
 
-test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with duplicates=1, increments owned duplicates, and preserves immutability', () => {
+test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with duplicates=0 (no double-grant), increments owned duplicates, and preserves immutability', () => {
   assert.equal(srHeroes.length, 12);
 
   // Start with 25 minions; srHeroes[0] is unowned in createNewGame
@@ -104,7 +104,7 @@ test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with dupli
   const s0 = { ...createNewGame(1000), minions: 25 };
   assert.equal(s0.roster[targetSr.id], undefined);
 
-  // First exchange -> unowned SR joins roster with level=1, star=1, duplicates=1
+  // First exchange -> unowned SR joins roster with level=1, star=1, duplicates=0 (fixed 2-for-1 bug)
   const ex1 = exchangeMinionsRandomSr(s0, () => 0, config, heroes);
   assert.equal(ex1.ok, true);
   assert.equal(ex1.hero?.id, targetSr.id);
@@ -114,7 +114,7 @@ test('exchangeMinionsRandomSr deducts 10 minions, recruits unowned SR with dupli
   assert.deepEqual(ex1.nextState.roster[targetSr.id], {
     level: 1,
     star: 1,
-    duplicates: 1,
+    duplicates: 0,
     ascend: 0,
     equip: { weapon: null, armor: null, mount: null },
   });
@@ -186,7 +186,7 @@ test('exchangeMinionsPick validates minion cost and heroId, and updates roster i
   assert.equal(failBadId.nextState, sReady);
   assert.equal(sReady.minions, 85);
 
-  // Pick unowned SSR hero-01 (宋江) -> joins roster with { level: 1, star: 1, duplicates: 1 }
+  // Pick unowned SSR hero-01 (宋江) -> joins roster with { level: 1, star: 1, duplicates: 0 }
   assert.equal(sReady.roster['hero-01'], undefined);
   const pickNew = exchangeMinionsPick(sReady, 'hero-01', config, heroes);
   assert.equal(pickNew.ok, true);
@@ -197,7 +197,7 @@ test('exchangeMinionsPick validates minion cost and heroId, and updates roster i
   assert.deepEqual(pickNew.nextState.roster['hero-01'], {
     level: 1,
     star: 1,
-    duplicates: 1,
+    duplicates: 0,
     ascend: 0,
     equip: { weapon: null, armor: null, mount: null },
   });

@@ -105,14 +105,20 @@
   "idlePerMinPerStage": 0.4,
   "offlineCapHours": 0,
   "gacha": {
-    "cost": 100,
+    "currency": "talismans",
+    "cost": 1,
     "rates": {
-      "SSR": 0.02,
-      "SR": 0.18,
+      "SSR": 0.025,
+      "SR": 0.175,
       "R": 0.8
     },
     "tenPullGuaranteeSR": true,
-    "hardPity": 60
+    "softPityStart": 21,
+    "softPityStep": 0.05,
+    "hardPity": 30,
+    "wishlistSize": 5,
+    "wishlistMainWeight": 0.4,
+    "wishlistSubWeight": 0.15
   },
   "starUpCost": {
     "2": { "dup": 1, "silver": 500 },

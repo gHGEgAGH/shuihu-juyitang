@@ -43,6 +43,8 @@ import {
   heroFinalStats,
   idleIncome,
   levelCapFor,
+  resolveDefaultWishlist,
+  sanitizeWishlist,
   starUp,
   starUpCost,
 } from '../engine/progress.ts';
@@ -79,6 +81,8 @@ export {
   equipBonusOf,
   equipInstanceBonus,
   levelCapFor,
+  resolveDefaultWishlist,
+  sanitizeWishlist,
 };
 
 export const STARTER_HERO_IDS = [
@@ -281,6 +285,14 @@ export interface PullGachaActionResult {
   items: EnrichedGachaItem[];
   pullResult?: GachaPullResult;
   silverCost: number;
+  talismanCost: number;
+  error?: string;
+}
+
+export interface SetWishlistResult {
+  ok: boolean;
+  nextState: PlayerState;
+  wishlist: string[];
   error?: string;
 }
 
@@ -359,7 +371,7 @@ export function createNewGame(
     gacha: {
       pityCount: 0,
       totalPulls: 0,
-      wishlist: [],
+      wishlist: resolveDefaultWishlist(DEFAULT_HEROES, options?.faction, 5),
     },
     lastTickTs: now,
     pendingIdle: 0,
@@ -1280,6 +1292,45 @@ export function autoArrangeLineupState(
   return setLineupOrder(state, arranged);
 }
 
+export function setGachaWishlist(
+  state: PlayerState,
+  wishlist: ReadonlyArray<string>,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  config: GameConfig = DEFAULT_CONFIG,
+): SetWishlistResult {
+  const maxSize = config.gacha.wishlistSize ?? 5;
+  const ssrSet = new Set(heroes.filter((h) => h.rarity === 'SSR').map((h) => h.id));
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const id of wishlist) {
+    if (!ssrSet.has(id)) {
+      return {
+        ok: false,
+        nextState: state,
+        wishlist: state.gacha.wishlist ?? [],
+        error: '心愿单仅可选择天罡 SSR 好汉',
+      };
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      unique.push(id);
+      if (unique.length >= maxSize) break;
+    }
+  }
+  const normalized = sanitizeWishlist(unique, heroes, state.starterFaction, maxSize);
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      gacha: {
+        ...state.gacha,
+        wishlist: normalized,
+      },
+    },
+    wishlist: normalized,
+  };
+}
+
 export function pullGacha(
   state: PlayerState,
   count: 1 | 10,
@@ -1287,18 +1338,41 @@ export function pullGacha(
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
 ): PullGachaActionResult {
-  const silverCost = config.gacha.cost * count;
-  if (state.silver < silverCost) {
+  const usesTalismans = config.gacha.currency === 'talismans';
+  const totalCost = config.gacha.cost * count;
+  const silverCost = usesTalismans ? 0 : totalCost;
+  const talismanCost = usesTalismans ? totalCost : 0;
+
+  if (usesTalismans) {
+    const ownedTalismans = state.talismans ?? 0;
+    if (ownedTalismans < talismanCost) {
+      return {
+        ok: false,
+        nextState: state,
+        items: [],
+        silverCost: 0,
+        talismanCost,
+        error: `天书符不足（需 ${talismanCost} 张）`,
+      };
+    }
+  } else if (state.silver < silverCost) {
     return {
       ok: false,
       nextState: state,
       items: [],
       silverCost,
+      talismanCost: 0,
       error: `银两不足（需 ${silverCost} 两）`,
     };
   }
 
-  const pullResult = gachaPull(state.gacha, count, config, rng, heroes);
+  const applyFirstTenProtection = count === 10 && !state.firstTenDone;
+  const pullResult = gachaPull(state.gacha, count, config, rng, heroes, {
+    firstTenFaction: applyFirstTenProtection
+      ? (state.starterFaction ?? '步战')
+      : undefined,
+    preferredFaction: state.starterFaction,
+  });
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
   const nextRoster: Record<string, RosterHero> = { ...state.roster };
   const items: EnrichedGachaItem[] = [];
@@ -1345,9 +1419,11 @@ export function pullGacha(
     {
       ...state,
       silver: state.silver - pullResult.silverCost,
+      talismans: (state.talismans ?? 0) - pullResult.talismanCost,
       roster: nextRoster,
       gacha: pullResult.nextState,
       minions: state.minions + addedMinions,
+      firstTenDone: state.firstTenDone || applyFirstTenProtection,
     },
     'gacha',
     1,
@@ -1359,6 +1435,7 @@ export function pullGacha(
     items,
     pullResult,
     silverCost: pullResult.silverCost,
+    talismanCost: pullResult.talismanCost,
   };
 }
 
@@ -1369,6 +1446,7 @@ function grantHeroFragment(
 ): ExchangeMinionsResult {
   const existing = state.roster[hero.id];
   const isNew = !existing;
+  // 修复送双份 Bug：未拥有时仅招募本体（duplicates: 0），已拥有才 +1 同名碎片
   const nextEntry: RosterHero = existing
     ? {
         ...existing,
@@ -1377,7 +1455,7 @@ function grantHeroFragment(
     : {
         level: 1,
         star: 1,
-        duplicates: 1,
+        duplicates: 0,
         ascend: 0,
         equip: createEmptyEquipRefs(),
       };

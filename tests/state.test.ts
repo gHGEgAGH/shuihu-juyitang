@@ -73,7 +73,9 @@ test('createNewGame initializes INITIAL_SILVER silver, 10 talismans, 3 starter h
       equip: { weapon: null, armor: null, mount: null },
     });
   }
-  assert.deepEqual(state.gacha, { pityCount: 0, totalPulls: 0, wishlist: [] });
+  assert.equal(state.gacha.pityCount, 0);
+  assert.equal(state.gacha.totalPulls, 0);
+  assert.equal(state.gacha.wishlist?.length, 5);
   assert.equal(state.lastTickTs, now);
   assert.equal(state.mode, 'normal');
 });
@@ -199,23 +201,35 @@ test('toggleLineup supports removing, adding, unowned rejection, and 5-hero cap'
   assert.equal(added.nextState.lineup.includes('hero-01'), true);
 });
 
-test('pullGacha deducts silver, adds new heroes, converts duplicates, and updates pity counters', () => {
-  const s0 = createNewGame(1000);
+test('pullGacha deducts talismans (not silver), respects 5-slot wishlist, converts duplicates, and updates pity counters', () => {
+  const s0 = {
+    ...createNewGame(1000),
+    talismans: 15,
+    firstTenDone: true,
+    gacha: {
+      pityCount: 0,
+      totalPulls: 0,
+      wishlist: ['hero-01', 'hero-02', 'hero-03', 'hero-04', 'hero-05'],
+    },
+  };
 
-  // Insufficient silver for 10-pull (500 < 1000)
-  const poor = { ...s0, silver: 500 };
+  // Insufficient talismans for 10-pull (5 < 10)
+  const poor = { ...s0, talismans: 5 };
   const failTen = pullGacha(poor, 10, () => 0.5, config, heroes);
   assert.equal(failTen.ok, false);
   assert.ok(failTen.error);
-  assert.equal(failTen.nextState.silver, 500);
+  assert.equal(failTen.nextState.talismans, 5);
+  assert.equal(failTen.nextState.silver, s0.silver);
 
-  // Controlled single pull: roll 0.005 -> SSR; next rng 0 -> hero-01 (new hero)
+  // Controlled single pull: roll 0.005 -> SSR; next rng 0 -> wishlist[0] = hero-01 (new hero)
   const seq1 = [0.005, 0.0];
   let idx1 = 0;
   const pullNew = pullGacha(s0, 1, () => seq1[idx1++] ?? 0.5, config, heroes);
   assert.equal(pullNew.ok, true);
-  assert.equal(pullNew.silverCost, 100);
-  assert.equal(pullNew.nextState.silver, INITIAL_SILVER - 100);
+  assert.equal(pullNew.silverCost, 0);
+  assert.equal(pullNew.talismanCost, 1);
+  assert.equal(pullNew.nextState.silver, s0.silver);
+  assert.equal(pullNew.nextState.talismans, 14);
   assert.equal(pullNew.nextState.gacha.totalPulls, 1);
   assert.equal(pullNew.nextState.gacha.pityCount, 0);
   assert.equal(pullNew.items[0].hero?.id, 'hero-01');
@@ -239,16 +253,18 @@ test('pullGacha deducts silver, adds new heroes, converts duplicates, and update
     heroes,
   );
   assert.equal(pullDup.ok, true);
-  assert.equal(pullDup.nextState.silver, INITIAL_SILVER - 200);
+  assert.equal(pullDup.nextState.silver, s0.silver);
+  assert.equal(pullDup.nextState.talismans, 13);
   assert.equal(pullDup.items[0].isDuplicate, true);
   assert.equal(pullDup.nextState.roster['hero-01'].duplicates, 1);
 
-  // Ten-pull with worst RNG -> deducts 1000, pityCount += 10, guarantees at least 1 SR hero added
-  const rich = { ...pullDup.nextState, silver: 2000 };
-  const tenRes = pullGacha(rich, 10, () => 0.99, config, heroes);
+  // Ten-pull with worst RNG -> deducts 10 talismans, pityCount += 10, guarantees at least 1 SR hero added
+  const tenRes = pullGacha(pullDup.nextState, 10, () => 0.99, config, heroes);
   assert.equal(tenRes.ok, true);
-  assert.equal(tenRes.silverCost, 1000);
-  assert.equal(tenRes.nextState.silver, 1000);
+  assert.equal(tenRes.silverCost, 0);
+  assert.equal(tenRes.talismanCost, 10);
+  assert.equal(tenRes.nextState.silver, s0.silver);
+  assert.equal(tenRes.nextState.talismans, 3);
   assert.equal(tenRes.nextState.gacha.pityCount, 10);
   assert.equal(tenRes.nextState.gacha.totalPulls, 12);
   assert.ok(tenRes.items.some((it) => it.rarity === 'SR' && it.hero !== null));

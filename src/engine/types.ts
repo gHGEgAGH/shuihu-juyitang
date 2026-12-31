@@ -273,6 +273,7 @@ export interface GachaPullResult {
   results: GachaPullItem[];
   nextState: GachaState;
   silverCost: number;
+  talismanCost: number;
 }
 
 /** 离线自动闯关战报 */

@@ -45,6 +45,7 @@ import {
   replaceLineupHero,
   resetHeroProgress,
   runConvoyChallenge,
+  setGachaWishlist,
   settleOffline,
   smeltEquipment,
   starUpHero,
@@ -397,6 +398,17 @@ export default function App() {
     return res;
   }, []);
 
+  const handleSetWishlist = useCallback((wishlist: string[]) => {
+    const res = setGachaWishlist(
+      stateRef.current,
+      wishlist,
+      DEFAULT_HEROES,
+      DEFAULT_CONFIG,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   const handleExchangeMinionsRandomSr = useCallback(() => {
     const res = exchangeMinionsRandomSr(
       stateRef.current,
@@ -586,6 +598,7 @@ export default function App() {
               config={DEFAULT_CONFIG}
               recentStorageKey={accountGachaRecentKey(activeAccount.id)}
               onPull={handlePullGacha}
+              onSetWishlist={handleSetWishlist}
               onExchangeRandomSr={handleExchangeMinionsRandomSr}
               onExchangePick={handleExchangeMinionsPick}
             />

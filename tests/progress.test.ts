@@ -180,7 +180,7 @@ test('idleIncome and offlineSettle respect rate with no offline cap', () => {
   assert.equal(backInTime.effectiveMinutes, 0);
 });
 
-test('gachaPull enforces ten-pull SR guarantee and 60-pull hard SSR pity', () => {
+test('gachaPull enforces ten-pull SR guarantee, soft pity from 21st pull, and 30-pull hard SSR pity (talismans)', () => {
   const alwaysHighRng = () => 0.99; // Always rolls R naturally
 
   // Ten-pull guarantee: 10 pulls with worst RNG must include at least 1 SR
@@ -192,7 +192,8 @@ test('gachaPull enforces ten-pull SR guarantee and 60-pull hard SSR pity', () =>
     heroes,
   );
   assert.equal(tenPull.results.length, 10);
-  assert.equal(tenPull.silverCost, 1000);
+  assert.equal(tenPull.silverCost, 0);
+  assert.equal(tenPull.talismanCost, 10);
   assert.equal(tenPull.nextState.pityCount, 10);
   assert.equal(tenPull.nextState.totalPulls, 10);
   assert.ok(
@@ -203,24 +204,24 @@ test('gachaPull enforces ten-pull SR guarantee and 60-pull hard SSR pity', () =>
   assert.equal(tenPull.results[9].isTenPullGuarantee, true);
   assert.ok(tenPull.results[9].heroId !== null);
 
-  // Hard pity across persistent state: 59 single pulls -> all R, 60th pull -> guaranteed SSR
+  // Hard pity across persistent state: 29 single pulls -> all R, 30th pull -> guaranteed SSR
   let gachaState = { pityCount: 0, totalPulls: 0 };
-  for (let i = 1; i <= 59; i++) {
+  for (let i = 1; i <= 29; i++) {
     const res = gachaPull(gachaState, 1, config, alwaysHighRng, heroes);
     assert.equal(res.results[0].rarity, 'R');
     gachaState = res.nextState;
     assert.equal(gachaState.pityCount, i);
   }
-  const sixtieth = gachaPull(gachaState, 1, config, alwaysHighRng, heroes);
-  assert.equal(sixtieth.results[0].rarity, 'SSR');
-  assert.equal(sixtieth.results[0].isPity, true);
-  assert.ok(sixtieth.results[0].heroId !== null);
-  assert.equal(sixtieth.nextState.pityCount, 0);
-  assert.equal(sixtieth.nextState.totalPulls, 60);
+  const thirtieth = gachaPull(gachaState, 1, config, alwaysHighRng, heroes);
+  assert.equal(thirtieth.results[0].rarity, 'SSR');
+  assert.equal(thirtieth.results[0].isPity, true);
+  assert.ok(thirtieth.results[0].heroId !== null);
+  assert.equal(thirtieth.nextState.pityCount, 0);
+  assert.equal(thirtieth.nextState.totalPulls, 30);
 
   // Natural SSR resets pity count immediately
-  const luckyRng = () => 0.005; // < 0.02 -> SSR
-  const lucky = gachaPull({ pityCount: 25, totalPulls: 25 }, 1, config, luckyRng, heroes);
+  const luckyRng = () => 0.005; // < 0.025 -> SSR
+  const lucky = gachaPull({ pityCount: 15, totalPulls: 15 }, 1, config, luckyRng, heroes);
   assert.equal(lucky.results[0].rarity, 'SSR');
   assert.equal(lucky.results[0].isPity, false);
   assert.equal(lucky.nextState.pityCount, 0);

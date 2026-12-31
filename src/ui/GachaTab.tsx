@@ -4,11 +4,14 @@ import {
   DEFAULT_HEROES,
   MINION_COST_PICK,
   MINION_COST_RANDOM_SR,
+  sanitizeWishlist,
   type EnrichedGachaItem,
   type ExchangeMinionsResult,
   type PlayerState,
   type PullGachaActionResult,
+  type SetWishlistResult,
 } from '../state/gameState.ts';
+import { sfx } from './sfx.ts';
 import {
   computePityTrail,
   loadRecentPulls,
@@ -166,7 +169,7 @@ function formatExchangeFeedback(res: ExchangeMinionsResult): {
   if (res.isNew) {
     return {
       ok: true,
-      text: `${rankLabel} ${res.hero.name} 加入名册并获同名碎片 ×1`,
+      text: `${rankLabel} ${res.hero.name} 已招募加入名册！`,
     };
   }
   return {
@@ -180,6 +183,7 @@ interface GachaTabProps {
   config: GameConfig;
   recentStorageKey?: string;
   onPull: (count: 1 | 10) => PullGachaActionResult;
+  onSetWishlist: (wishlist: string[]) => SetWishlistResult;
   onExchangeRandomSr: () => ExchangeMinionsResult;
   onExchangePick: (heroId: string) => ExchangeMinionsResult;
 }
@@ -189,6 +193,7 @@ export default function GachaTab({
   config,
   recentStorageKey,
   onPull,
+  onSetWishlist,
   onExchangeRandomSr,
   onExchangePick,
 }: GachaTabProps) {
@@ -216,6 +221,29 @@ export default function GachaTab({
   const [pickRarityFilter, setPickRarityFilter] = useState<'ALL' | 'SSR' | 'SR'>(
     'ALL',
   );
+  const [wishlistEditSlot, setWishlistEditSlot] = useState<number | null>(null);
+
+  const ssrHeroes = useMemo(
+    () => DEFAULT_HEROES.filter((h) => h.rarity === 'SSR'),
+    [],
+  );
+  const heroById = useMemo(
+    () => new Map(DEFAULT_HEROES.map((h) => [h.id, h])),
+    [],
+  );
+  const activeWishlist = useMemo(
+    () =>
+      sanitizeWishlist(
+        state.gacha.wishlist,
+        DEFAULT_HEROES,
+        state.starterFaction,
+        config.gacha.wishlistSize ?? 5,
+      ),
+    [state.gacha.wishlist, state.starterFaction, config.gacha.wishlistSize],
+  );
+  const usesTalismans = config.gacha.currency === 'talismans';
+  const availableCurrency = usesTalismans ? (state.talismans ?? 0) : state.silver;
+  const currencyUnit = usesTalismans ? '天书符' : '银两';
 
   const featured = useMemo(() => resolveFeaturedHero(DEFAULT_HEROES), []);
   const featuredArtSrc = heroArtUrl(featured.name);
@@ -224,14 +252,15 @@ export default function GachaTab({
   const singleCost = config.gacha.cost;
   const tenCost = config.gacha.cost * 10;
   const hardPity = config.gacha.hardPity;
+  const softPityStart = config.gacha.softPityStart ?? 21;
   const pityTrail = useMemo(
     () => computePityTrail(state.gacha.pityCount, hardPity),
     [state.gacha.pityCount, hardPity],
   );
 
-  const ssrPct = Math.round(config.gacha.rates.SSR * 100);
-  const srPct = Math.round(config.gacha.rates.SR * 100);
-  const rPct = Math.round(config.gacha.rates.R * 100);
+  const ssrPct = Number((config.gacha.rates.SSR * 100).toFixed(1));
+  const srPct = Number((config.gacha.rates.SR * 100).toFixed(1));
+  const rPct = Number((config.gacha.rates.R * 100).toFixed(1));
 
   const hasSSR = Boolean(modalItems?.some((item) => item.rarity === 'SSR'));
   const hasSR = Boolean(modalItems?.some((item) => item.rarity === 'SR'));
@@ -263,7 +292,7 @@ export default function GachaTab({
   const triggerPull = (count: 1 | 10) => {
     const res = onPull(count);
     if (!res.ok) {
-      setErrorMsg(res.error ?? '银两不足');
+      setErrorMsg(res.error ?? `${currencyUnit}不足`);
       return;
     }
     setErrorMsg(null);
@@ -272,6 +301,12 @@ export default function GachaTab({
     setPullSeq((prev) => prev + 1);
     setShowSsrFlash(false);
     setRevealPhase(prefersReducedMotion() ? 'revealed' : 'opening');
+    const bestRarity = res.items.some((i) => i.rarity === 'SSR')
+      ? 'SSR'
+      : res.items.some((i) => i.rarity === 'SR')
+        ? 'SR'
+        : 'R';
+    sfx.gacha(bestRarity);
 
     if (res.items.some((item) => item.hero !== null)) {
       setRecentPulls((prev) => {
@@ -357,6 +392,21 @@ export default function GachaTab({
     : hasSR
       ? '星辉映卷，地煞应召…'
       : '石碣天书启封…';
+
+  const handlePickWishlistHero = (heroId: string) => {
+    if (wishlistEditSlot === null) return;
+    const next = [...activeWishlist];
+    const existingIdx = next.indexOf(heroId);
+    if (existingIdx !== -1 && existingIdx !== wishlistEditSlot) {
+      const tmp = next[wishlistEditSlot];
+      next[wishlistEditSlot] = heroId;
+      next[existingIdx] = tmp;
+    } else {
+      next[wishlistEditSlot] = heroId;
+    }
+    onSetWishlist(next);
+    setWishlistEditSlot(null);
+  };
 
   const retryCost = config.gacha.cost * lastCount;
 
@@ -585,11 +635,45 @@ export default function GachaTab({
 
         <div className="gacha-pity-foot">
           <span>
-            {config.gacha.tenPullGuaranteeSR ? '十连必出至少 1 位 SR 及以上' : ''}
+            {config.gacha.tenPullGuaranteeSR
+              ? `第 ${softPityStart} 抽起 SSR 概率递增 · 100% 心愿不歪`
+              : ''}
           </span>
           <span className="gacha-num">
-            累计已抽 {state.gacha.totalPulls} 次
+            📜 天书符 {state.talismans ?? 0} ｜ 累计 {state.gacha.totalPulls} 抽
           </span>
+        </div>
+      </div>
+
+      {/* 2.5 天罡点将台：5 格 100% 不歪心愿单（主心愿 40% + 4 副心愿各 15%） */}
+      <div className="gacha-wishlist" aria-label="天罡点将台心愿单">
+        <div className="gacha-wishlist-head">
+          <div>
+            <span className="gacha-exchange-seal">心愿</span>
+            <strong className="gacha-wishlist-title">天罡点将台（100% 不歪）</strong>
+          </div>
+          <span className="gacha-wishlist-sub">主位 40% · 副位各 15%</span>
+        </div>
+        <div className="gacha-wishlist-slots">
+          {activeWishlist.map((heroId, idx) => {
+            const hero = heroById.get(heroId);
+            const isMain = idx === 0;
+            return (
+              <button
+                key={`${heroId}-${idx}`}
+                type="button"
+                className={`gacha-wl-slot ${isMain ? 'gacha-wl-main' : ''}`}
+                onClick={() => setWishlistEditSlot(idx)}
+                title="点击更换该槽位心愿天罡"
+              >
+                <span className="gacha-wl-badge">
+                  {isMain ? '主40%' : '副15%'}
+                </span>
+                {hero ? <PickHeroThumb hero={hero} /> : <span>?</span>}
+                <span className="gacha-wl-name">{hero?.name ?? heroId}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -605,27 +689,31 @@ export default function GachaTab({
         <button
           type="button"
           className="gacha-act-btn gacha-act-single"
-          disabled={state.silver < singleCost}
+          disabled={availableCurrency < singleCost}
           onClick={() => triggerPull(1)}
         >
           <span className="gacha-act-title">单抽</span>
-          <span className="gacha-act-cost gacha-num">{singleCost} 银两</span>
+          <span className="gacha-act-cost gacha-num">
+            {usesTalismans ? `📜 ${singleCost} 天书符` : `${singleCost} 银两`}
+          </span>
         </button>
 
         <button
           type="button"
           className="gacha-act-btn gacha-act-ten"
-          disabled={state.silver < tenCost}
+          disabled={availableCurrency < tenCost}
           onClick={() => triggerPull(10)}
         >
-          {config.gacha.tenPullGuaranteeSR && (
-            <span className="gacha-act-ribbon">必出 SR</span>
-          )}
+          <span className="gacha-act-ribbon">
+            {!state.firstTenDone ? '首十连必SSR' : '必出 SR+'}
+          </span>
           <span className="gacha-act-sheen-wrap" aria-hidden="true">
             <span className="gacha-act-sheen" />
           </span>
           <span className="gacha-act-title">十连抽</span>
-          <span className="gacha-act-cost gacha-num">{tenCost} 银两</span>
+          <span className="gacha-act-cost gacha-num">
+            {usesTalismans ? `📜 ${tenCost} 天书符` : `${tenCost} 银两`}
+          </span>
         </button>
       </div>
 
@@ -987,14 +1075,14 @@ export default function GachaTab({
                 <button
                   type="button"
                   className="gacha-modal-btn gacha-modal-btn-main"
-                  disabled={state.silver < retryCost}
+                  disabled={availableCurrency < retryCost}
                   onClick={() => triggerPull(lastCount)}
                 >
                   <span className="gacha-modal-btn-label">
                     {lastCount === 10 ? '再来十连' : '再来一次'}
                   </span>
                   <span className="gacha-modal-btn-cost gacha-num">
-                    {retryCost} 银两
+                    {usesTalismans ? `📜 ${retryCost} 天书符` : `${retryCost} 银两`}
                   </span>
                 </button>
               </div>
@@ -1145,6 +1233,72 @@ export default function GachaTab({
                   </span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 8. 天罡点将台 · 心愿单选将弹窗 */}
+      {wishlistEditSlot !== null && (
+        <div
+          className="modal-backdrop gacha-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="选择心愿天罡"
+          onClick={() => setWishlistEditSlot(null)}
+        >
+          <div
+            className="modal-card gacha-pick-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="gacha-pick-head">
+              <div className="gacha-pick-head-left">
+                <span className="gacha-exchange-seal">心愿</span>
+                <h2 className="gacha-pick-title">
+                  {wishlistEditSlot === 0
+                    ? '设置 1 号主心愿（SSR 命中 40%）'
+                    : `设置 ${wishlistEditSlot + 1} 号副心愿（SSR 命中 15%）`}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="gacha-modal-close"
+                aria-label="关闭心愿选将"
+                onClick={() => setWishlistEditSlot(null)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="gacha-pick-grid">
+              {ssrHeroes.map((hero) => {
+                const slotIdx = activeWishlist.indexOf(hero.id);
+                const isCurrent = slotIdx === wishlistEditSlot;
+                return (
+                  <button
+                    key={hero.id}
+                    type="button"
+                    className={`gacha-pick-item gacha-pick-item-SSR ${
+                      isCurrent ? 'is-selected' : ''
+                    }`}
+                    onClick={() => handlePickWishlistHero(hero.id)}
+                  >
+                    <div className="gacha-pick-media">
+                      <PickHeroThumb hero={hero} />
+                      <span className="gacha-pick-rarity gacha-pick-rarity-SSR">
+                        {hero.faction}
+                      </span>
+                      {slotIdx !== -1 && (
+                        <span className="gacha-pick-own is-owned">
+                          {slotIdx === 0 ? '主位' : `副${slotIdx}`}
+                        </span>
+                      )}
+                    </div>
+                    <div className="gacha-pick-info">
+                      <span className="gacha-pick-name">{hero.name}</span>
+                      <span className="gacha-pick-frag">{hero.role}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
