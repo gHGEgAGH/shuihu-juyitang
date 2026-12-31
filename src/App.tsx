@@ -24,6 +24,7 @@ import {
   autoClimbTower,
   autoEquipBestForHero,
   buyBlackMarketOffer,
+  buyTokenExchangeOffer,
   challengeStage,
   challengeTowerFloor,
   claimAllCodexRewards,
@@ -33,7 +34,9 @@ import {
   claimDailyTask,
   claimPendingIdle,
   claimQuickIdle,
+  claimSevenDayTask,
   claimTowerDailySalary,
+  claimWeeklyMilestone,
   createNewGame,
   DEFAULT_CONFIG,
   DEFAULT_EQUIPMENT,
@@ -78,8 +81,10 @@ import HeroesTab from './ui/HeroesTab.tsx';
 import JuyitangTab from './ui/JuyitangTab.tsx';
 import LoginScreen from './ui/LoginScreen.tsx';
 import OfflineModal from './ui/OfflineModal.tsx';
+import SevenDayModal from './ui/SevenDayModal.tsx';
 import TopBar from './ui/TopBar.tsx';
 import TowerModal from './ui/TowerModal.tsx';
+import WeeklyEventModal from './ui/WeeklyEventModal.tsx';
 
 export default function App() {
   const [registry, setRegistry] = useState<AccountRegistry>(() =>
@@ -97,7 +102,7 @@ export default function App() {
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
   const [activeEconModal, setActiveEconModal] = useState<
-    'tower' | 'chests' | 'daily' | 'convoy' | 'market' | null
+    'tower' | 'chests' | 'sevenday' | 'weekly' | 'daily' | 'convoy' | 'market' | null
   >(null);
   const battleSeqRef = useRef(0);
 
@@ -298,7 +303,38 @@ export default function App() {
       DEFAULT_CONFIG,
       DEFAULT_HEROES,
       DEFAULT_EQUIPMENT,
+      Date.now(),
     );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleClaimSevenDay = useCallback((taskId: string) => {
+    const res = claimSevenDayTask(
+      stateRef.current,
+      taskId,
+      Date.now(),
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleClaimWeekly = useCallback((milestoneId: string) => {
+    const res = claimWeeklyMilestone(
+      stateRef.current,
+      milestoneId,
+      Date.now(),
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleBuyTokenExchange = useCallback((offerId: string) => {
+    const res = buyTokenExchangeOffer(stateRef.current, offerId, Date.now());
     if (res.ok) setState(res.nextState);
     return res;
   }, []);
@@ -656,6 +692,8 @@ export default function App() {
               onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
               onOpenTower={() => setActiveEconModal('tower')}
               onOpenChests={() => setActiveEconModal('chests')}
+              onOpenSevenDay={() => setActiveEconModal('sevenday')}
+              onOpenWeeklyEvent={() => setActiveEconModal('weekly')}
               onOpenDailyTasks={() => {
                 setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));
                 setActiveEconModal('daily');
@@ -799,6 +837,23 @@ export default function App() {
             heroes={DEFAULT_HEROES}
             equipmentDefs={DEFAULT_EQUIPMENT}
             onOpenChest={handleOpenChest}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'sevenday' && (
+          <SevenDayModal
+            state={state}
+            onClaimTask={handleClaimSevenDay}
+            onClose={() => setActiveEconModal(null)}
+          />
+        )}
+
+        {activeEconModal === 'weekly' && (
+          <WeeklyEventModal
+            state={state}
+            onClaimMilestone={handleClaimWeekly}
+            onBuyTokenOffer={handleBuyTokenExchange}
             onClose={() => setActiveEconModal(null)}
           />
         )}

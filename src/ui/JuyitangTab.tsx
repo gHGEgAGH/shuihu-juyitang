@@ -4,6 +4,7 @@ import {
   DEFAULT_ECONOMY_CONFIG,
   getMarketNextRefreshTs,
 } from '../engine/economy.ts';
+import { getWeeklyEventInfo } from '../engine/events.ts';
 import { FORMATION_SLOTS } from '../engine/formation.ts';
 import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import { TOWER_MAX_FLOOR, TOWER_UNLOCK_STAGE } from '../engine/tower.ts';
@@ -13,6 +14,7 @@ import {
   firstClearSilverReward,
   firstClearTalismanDrop,
   getDailyRedDotCount,
+  getEventsRedDotCount,
   getLineupBonds,
   getModeModifiers,
   getStage,
@@ -38,6 +40,8 @@ interface JuyitangTabProps {
   onOpenFormation: (slotIdx?: number) => void;
   onOpenTower?: () => void;
   onOpenChests?: () => void;
+  onOpenSevenDay?: () => void;
+  onOpenWeeklyEvent?: () => void;
   onOpenDailyTasks: () => void;
   onOpenConvoy: () => void;
   onOpenBlackMarket: () => void;
@@ -100,6 +104,8 @@ export default function JuyitangTab({
   onOpenFormation,
   onOpenTower,
   onOpenChests,
+  onOpenSevenDay,
+  onOpenWeeklyEvent,
   onOpenDailyTasks,
   onOpenConvoy,
   onOpenBlackMarket,
@@ -163,6 +169,8 @@ export default function JuyitangTab({
   const towerSalaryDot = isTowerSalaryAvailable(state, now);
   const chestCount = totalChestCount(state.chests);
   const pendingChestCount = totalChestCount(state.pendingChests);
+  const eventDots = getEventsRedDotCount(state, now);
+  const weeklyInfo = getWeeklyEventInfo(now);
   const convoyLeft = Math.max(
     0,
     DEFAULT_ECONOMY_CONFIG.convoy.dailyLimit - (state.economy?.convoyRunsUsed ?? 0),
@@ -208,6 +216,38 @@ export default function JuyitangTab({
           </span>
         </div>
       </div>
+
+      {/* P2-1 庆典活动双入口：7日聚义大礼 + 本地3周循环庆典（含军令兑换坊） */}
+      {(onOpenSevenDay || onOpenWeeklyEvent) && (
+        <div className="event-banner-strip" aria-label="限时庆典活动">
+          {onOpenSevenDay && (
+            <button
+              type="button"
+              className="event-pill-btn event-pill-7d"
+              onClick={onOpenSevenDay}
+            >
+              {eventDots.sevenDay > 0 && (
+                <span className="econ-red-dot">{eventDots.sevenDay}</span>
+              )}
+              <span>🎉 七日聚义大礼</span>
+              <small>D1送心愿 · D7送玉匣</small>
+            </button>
+          )}
+          {onOpenWeeklyEvent && (
+            <button
+              type="button"
+              className="event-pill-btn event-pill-weekly"
+              onClick={onOpenWeeklyEvent}
+            >
+              {eventDots.weekly > 0 && (
+                <span className="econ-red-dot">{eventDots.weekly}</span>
+              )}
+              <span>🏮 {weeklyInfo.theme.name}</span>
+              <small>{weeklyInfo.theme.badge}</small>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 关卡卡片 */}
       <div className={`paper-card stage-card ${stage.isBoss ? 'stage-card-boss' : ''}`}>

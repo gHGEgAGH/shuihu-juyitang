@@ -43,6 +43,19 @@ import {
   type EconomyState,
 } from '../engine/economy.ts';
 import {
+  addWeeklyScore,
+  createInitialWeeklyEventState,
+  effectiveTokenExchangeCost,
+  EVENTS_CONFIG,
+  getAccountDayNumber,
+  getSevenDayMetricValue,
+  getWeeklyEventInfo,
+  syncWeeklyEventState,
+  type EventRewardBundle,
+  type SevenDayProgressSnapshot,
+  type WeeklyEventState,
+} from '../engine/events.ts';
+import {
   autoArrangeLineup,
 } from '../engine/formation.ts';
 import { simulateOffline } from '../engine/offline.ts';
@@ -234,6 +247,14 @@ export interface PlayerState {
   chestRound?: number;
   /** P1-3: 挂机/离线待领取宝箱池（随挂机领取入袋） */
   pendingChests?: ChestBag;
+  /** P2-1: 建号时间戳（用于 7 日聚义大礼逐日解锁；老存档兜底 lastTickTs） */
+  createdAt?: number;
+  /** P2-1: 累计开箱总数（供 7 日任务统计） */
+  chestsOpenedTotal?: number;
+  /** P2-1: 已领取的 7 日聚义大礼任务 ID */
+  sevenDayClaimed?: string[];
+  /** P2-1: 本地 3 周循环庆典进度（按 ISO 周自动切换重置） */
+  weeklyEvent?: WeeklyEventState;
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -439,6 +460,10 @@ export function createNewGame(
     chestPoints: 0,
     chestRound: 1,
     pendingChests: createEmptyChestBag(),
+    createdAt: now,
+    chestsOpenedTotal: 0,
+    sevenDayClaimed: [],
+    weeklyEvent: createInitialWeeklyEventState(now),
   };
 }
 
@@ -1396,6 +1421,7 @@ export function pullGacha(
   rng: () => number = Math.random,
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  now: number = Date.now(),
 ): PullGachaActionResult {
   const usesTalismans = config.gacha.currency === 'talismans';
   const totalCost = config.gacha.cost * count;
@@ -1483,6 +1509,7 @@ export function pullGacha(
       gacha: pullResult.nextState,
       minions: state.minions + addedMinions,
       firstTenDone: state.firstTenDone || applyFirstTenProtection,
+      weeklyEvent: addWeeklyScore(state.weeklyEvent, now, 'gacha_week', count),
     },
     'gacha',
     1,
@@ -2524,6 +2551,7 @@ export function openChestAction(
   config: GameConfig = DEFAULT_CONFIG,
   heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
   equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+  now: number = Date.now(),
 ): OpenChestActionResult {
   const bag = normalizeChestBag(state.chests);
   const owned = bag[tier] ?? 0;
@@ -2598,12 +2626,244 @@ export function openChestAction(
       chests: nextChests,
       chestPoints: outcome.nextPoints,
       chestRound: outcome.nextRound,
+      chestsOpenedTotal: (state.chestsOpenedTotal ?? 0) + outcome.openedCount,
+      weeklyEvent: addWeeklyScore(state.weeklyEvent, now, 'chest_week', outcome.pointsGained),
       roster: nextRoster,
       equipment: addedEquips.length > 0 ? [...state.equipment, ...addedEquips] : state.equipment,
       nextEquipUid,
     },
     outcome,
   };
+}
+
+// =========================================================
+// P2-1: 7 日聚义大礼 + 本地 3 周循环庆典 + 常驻军令兑换坊
+// =========================================================
+
+export interface ClaimEventRewardResult {
+  ok: boolean;
+  nextState: PlayerState;
+  error?: string;
+}
+
+function applyEventRewardBundle(
+  state: PlayerState,
+  bundle: EventRewardBundle,
+  heroes: ReadonlyArray<HeroDef>,
+  equipmentDefs: ReadonlyArray<EquipDef>,
+): PlayerState {
+  const mods = getModeModifiers(state.mode);
+  const stageScale = economyStageSilverScale(state.maxStage, DEFAULT_CONFIG);
+  const addSilver = bundle.silver
+    ? Math.round(bundle.silver * Math.max(1, Math.pow(stageScale, 0.5)) * mods.rewardMult)
+    : 0;
+  const addTokens = bundle.tokens ?? 0;
+  const addTalismans = bundle.talismans ?? 0;
+  let nextChests = normalizeChestBag(state.chests);
+  if (bundle.chestTier && bundle.chestCount && bundle.chestCount > 0) {
+    nextChests = addChests(nextChests, { [bundle.chestTier]: bundle.chestCount });
+  }
+
+  let nextRoster = state.roster;
+  if (bundle.wishlistShards && bundle.wishlistShards > 0) {
+    const targetId =
+      state.gacha.wishlist?.[0] ??
+      state.lineup.find((id) => heroes.find((h) => h.id === id)?.rarity === 'SSR') ??
+      'hero-14';
+    const existing = state.roster[targetId];
+    if (existing) {
+      nextRoster = {
+        ...state.roster,
+        [targetId]: { ...existing, duplicates: existing.duplicates + bundle.wishlistShards },
+      };
+    } else {
+      nextRoster = {
+        ...state.roster,
+        [targetId]: {
+          level: 1,
+          star: 1,
+          duplicates: Math.max(0, bundle.wishlistShards - 1),
+          ascend: 0,
+          equip: createEmptyEquipRefs(),
+        },
+      };
+    }
+  }
+
+  let nextEquipment = state.equipment;
+  let nextEquipUid = state.nextEquipUid;
+  if (bundle.equipQuality) {
+    const candidates = equipmentDefs.filter((e) => e.quality >= bundle.equipQuality!);
+    const picked = candidates[0];
+    if (picked) {
+      nextEquipment = [...state.equipment, { uid: nextEquipUid, defId: picked.id, level: 0 }];
+      nextEquipUid += 1;
+    }
+  }
+
+  return {
+    ...state,
+    silver: state.silver + addSilver,
+    tokens: state.tokens + addTokens,
+    talismans: (state.talismans ?? 0) + addTalismans,
+    chests: nextChests,
+    roster: nextRoster,
+    equipment: nextEquipment,
+    nextEquipUid,
+  };
+}
+
+export function getSevenDaySnapshot(
+  state: PlayerState,
+  now: number = Date.now(),
+): SevenDayProgressSnapshot {
+  const entries = Object.values(state.roster);
+  const maxStar = entries.reduce((m, e) => Math.max(m, e.star), 1);
+  const maxAscend = entries.reduce((m, e) => Math.max(m, e.ascend ?? 0), 0);
+  const created = state.createdAt ?? state.lastTickTs ?? now;
+  return {
+    loginDay: getAccountDayNumber(created, now),
+    maxStage: state.maxStage,
+    towerMaxFloor: state.towerMaxFloor ?? 0,
+    totalPulls: state.gacha.totalPulls,
+    maxStar,
+    maxAscend,
+    convoyBest: state.economy?.convoyBestDamage ?? 0,
+    chestsOpened: state.chestsOpenedTotal ?? 0,
+    ownedHeroes: entries.length,
+  };
+}
+
+export function claimSevenDayTask(
+  state: PlayerState,
+  taskId: string,
+  now: number = Date.now(),
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): ClaimEventRewardResult {
+  const def = EVENTS_CONFIG.sevenDayTasks.find((t) => t.id === taskId);
+  if (!def) return { ok: false, nextState: state, error: '活动任务不存在' };
+  const claimed = state.sevenDayClaimed ?? [];
+  if (claimed.includes(taskId)) {
+    return { ok: false, nextState: state, error: '该奖励已领取' };
+  }
+  const snap = getSevenDaySnapshot(state, now);
+  if (snap.loginDay < def.day) {
+    return { ok: false, nextState: state, error: `建号第 ${def.day} 天才可解锁该任务` };
+  }
+  const curVal = getSevenDayMetricValue(def.metric, snap);
+  if (curVal < def.target) {
+    return {
+      ok: false,
+      nextState: state,
+      error: `尚未达成目标（${curVal}/${def.target}）`,
+    };
+  }
+  const rewarded = applyEventRewardBundle(state, def.reward, heroes, equipmentDefs);
+  return {
+    ok: true,
+    nextState: {
+      ...rewarded,
+      sevenDayClaimed: [...claimed, taskId],
+    },
+  };
+}
+
+export function claimWeeklyMilestone(
+  state: PlayerState,
+  milestoneId: string,
+  now: number = Date.now(),
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): ClaimEventRewardResult {
+  const info = getWeeklyEventInfo(now);
+  const weekly = syncWeeklyEventState(state.weeklyEvent, now);
+  const ms = info.theme.milestones.find((m) => m.id === milestoneId);
+  if (!ms) return { ok: false, nextState: state, error: '本周庆典档位不存在' };
+  if (weekly.claimed.includes(milestoneId)) {
+    return { ok: false, nextState: state, error: '该档位奖励本周已领取' };
+  }
+  if (weekly.score < ms.target) {
+    return {
+      ok: false,
+      nextState: state,
+      error: `积分不足（${weekly.score}/${ms.target}）`,
+    };
+  }
+  const rewarded = applyEventRewardBundle(state, ms.reward, heroes, equipmentDefs);
+  return {
+    ok: true,
+    nextState: {
+      ...rewarded,
+      weeklyEvent: {
+        ...weekly,
+        claimed: [...weekly.claimed, milestoneId],
+      },
+    },
+  };
+}
+
+/** 常驻「军令兑换坊」：满阶玩家将结余军令兑换为银/金/玉宝箱与天书符（鬼市周享 7 折且计周积分） */
+export function buyTokenExchangeOffer(
+  state: PlayerState,
+  offerId: string,
+  now: number = Date.now(),
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+  equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
+): ClaimEventRewardResult {
+  const offer = EVENTS_CONFIG.tokenExchangeShop.find((o) => o.id === offerId);
+  if (!offer) return { ok: false, nextState: state, error: '兑换项不存在' };
+  const weekly = syncWeeklyEventState(state.weeklyEvent, now);
+  const bought = weekly.shopBought[offer.id] ?? 0;
+  if (bought >= offer.weeklyLimit) {
+    return { ok: false, nextState: state, error: '本周限购次数已用完' };
+  }
+  const { cost } = effectiveTokenExchangeCost(offer, now);
+  if (state.tokens < cost) {
+    return { ok: false, nextState: state, error: `军令不足（需 ${cost} 枚）` };
+  }
+  const deducted: PlayerState = { ...state, tokens: state.tokens - cost };
+  const rewarded = applyEventRewardBundle(deducted, offer.reward, heroes, equipmentDefs);
+  const nextWeeklyBase: WeeklyEventState = {
+    ...weekly,
+    shopBought: { ...weekly.shopBought, [offer.id]: bought + 1 },
+  };
+  const nextWeekly = addWeeklyScore(nextWeeklyBase, now, 'market_week', offer.scorePoints);
+  return {
+    ok: true,
+    nextState: {
+      ...rewarded,
+      weeklyEvent: nextWeekly,
+    },
+  };
+}
+
+export function getEventsRedDotCount(
+  state: PlayerState,
+  now: number = Date.now(),
+): { sevenDay: number; weekly: number } {
+  const snap = getSevenDaySnapshot(state, now);
+  const claimed7 = new Set(state.sevenDayClaimed ?? []);
+  let sevenDay = 0;
+  for (const t of EVENTS_CONFIG.sevenDayTasks) {
+    if (
+      t.day <= snap.loginDay &&
+      !claimed7.has(t.id) &&
+      getSevenDayMetricValue(t.metric, snap) >= t.target
+    ) {
+      sevenDay += 1;
+    }
+  }
+
+  const info = getWeeklyEventInfo(now);
+  const weeklyState = syncWeeklyEventState(state.weeklyEvent, now);
+  let weekly = 0;
+  for (const ms of info.theme.milestones) {
+    if (!weeklyState.claimed.includes(ms.id) && weeklyState.score >= ms.target) {
+      weekly += 1;
+    }
+  }
+  return { sevenDay, weekly };
 }
 
 
@@ -2950,6 +3210,7 @@ export function buyBlackMarketOffer(
     roster: nextRoster,
     equipment: nextEquipment,
     nextEquipUid,
+    weeklyEvent: addWeeklyScore(synced.weeklyEvent, now, 'market_week', 25),
     economy: {
       ...econ,
       marketOffers: nextOffers,
@@ -3153,7 +3414,8 @@ export function getNavRedDots(
   const dailyDots = getDailyRedDotCount(state, now);
   const idleReady = pendingIdleAmount(state, now, config) >= 100 ? 1 : 0;
   const chestsReady = totalChestCount(state.chests) > 0 ? 1 : 0;
-  const juyitang = dailyDots + idleReady + chestsReady;
+  const evDots = getEventsRedDotCount(state, now);
+  const juyitang = dailyDots + idleReady + chestsReady + evDots.sevenDay + evDots.weekly;
 
   let heroActionable = 0;
   for (const heroId of state.lineup) {

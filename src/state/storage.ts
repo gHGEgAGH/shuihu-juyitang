@@ -1,5 +1,6 @@
 import { normalizeChestBag, type ChestBag } from '../engine/chests.ts';
 import { createEmptyEquipRefs, EQUIP_ENHANCE_MAX } from '../engine/equipment.ts';
+import type { WeeklyEventState } from '../engine/events.ts';
 import type { AccountMode, EquipInstance, Faction, HeroEquipRefs } from '../engine/types.ts';
 import type { PlayerState, RosterHero } from './gameState.ts';
 import { DEFAULT_CONFIG, MAX_LINEUP_SIZE } from './gameState.ts';
@@ -260,6 +261,33 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   ) {
     return false;
   }
+  if (
+    v.createdAt !== undefined &&
+    (typeof v.createdAt !== 'number' || !Number.isFinite(v.createdAt) || v.createdAt < 0)
+  ) {
+    return false;
+  }
+  if (
+    v.chestsOpenedTotal !== undefined &&
+    (typeof v.chestsOpenedTotal !== 'number' ||
+      !Number.isFinite(v.chestsOpenedTotal) ||
+      v.chestsOpenedTotal < 0)
+  ) {
+    return false;
+  }
+  if (
+    v.sevenDayClaimed !== undefined &&
+    (!Array.isArray(v.sevenDayClaimed) ||
+      !v.sevenDayClaimed.every((id) => typeof id === 'string'))
+  ) {
+    return false;
+  }
+  if (
+    v.weeklyEvent !== undefined &&
+    (typeof v.weeklyEvent !== 'object' || v.weeklyEvent === null || Array.isArray(v.weeklyEvent))
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -332,6 +360,41 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
       chestRound:
         typeof parsed.chestRound === 'number' ? Math.max(1, Math.floor(parsed.chestRound)) : 1,
       pendingChests: normalizeChestBag(parsed.pendingChests as Partial<ChestBag> | undefined),
+      createdAt:
+        typeof parsed.createdAt === 'number' && Number.isFinite(parsed.createdAt)
+          ? parsed.createdAt
+          : base.lastTickTs,
+      chestsOpenedTotal:
+        typeof parsed.chestsOpenedTotal === 'number'
+          ? Math.max(0, Math.floor(parsed.chestsOpenedTotal))
+          : 0,
+      sevenDayClaimed: Array.isArray(parsed.sevenDayClaimed)
+        ? [...(parsed.sevenDayClaimed as string[])]
+        : [],
+      ...(parsed.weeklyEvent && typeof parsed.weeklyEvent === 'object'
+        ? {
+            weeklyEvent: {
+              weekKey: String((parsed.weeklyEvent as Partial<WeeklyEventState>).weekKey ?? ''),
+              score: Math.max(
+                0,
+                Math.floor(Number((parsed.weeklyEvent as Partial<WeeklyEventState>).score ?? 0)),
+              ),
+              claimed: Array.isArray((parsed.weeklyEvent as Partial<WeeklyEventState>).claimed)
+                ? [...((parsed.weeklyEvent as Partial<WeeklyEventState>).claimed as string[])]
+                : [],
+              shopBought:
+                (parsed.weeklyEvent as Partial<WeeklyEventState>).shopBought &&
+                typeof (parsed.weeklyEvent as Partial<WeeklyEventState>).shopBought === 'object'
+                  ? {
+                      ...((parsed.weeklyEvent as Partial<WeeklyEventState>).shopBought as Record<
+                        string,
+                        number
+                      >),
+                    }
+                  : {},
+            },
+          }
+        : {}),
     };
   } catch {
     return null;

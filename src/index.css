@@ -11904,3 +11904,141 @@ button:disabled {
   overflow-y: auto;
   padding-right: 4px;
 }
+
+/* === P2-1: 七日聚义大礼 + 本地3周循环庆典 + 军令兑换坊 === */
+.event-banner-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.event-pill-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 162, 76, 0.45);
+  background: linear-gradient(135deg, rgba(212, 162, 76, 0.16), rgba(32, 26, 22, 0.78));
+  color: #f6e9cc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.event-pill-btn small {
+  font-size: 10px;
+  font-weight: 400;
+  color: rgba(246, 233, 204, 0.75);
+}
+
+.event-pill-weekly {
+  border-color: rgba(155, 126, 216, 0.55);
+  background: linear-gradient(135deg, rgba(155, 126, 216, 0.18), rgba(32, 26, 22, 0.78));
+}
+
+.event-modal-card {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.seven-day-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.seven-day-tab {
+  position: relative;
+  padding: 6px 2px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6d8bd;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.seven-day-tab.active {
+  background: rgba(212, 162, 76, 0.28);
+  border-color: rgba(255, 215, 122, 0.75);
+  color: #fff3d1;
+  font-weight: 700;
+}
+
+.seven-day-tab.locked {
+  opacity: 0.5;
+}
+
+.seven-day-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5959;
+}
+
+.weekly-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #ffe399;
+  background: rgba(212, 162, 76, 0.24);
+  border: 1px solid rgba(255, 215, 122, 0.5);
+  vertical-align: middle;
+}
+
+.weekly-hero-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(155, 126, 216, 0.35);
+  margin-bottom: 10px;
+}
+
+.weekly-hero-banner p {
+  margin: 0 0 8px;
+}
+
+.token-shop-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.token-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.token-shop-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 162, 76, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.token-shop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.token-shop-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+}
