@@ -154,6 +154,8 @@ export interface GameConfig {
   stageGrowth: number;
   bossMult: number;
   idlePerMinPerStage: number;
+  idleFormulaMode?: 'linear' | 'exp';
+  endlessStages?: boolean;
   offlineCapHours: number;
   gacha: GachaConfig;
   starUpCost: Record<string, StarUpCostEntry>;
@@ -174,8 +176,13 @@ export interface StageDef {
   id: number;
   chapter: string;
   name: string;
+  bg?: string;
   enemies: StageEnemyDef[];
   isBoss: boolean;
+  isElite?: boolean;
+  cycle?: number;
+  affix?: string;
+  targetPower?: number;
   stageScale?: number;
 }
 
@@ -290,6 +297,10 @@ export interface OfflineAutoPushReport {
   clearedStages: number[];
   /** 战斗首通战利品（银两） */
   battleSilver: number;
+  /** 离线首通获得军令 */
+  battleTokens?: number;
+  /** 离线首通获得天书符 */
+  battleTalismans?: number;
   /** 停止自动闯关的原因 */
   stoppedReason: 'time' | 'stuck' | 'all_cleared' | 'battle_cap';
 }
@@ -304,6 +315,10 @@ export interface OfflineSettleResult {
   idleSilver: number;
   /** 自动闯关战利品（银两） */
   battleSilver: number;
+  /** 离线首通获得军令 */
+  battleTokens?: number;
+  /** 离线首通获得天书符 */
+  battleTalismans?: number;
   /** 离线自动闯关战报；离线时长不足以打完一场或未上阵时为 null */
   push: OfflineAutoPushReport | null;
 }

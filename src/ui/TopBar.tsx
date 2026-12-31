@@ -10,6 +10,7 @@ interface TopBarProps {
   bondBonusPct: number;
   maxStage: number;
   totalStages: number;
+  endlessStages?: boolean;
   accountName?: string;
   accountFaction?: string;
   accountMode?: AccountMode;
@@ -38,13 +39,14 @@ export default function TopBar({
   bondBonusPct,
   maxStage,
   totalStages,
+  endlessStages = true,
   accountName,
   accountFaction,
   accountMode = 'normal',
   onSwitchAccount,
 }: TopBarProps) {
-  const currentStage = Math.min(totalStages, maxStage + 1);
-  const allCleared = maxStage >= totalStages;
+  const currentStage = endlessStages ? maxStage + 1 : Math.min(totalStages, maxStage + 1);
+  const allCleared = !endlessStages && maxStage >= totalStages;
 
   const displayPower = useAnimatedNumber(power, POWER_TWEEN_MS);
   const displaySilver = useAnimatedNumber(silver, SILVER_TWEEN_MS);
@@ -160,9 +162,11 @@ export default function TopBar({
             )}
           </div>
           <div className="stage-pill">
-            {allCleared
-              ? `已全通 ${totalStages}/${totalStages} 关`
-              : `当前进度：第 ${currentStage} 关 / ${totalStages}`}
+            {endlessStages
+              ? `当前征途：第 ${currentStage} 关（已克 ${maxStage} 关）`
+              : allCleared
+                ? `已全通 ${totalStages}/${totalStages} 关`
+                : `当前进度：第 ${currentStage} 关 / ${totalStages}`}
           </div>
         </div>
       </div>

@@ -104,7 +104,9 @@
   "stageGrowth": 1.04,
   "bossMult": 1.5,
   "idlePerMinPerStage": 0.4,
-  "offlineCapHours": 0,
+  "idleFormulaMode": "exp",
+  "endlessStages": true,
+  "offlineCapHours": 8,
   "gacha": {
     "currency": "talismans",
     "cost": 1,

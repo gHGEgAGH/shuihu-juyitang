@@ -1,7 +1,13 @@
 import { DEFAULT_EQUIPMENT } from '../data/equipment.ts';
 import { simulateBattle } from './battle.ts';
 import { equipBonusOf } from './equipment.ts';
-import { buildAllyTeam, buildStageEnemies, idleIncome } from './progress.ts';
+import {
+  buildAllyTeam,
+  buildStageEnemies,
+  firstClearSilverReward,
+  idleIncome,
+} from './progress.ts';
+import { getStage } from './stages.ts';
 import type {
   EquipDef,
   EquipInstance,
@@ -17,8 +23,8 @@ import type {
 export const BATTLE_LOG_STEP_MS = 240;
 /** 单次离线结算最多模拟的战斗场次（防止超长离线拖慢主线程） */
 export const MAX_OFFLINE_BATTLES = 300;
-/** 同一关连续失败达到上限后停止自动闯关，剩余时间转为挂机 */
-export const MAX_CONSECUTIVE_LOSSES = 50;
+/** 同一关连续失败达到上限后停止自动闯关，剩余时间转为挂机（P1-1 压降至 10 防止无尽模式卡顿） */
+export const MAX_CONSECUTIVE_LOSSES = 10;
 
 export interface OfflinePushState {
   /** 已通关关卡数，0 表示已解锁第 1 关 */
@@ -45,6 +51,8 @@ export interface OfflineOutcome {
   capped: boolean;
   idleSilver: number;
   battleSilver: number;
+  battleTokens: number;
+  battleTalismans: number;
   /** 离线自动闯关推进后的已通关关卡数 */
   maxStage: number;
   push: OfflineAutoPushReport | null;
@@ -110,6 +118,8 @@ export function simulateOffline(
   let wins = 0;
   let losses = 0;
   let battleSilver = 0;
+  let battleTokens = 0;
+  let battleTalismans = 0;
   let consecutiveLosses = 0;
   const clearedStages: number[] = [];
   let stoppedReason: OfflineAutoPushReport['stoppedReason'] = 'time';
@@ -125,10 +135,12 @@ export function simulateOffline(
     idleSilver += idleIncome(Math.max(1, stage), minutes, config);
   };
 
+  const isEndless = config.endlessStages === true;
+  const earlyTalismans: Record<number, number> = { 1: 5, 3: 5, 5: 10, 10: 10, 20: 8, 30: 10 };
   const allyUnits = buildOfflineAllyTeam(state, config, heroes, equipmentDefs);
   if (allyUnits && effectiveMs > 0) {
     while (cursor < effectiveMs) {
-      if (stage >= stages.length) {
+      if (!isEndless && stage >= stages.length) {
         stoppedReason = 'all_cleared';
         break;
       }
@@ -140,7 +152,9 @@ export function simulateOffline(
         stoppedReason = 'stuck';
         break;
       }
-      const frontier = stages.find((s) => s.id === stage + 1);
+      const frontier = isEndless
+        ? getStage(stage + 1, stages, heroes)
+        : stages.find((s) => s.id === stage + 1);
       if (!frontier) {
         stoppedReason = 'all_cleared';
         break;
@@ -160,7 +174,11 @@ export function simulateOffline(
         consecutiveLosses = 0;
         stage = frontier.id;
         clearedStages.push(frontier.id);
-        battleSilver += 30 * frontier.id;
+        battleSilver += firstClearSilverReward(frontier.id, frontier.isBoss, config);
+        battleTokens += frontier.isBoss
+          ? (config.stageDrop?.tokenFirstBoss ?? 3)
+          : (config.stageDrop?.tokenFirstNormal ?? 1);
+        battleTalismans += earlyTalismans[frontier.id] ?? (frontier.isBoss ? 8 : 0);
       } else {
         losses += 1;
         consecutiveLosses += 1;
@@ -180,6 +198,8 @@ export function simulateOffline(
           losses,
           clearedStages,
           battleSilver,
+          battleTokens,
+          battleTalismans,
           stoppedReason,
         }
       : null;
@@ -190,6 +210,8 @@ export function simulateOffline(
     capped,
     idleSilver,
     battleSilver,
+    battleTokens,
+    battleTalismans,
     maxStage: stage,
     push,
   };

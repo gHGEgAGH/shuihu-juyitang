@@ -17,6 +17,7 @@ import {
   createInitialEconomyState,
   DEFAULT_ECONOMY_CONFIG,
   generateBlackMarketOffers,
+  getDayKey,
   simulateConvoyBattle,
   smeltEquipValue,
   syncEconomyClock,
@@ -39,15 +40,18 @@ import {
   buildStageEnemies,
   calcPower,
   canStarUp,
+  firstClearSilverReward,
   gachaPull,
   heroFinalStats,
   idleIncome,
+  idleRatePerMin,
   levelCapFor,
   resolveDefaultWishlist,
   sanitizeWishlist,
   starUp,
   starUpCost,
 } from '../engine/progress.ts';
+import { getStage, targetStageEnemyPower } from '../engine/stages.ts';
 import type {
   AccountMode,
   AscendCostEntry,
@@ -80,9 +84,13 @@ export {
   enhanceEquipCost,
   equipBonusOf,
   equipInstanceBonus,
+  firstClearSilverReward,
+  getStage,
+  idleRatePerMin,
   levelCapFor,
   resolveDefaultWishlist,
   sanitizeWishlist,
+  targetStageEnemyPower,
 };
 
 export const STARTER_HERO_IDS = [
@@ -187,6 +195,8 @@ export interface PlayerState {
   firstTenDone?: boolean;
   /** 已领取图鉴奖励的好汉 heroId 或里程碑 ID */
   codexClaimed?: string[];
+  /** 每日免费急行军（2 小时挂机）已使用的日期键（YYYY-MM-DD） */
+  quickIdleUsedDay?: string;
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -1571,8 +1581,11 @@ export function challengeStage(
   equipmentDefs: ReadonlyArray<EquipDef> = DEFAULT_EQUIPMENT,
   dropRng: () => number = rng,
 ): ChallengeStageResult {
-  const stage = stages.find((s) => s.id === stageId);
-  if (!stage) {
+  const isEndless = config.endlessStages === true;
+  const stage = isEndless
+    ? getStage(stageId, stages, heroes)
+    : stages.find((s) => s.id === stageId);
+  if (!stage || stageId < 1) {
     throw new Error(`无效关卡：第 ${stageId} 关不存在`);
   }
   if (stageId > state.maxStage + 1) {
@@ -1604,13 +1617,16 @@ export function challengeStage(
 
   const won = result.winner === 'ally';
   const isFirstClear = won && stageId === state.maxStage + 1;
-  const isFrontierAttempt = stageId === state.maxStage + 1 || state.maxStage >= stages.length;
+  const isFrontierAttempt =
+    stageId === state.maxStage + 1 || (!isEndless && state.maxStage >= stages.length);
   const mods = getModeModifiers(state.mode);
   // P0-5 拍板铁律：重复刷已通关主线关，银两、军令、装备、天书符全部为 0 收益（仅作演武复盘）
-  const baseSilver = isFirstClear ? 30 * stageId : 0;
+  const baseSilver = isFirstClear ? firstClearSilverReward(stageId, stage.isBoss, config) : 0;
   const rewardSilver = Math.round(baseSilver * mods.rewardMult);
   const nextMaxStage = isFirstClear
-    ? Math.min(stages.length, state.maxStage + 1)
+    ? isEndless
+      ? state.maxStage + 1
+      : Math.min(stages.length, state.maxStage + 1)
     : state.maxStage;
 
   let dropTokens = 0;
@@ -1628,7 +1644,7 @@ export function challengeStage(
 
     const equipChance = dropCfg?.equipFirstChance ?? 0.2;
     if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
-      const chapterKey = String(getStageChapterNumber(stageId));
+      const chapterKey = String(Math.min(3, getStageChapterNumber(stageId)));
       const weights =
         dropCfg?.chapterWeights?.[chapterKey] ??
         DEFAULT_CHAPTER_WEIGHTS[chapterKey] ??
@@ -2027,6 +2043,8 @@ export function settleOffline(
     ...state,
     maxStage: outcome.maxStage,
     pendingIdle: state.pendingIdle + total,
+    tokens: state.tokens + outcome.battleTokens,
+    talismans: (state.talismans ?? 0) + outcome.battleTalismans,
     lastTickTs: Math.max(state.lastTickTs, now),
   };
   return {
@@ -2038,6 +2056,8 @@ export function settleOffline(
       silver: Math.floor(total),
       idleSilver: Math.floor(scaledIdle),
       battleSilver: scaledBattle,
+      battleTokens: outcome.battleTokens,
+      battleTalismans: outcome.battleTalismans,
       push: outcome.push ? { ...outcome.push, battleSilver: scaledBattle } : null,
     },
   };
@@ -2058,6 +2078,50 @@ export function claimPendingIdle(
     lastTickTs: Math.max(state.lastTickTs, now),
   };
   return { nextState, claimed };
+}
+
+export interface QuickIdleResult {
+  ok: boolean;
+  nextState: PlayerState;
+  silverGained: number;
+  error?: string;
+}
+
+export const QUICK_IDLE_MINUTES = 120;
+
+export function isQuickIdleAvailable(state: PlayerState, now: number = Date.now()): boolean {
+  return state.quickIdleUsedDay !== getDayKey(now);
+}
+
+/** P1-1：每日 1 次免费「急行军」，立即领取 2 小时挂机银两（体验服 ×5） */
+export function claimQuickIdle(
+  state: PlayerState,
+  now: number = Date.now(),
+  config: GameConfig = DEFAULT_CONFIG,
+): QuickIdleResult {
+  const dayKey = getDayKey(now);
+  if (state.quickIdleUsedDay === dayKey) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      error: '今日免费急行军已使用，明日零点重置',
+    };
+  }
+  const mods = getModeModifiers(state.mode);
+  const silverGained = Math.max(
+    1,
+    Math.floor(idleIncome(Math.max(1, state.maxStage), QUICK_IDLE_MINUTES, config) * mods.idleMult),
+  );
+  return {
+    ok: true,
+    nextState: {
+      ...state,
+      silver: state.silver + silverGained,
+      quickIdleUsedDay: dayKey,
+    },
+    silverGained,
+  };
 }
 
 

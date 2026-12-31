@@ -9,6 +9,7 @@ import {
   canStarUp,
   gachaPull,
   idleIncome,
+  idleRatePerMin,
   levelStats,
   offlineSettle,
   starUp,
@@ -150,29 +151,33 @@ test('starUpCost, canStarUp, and starUp enforce requirements up to 20★ max sta
   assert.equal(step3.star, 3);
 });
 
-test('idleIncome and offlineSettle respect rate with no offline cap', () => {
-  assert.equal(idleIncome(10, 60, config), 240);
-  assert.equal(idleIncome(1, 5, config), 2);
+test('idleIncome and offlineSettle apply exponential rate and 8h offline cap', () => {
+  // P1-1 exp formula: S1 = 4/min, S5 = 13/min, S10 = 24/min
+  assert.equal(idleRatePerMin(1, config), 4);
+  assert.equal(idleRatePerMin(5, config), 13);
+  assert.equal(idleRatePerMin(10, config), 24);
+  assert.equal(idleIncome(10, 60, config), 24 * 60);
+  assert.equal(idleIncome(1, 5, config), 4 * 5);
 
   const t0 = 1_700_000_000_000;
-  // 2 hours = 120 min, stage 5 -> 5 * 120 * 0.4 = 240 silver
+  // 2 hours = 120 min, stage 5 -> 13 * 120 = 1560 silver
   const twoHours = offlineSettle(t0, t0 + 2 * 3600 * 1000, 5, config);
   assert.equal(twoHours.capped, false);
   assert.equal(twoHours.effectiveMinutes, 120);
-  assert.equal(twoHours.silver, 240);
+  assert.equal(twoHours.silver, 13 * 120);
 
-  // 12 hours is NOT capped (offlineCapHours <= 0 means unlimited): stage 5 -> 5 * 720 * 0.4 = 1440
+  // 12 hours is capped at 8 hours (480 min) under default P1-1 config
   const twelveHours = offlineSettle(t0, t0 + 12 * 3600 * 1000, 5, config);
-  assert.equal(twelveHours.capped, false);
-  assert.equal(twelveHours.effectiveMinutes, 720);
-  assert.equal(twelveHours.silver, 1440);
+  assert.equal(twelveHours.capped, true);
+  assert.equal(twelveHours.effectiveMinutes, 480);
+  assert.equal(twelveHours.silver, 13 * 480);
 
-  // Positive cap still works when configured explicitly
-  const cappedConfig = { ...config, offlineCapHours: 8 };
-  const cappedRes = offlineSettle(t0, t0 + 12 * 3600 * 1000, 5, cappedConfig);
-  assert.equal(cappedRes.capped, true);
-  assert.equal(cappedRes.effectiveMinutes, 480);
-  assert.equal(cappedRes.silver, 960);
+  // Unlimited mode still works when offlineCapHours <= 0
+  const unlimitedConfig = { ...config, offlineCapHours: 0 };
+  const unlimRes = offlineSettle(t0, t0 + 12 * 3600 * 1000, 5, unlimitedConfig);
+  assert.equal(unlimRes.capped, false);
+  assert.equal(unlimRes.effectiveMinutes, 720);
+  assert.equal(unlimRes.silver, 13 * 720);
 
   // Negative elapsed time yields 0
   const backInTime = offlineSettle(t0, t0 - 60000, 10, config);

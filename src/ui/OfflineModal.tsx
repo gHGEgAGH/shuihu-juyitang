@@ -56,7 +56,7 @@ export default function OfflineModal({
 
         {capHours > 0 && settle.capped && (
           <p className="offline-cap-note">
-            ? 离线时长已达 {capHours} 小时上限，记得常回聚义堂点卯！
+            ⏳ 离线时长已达 {capHours} 小时封顶上限，记得常回聚义堂收菜点卯！
           </p>
         )}
 
@@ -83,7 +83,11 @@ export default function OfflineModal({
             )}
             <div className="offline-report-row">
               <span>战利品</span>
-              <strong>+{push.battleSilver.toLocaleString()} 两</strong>
+              <strong>
+                +{push.battleSilver.toLocaleString()} 两
+                {(settle.battleTokens ?? 0) > 0 ? ` · 🎖️+${settle.battleTokens}` : ''}
+                {(settle.battleTalismans ?? 0) > 0 ? ` · 📜+${settle.battleTalismans}` : ''}
+              </strong>
             </div>
             {stopNote && <div className="offline-report-note">{stopNote}</div>}
           </div>

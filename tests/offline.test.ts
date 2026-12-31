@@ -10,7 +10,7 @@ import {
   simulateOffline,
   type OfflinePushState,
 } from '../src/engine/offline.ts';
-import { idleIncome } from '../src/engine/progress.ts';
+import { firstClearSilverReward, idleIncome } from '../src/engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 
 const config = configRaw as GameConfig;
@@ -71,8 +71,8 @@ test('simulateOffline: 离线不足一场战斗时长时不推进关卡，只结
   assertClose(outcome.idleSilver, idleIncome(1, 1000 / 60000, config));
 });
 
-test('simulateOffline: 自动闯关按正常速度逐关推进（不跳关），战利品=30×关卡', () => {
-  // Lv10 1★ 初始阵容：2 小时离线可实打实推进十几关，随后卡关
+test('simulateOffline: 自动闯关按正常速度逐关推进（不跳关），战利品按首通指数公式结算', () => {
+  // Lv10 1★ 初始阵容：2 小时离线可实打实推进若干关，随后卡关
   const s = makeState({ roster: rosterOf(10, 1) });
   const twoHours = s.lastTickTs + 2 * 3600 * 1000;
   const outcome = simulateOffline(s, twoHours, config, heroes, stages, mulberry32(20261226));
@@ -91,7 +91,7 @@ test('simulateOffline: 自动闯关按正常速度逐关推进（不跳关），
   assert.equal(outcome.maxStage, push.endStage);
   assert.equal(
     push.battleSilver,
-    push.clearedStages.reduce((acc, id) => acc + 30 * id, 0),
+    push.clearedStages.reduce((acc, id) => acc + firstClearSilverReward(id, id % 10 === 0, config), 0),
   );
 
   // 离线时长全部计入挂机，且随着关卡推进，平均收益高于第 1 关速率
@@ -99,12 +99,13 @@ test('simulateOffline: 自动闯关按正常速度逐关推进（不跳关），
   assert.ok(outcome.idleSilver > idleIncome(1, 120, config));
 });
 
-test('simulateOffline: 满级阵容可离线推到通关全部关卡（走真实战斗，每关 1 胜）', () => {
+test('simulateOffline: 有限模式满级可全通 30 关；无尽模式强队可越过第 30 关继续推进', () => {
+  const finiteCfg: GameConfig = { ...config, endlessStages: false };
   const s = makeState({ roster: rosterOf(60, 5) });
   const outcome = simulateOffline(
     s,
     s.lastTickTs + 2 * 3600 * 1000,
-    config,
+    finiteCfg,
     heroes,
     stages,
     mulberry32(99),
@@ -124,8 +125,19 @@ test('simulateOffline: 满级阵容可离线推到通关全部关卡（走真实
   );
   assert.equal(
     push.battleSilver,
-    stages.reduce((acc, st) => acc + 30 * st.id, 0),
+    stages.reduce((acc, st) => acc + firstClearSilverReward(st.id, st.isBoss, finiteCfg), 0),
   );
+
+  // 无尽模式下直接推进突破第 30 关
+  const endlessOut = simulateOffline(
+    s,
+    s.lastTickTs + 2 * 3600 * 1000,
+    config,
+    heroes,
+    stages,
+    mulberry32(99),
+  );
+  assert.ok(endlessOut.maxStage > 30, `endless offline push should surpass S30 (got ${endlessOut.maxStage})`);
 });
 
 test('simulateOffline: 同一随机种子结果可复现', () => {
@@ -190,14 +202,15 @@ test('simulateOffline: 打不过的关卡反复重试，连续失败达上限后
   assertClose(outcome.idleSilver, idleIncome(29, 360, config), 1e-3);
 });
 
-test('simulateOffline: 通关全部关卡后不再模拟战斗，只挂机；未上阵同样只挂机', () => {
+test('simulateOffline: 有限模式通关全部关卡后不再模拟战斗，只挂机；未上阵同样只挂机', () => {
   const now = T0 + 3600 * 1000;
+  const finiteCfg: GameConfig = { ...config, endlessStages: false };
 
   const cleared = makeState({ maxStage: stages.length });
-  const done = simulateOffline(cleared, now, config, heroes, stages, mulberry32(9));
+  const done = simulateOffline(cleared, now, finiteCfg, heroes, stages, mulberry32(9));
   assert.equal(done.push, null);
   assert.equal(done.maxStage, stages.length);
-  assertClose(done.idleSilver, idleIncome(stages.length, 60, config));
+  assertClose(done.idleSilver, idleIncome(stages.length, 60, finiteCfg));
 
   const empty = makeState({ lineup: [] });
   const noLineup = simulateOffline(empty, now, config, heroes, stages, mulberry32(9));
@@ -206,9 +219,9 @@ test('simulateOffline: 通关全部关卡后不再模拟战斗，只挂机；未
   assertClose(noLineup.idleSilver, idleIncome(1, 60, config));
 });
 
-test('simulateOffline: 单次自动闯关场次有上限，剩余时间转挂机', () => {
+test('simulateOffline: 单次自动闯关场次有上限，8h 封顶兜住离线时长', () => {
   const s = makeState();
-  // 离线 24 小时：场次上限必须兜住模拟量
+  // 离线 24 小时：受 8h 封顶与场次上限双重保护
   const outcome = simulateOffline(
     s,
     s.lastTickTs + 24 * 3600 * 1000,
@@ -223,7 +236,8 @@ test('simulateOffline: 单次自动闯关场次有上限，剩余时间转挂机
   assert.ok(
     ['time', 'stuck', 'all_cleared', 'battle_cap'].includes(push.stoppedReason),
   );
-  assertClose(outcome.effectiveMinutes, 24 * 60);
+  assert.equal(outcome.capped, true);
+  assertClose(outcome.effectiveMinutes, 8 * 60);
 });
 
 test('simulateOffline: offlineCapHours>0 时超出封顶的时长不产出任何收益', () => {

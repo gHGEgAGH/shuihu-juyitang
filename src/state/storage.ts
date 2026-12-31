@@ -221,6 +221,9 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   ) {
     return false;
   }
+  if (v.quickIdleUsedDay !== undefined && typeof v.quickIdleUsedDay !== 'string') {
+    return false;
+  }
   return true;
 }
 
@@ -279,6 +282,9 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
       codexClaimed: Array.isArray(parsed.codexClaimed)
         ? [...(parsed.codexClaimed as string[])]
         : [],
+      ...(typeof parsed.quickIdleUsedDay === 'string'
+        ? { quickIdleUsedDay: parsed.quickIdleUsedDay }
+        : {}),
     };
   } catch {
     return null;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import configRaw from '../src/data/config.json' with { type: 'json' };
 import heroesRaw from '../src/data/heroes.json' with { type: 'json' };
 import stagesRaw from '../src/data/stages.json' with { type: 'json' };
-import { calcPower, levelStats } from '../src/engine/progress.ts';
+import { calcPower, firstClearSilverReward, idleRatePerMin, levelStats } from '../src/engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../src/engine/types.ts';
 import {
   challengeStage,
@@ -279,10 +279,11 @@ test('challengeStage advances maxStage on first clear, grants 0 silver/drops on 
 
   assert.equal(firstRun.result.winner, 'ally');
   assert.equal(firstRun.isFirstClear, true);
-  assert.equal(firstRun.rewardSilver, 30);
+  const expectedS1 = firstClearSilverReward(1, false, config);
+  assert.equal(firstRun.rewardSilver, expectedS1);
   assert.equal(firstRun.drop.talismans, 5);
   assert.equal(firstRun.nextState.maxStage, 1);
-  assert.equal(firstRun.nextState.silver, INITIAL_SILVER + 30);
+  assert.equal(firstRun.nextState.silver, INITIAL_SILVER + expectedS1);
   assert.equal(firstRun.nextState.talismans, s0.talismans + 5);
   // 挑战不再重置挂机计时锚点（回归：以前会被清零）
   assert.equal(firstRun.nextState.lastTickTs, s0.lastTickTs);
@@ -331,30 +332,30 @@ test('challengeStage defeat grants 0 silver and does not advance maxStage', () =
   assert.equal(lossRun.nextState.lastTickTs, s.lastTickTs);
 });
 
-test('collectIdle uses stage >= 1 when maxStage=0, has no offline cap, and accrues into pendingIdle (not silver)', () => {
+test('collectIdle uses stage >= 1 when maxStage=0, enforces 8h offline cap, and accrues into pendingIdle (not silver)', () => {
   const t0 = 1_700_000_000_000;
-  const s0 = createNewGame(t0); // maxStage = 0 -> treated as stage 1
+  const s0 = createNewGame(t0); // maxStage = 0 -> treated as stage 1 (4/min)
 
-  // 12 hours elapsed -> no cap (720 min); stage 1 * 720 * 0.4 = 288 silver
+  // 12 hours elapsed -> capped at 8h (480 min); stage 1 * 4/min * 480 = 1920 silver
   const t12h = t0 + 12 * 3600 * 1000;
   const settled = collectIdle(s0, t12h, undefined, config);
 
-  assert.equal(settled.settle.capped, false);
-  assert.equal(settled.settle.effectiveMinutes, 720);
-  assert.equal(settled.settle.silver, 288);
+  assert.equal(settled.settle.capped, true);
+  assert.equal(settled.settle.effectiveMinutes, 480);
+  assert.equal(settled.settle.silver, idleRatePerMin(1, config) * 480);
   // 收益进待领取池，silver 不自动增加
   assert.equal(settled.nextState.silver, INITIAL_SILVER);
-  assert.equal(settled.nextState.pendingIdle, 288);
+  assert.equal(settled.nextState.pendingIdle, idleRatePerMin(1, config) * 480);
   assert.equal(settled.nextState.lastTickTs, t12h);
 
-  // Higher maxStage (e.g. stage 10) over 2 hours = 120 min -> 10 * 120 * 0.4 = 480 silver
+  // Higher maxStage (stage 10 -> 24/min) over 2 hours = 120 min -> 2880 silver
   const s10 = { ...s0, maxStage: 10 };
   const t2h = t0 + 2 * 3600 * 1000;
   const settled10 = collectIdle(s10, t2h, undefined, config);
   assert.equal(settled10.settle.capped, false);
-  assert.equal(settled10.settle.silver, 480);
+  assert.equal(settled10.settle.silver, idleRatePerMin(10, config) * 120);
   assert.equal(settled10.nextState.silver, INITIAL_SILVER);
-  assert.equal(settled10.nextState.pendingIdle, 480);
+  assert.equal(settled10.nextState.pendingIdle, idleRatePerMin(10, config) * 120);
 });
 
 test('pendingIdleAmount includes live accrual and claimPendingIdle credits silver only when claimed', () => {
@@ -364,25 +365,26 @@ test('pendingIdleAmount includes live accrual and claimPendingIdle credits silve
   // 0 elapsed -> 0 pending
   assert.equal(pendingIdleAmount(s0, t0, config), 0);
 
-  // 30 min live -> 10 * 30 * 0.4 = 120
+  // 30 min live -> 24 * 30 = 720
+  const expected30m = idleRatePerMin(10, config) * 30;
   const t30m = t0 + 30 * 60 * 1000;
-  assert.equal(pendingIdleAmount(s0, t30m, config), 120);
+  assert.equal(pendingIdleAmount(s0, t30m, config), expected30m);
   // 仅仅查看不会改动存档
   assert.equal(s0.silver, INITIAL_SILVER);
   assert.equal(s0.pendingIdle, 0);
 
   const claimed = claimPendingIdle(s0, t30m, config);
-  assert.equal(claimed.claimed, 120);
-  assert.equal(claimed.nextState.silver, INITIAL_SILVER + 120);
+  assert.equal(claimed.claimed, expected30m);
+  assert.equal(claimed.nextState.silver, INITIAL_SILVER + expected30m);
   assert.equal(claimed.nextState.pendingIdle, 0);
   assert.equal(claimed.nextState.lastTickTs, t30m);
 
   // 没有可领时：claimed=0，不误动 silver/lastTickTs
   const again = claimPendingIdle(claimed.nextState, t30m, config);
   assert.equal(again.claimed, 0);
-  assert.equal(again.nextState.silver, INITIAL_SILVER + 120);
-  // 分段累积不丢小数：不足 1 两的零头留在 pendingIdle 里继续累积
-  const tiny = claimPendingIdle(claimed.nextState, t30m + 5 * 1000, config);
+  assert.equal(again.nextState.silver, INITIAL_SILVER + expected30m);
+  // 分段累积不丢小数：不足 1 两的零头留在 pendingIdle 里继续累积（1 秒 = 0.4 两）
+  const tiny = claimPendingIdle(claimed.nextState, t30m + 1000, config);
   assert.equal(tiny.claimed, 0);
   assert.ok(tiny.nextState.pendingIdle > 0);
 });
@@ -414,7 +416,7 @@ test('settleOffline auto-pushes stages with real battles and parks all gains int
   assert.equal(nextState.maxStage, push.endStage);
   assert.equal(
     push.battleSilver,
-    push.clearedStages.reduce((acc, id) => acc + 30 * id, 0),
+    push.clearedStages.reduce((acc, id) => acc + firstClearSilverReward(id, id % 10 === 0, config), 0),
   );
   // 收益全部进待领取池，silver 不自动入账
   assert.equal(nextState.silver, INITIAL_SILVER);

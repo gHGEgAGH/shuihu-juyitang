@@ -8,11 +8,16 @@ import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import {
+  firstClearSilverReward,
   firstClearTalismanDrop,
   getDailyRedDotCount,
   getLineupBonds,
   getModeModifiers,
+  getStage,
+  isQuickIdleAvailable,
   pendingIdleAmount,
+  QUICK_IDLE_MINUTES,
+  targetStageEnemyPower,
 } from '../state/gameState.ts';
 import { heroAuraVars, isHoloStar } from './heroAura.ts';
 import { DEFAULT_STAGE_BG, resolveStageBg, stageBgUrl } from './stageBg.ts';
@@ -26,6 +31,7 @@ interface JuyitangTabProps {
   onSelectStage: (stageId: number) => void;
   onChallenge: (stageId: number) => void;
   onManualCollectIdle: () => void;
+  onClaimQuickIdle?: () => { ok: boolean; silverGained: number; error?: string };
   onOpenFormation: (slotIdx?: number) => void;
   onOpenDailyTasks: () => void;
   onOpenConvoy: () => void;
@@ -85,6 +91,7 @@ export default function JuyitangTab({
   onSelectStage,
   onChallenge,
   onManualCollectIdle,
+  onClaimQuickIdle,
   onOpenFormation,
   onOpenDailyTasks,
   onOpenConvoy,
@@ -93,34 +100,55 @@ export default function JuyitangTab({
   const [now, setNow] = useState(() => Date.now());
   const [showFormations, setShowFormations] = useState(false);
   const [bannerBgFailed, setBannerBgFailed] = useState(false);
+  const [quickToast, setQuickToast] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!quickToast) return;
+    const t = window.setTimeout(() => setQuickToast(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [quickToast]);
+
   const heroMap = new Map(heroes.map((h) => [h.id, h]));
-  const maxUnlockedStage = Math.min(stages.length, state.maxStage + 1);
+  const isEndless = config.endlessStages === true;
+  const maxUnlockedStage = isEndless
+    ? state.maxStage + 1
+    : Math.min(stages.length, state.maxStage + 1);
   const clampedStageId = Math.max(1, Math.min(maxUnlockedStage, selectedStageId));
-  const stage = stages.find((s) => s.id === clampedStageId) ?? stages[0];
+  const stage = isEndless
+    ? getStage(clampedStageId, stages, heroes)
+    : (stages.find((s) => s.id === clampedStageId) ?? stages[0]);
   const stageBgName = resolveStageBg(stage as { bg?: string });
   const hallBannerBgSrc = stageBgUrl(DEFAULT_STAGE_BG);
 
   const isFirstClear = stage.id === state.maxStage + 1;
   const isCleared = stage.id <= state.maxStage;
   const mods = getModeModifiers(state.mode);
-  const previewReward = isFirstClear ? Math.round(30 * stage.id * mods.rewardMult) : 0;
+  const previewReward = isFirstClear
+    ? Math.round(firstClearSilverReward(stage.id, stage.isBoss, config) * mods.rewardMult)
+    : 0;
   const previewTalismans = isFirstClear
     ? firstClearTalismanDrop(stage.id, stage.isBoss)
     : 0;
+  const stagePower = stage.targetPower ?? targetStageEnemyPower(stage.id);
 
   const effectiveIdleStage = Math.max(1, state.maxStage);
   const ratePerMin = idleIncome(effectiveIdleStage, 1, config) * mods.idleMult;
   const pendingIdle = offlineSettle(state.lastTickTs, now, effectiveIdleStage, config);
   const pendingSilver = Math.floor(pendingIdleAmount(state, now, config));
+  const quickIdleReady = isQuickIdleAvailable(state, now);
+  const quickIdlePreview = Math.floor(
+    idleIncome(effectiveIdleStage, QUICK_IDLE_MINUTES, config) * mods.idleMult,
+  );
   const bondInfo = getLineupBonds(state, config, heroes);
-  const autoPushStage = Math.min(stages.length, state.maxStage + 1);
-  const allCleared = state.maxStage >= stages.length;
+  const autoPushStage = isEndless
+    ? state.maxStage + 1
+    : Math.min(stages.length, state.maxStage + 1);
+  const allCleared = !isEndless && state.maxStage >= stages.length;
 
   const dailyRedDots = getDailyRedDotCount(state, now);
   const convoyLeft = Math.max(
@@ -164,7 +192,7 @@ export default function JuyitangTab({
             </div>
           </div>
           <span className="juyitang-progress-pill">
-            已克 {state.maxStage} / {stages.length}
+            {isEndless ? `已克 ${state.maxStage} 关 · 无尽` : `已克 ${state.maxStage} / ${stages.length}`}
           </span>
         </div>
       </div>
@@ -176,9 +204,23 @@ export default function JuyitangTab({
             <span className="chapter-tag">{stage.chapter}</span>
             <span className="stage-scene-tag">{stageBgName}</span>
             {stage.isBoss && <span className="boss-badge">🔥 首领关</span>}
+            {!stage.isBoss && stage.isElite && <span className="elite-badge">⚡ 精英关</span>}
+            {stage.affix && <span className="affix-badge">词缀·{stage.affix}</span>}
             {isCleared && <span className="cleared-badge">已通关</span>}
           </div>
           <div className="stage-nav">
+            {maxUnlockedStage > 15 && (
+              <button
+                type="button"
+                className="btn-icon"
+                disabled={clampedStageId <= 1}
+                onClick={() => onSelectStage(Math.max(1, clampedStageId - 10))}
+                aria-label="后退10关"
+                title="后退 10 关"
+              >
+                «
+              </button>
+            )}
             <button
               type="button"
               className="btn-icon"
@@ -188,9 +230,7 @@ export default function JuyitangTab({
             >
               ‹
             </button>
-            <span className="stage-index">
-              第 {stage.id} 关
-            </span>
+            <span className="stage-index">第 {stage.id} 关</span>
             <button
               type="button"
               className="btn-icon"
@@ -203,7 +243,10 @@ export default function JuyitangTab({
           </div>
         </div>
 
-        <h2 className="stage-title">{stage.name}</h2>
+        <h2 className="stage-title">
+          {stage.name}{' '}
+          <span className="stage-power-hint">敌阵战力约 {stagePower.toLocaleString()}</span>
+        </h2>
 
         <div className="stage-reward-line">
           {isFirstClear ? (
@@ -398,17 +441,39 @@ export default function JuyitangTab({
               待领取：<strong>{pendingSilver.toLocaleString()}</strong> 两
               <span className="muted-small">（点领取才入账，离线也照常累积）</span>
             </div>
+            {quickToast && <div className="quick-idle-toast">{quickToast}</div>}
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={pendingSilver <= 0}
-            onClick={onManualCollectIdle}
-          >
-            {pendingSilver > 0
-              ? `领取 +${pendingSilver.toLocaleString()} 两`
-              : '积攒中...'}
-          </button>
+          <div className="idle-btn-stack">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={pendingSilver <= 0}
+              onClick={onManualCollectIdle}
+            >
+              {pendingSilver > 0
+                ? `领取 +${pendingSilver.toLocaleString()} 两`
+                : '积攒中...'}
+            </button>
+            {onClaimQuickIdle && (
+              <button
+                type="button"
+                className={quickIdleReady ? 'btn-gold quick-idle-btn' : 'btn-secondary quick-idle-btn'}
+                disabled={!quickIdleReady}
+                onClick={() => {
+                  const res = onClaimQuickIdle();
+                  if (res.ok) {
+                    setQuickToast(`⚡ 急行军大捷！立领 +${res.silverGained.toLocaleString()} 两银子`);
+                  } else if (res.error) {
+                    setQuickToast(res.error);
+                  }
+                }}
+              >
+                {quickIdleReady
+                  ? `⚡ 免费急行军 (+${quickIdlePreview.toLocaleString()} 两)`
+                  : '⚡ 今日急行军已用'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

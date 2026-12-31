@@ -1,3 +1,4 @@
+import { targetStageEnemyPower } from './stages.ts';
 import type {
   AscendCostEntry,
   BattleUnitInput,
@@ -491,6 +492,43 @@ export function gachaPull(
   };
 }
 
+/**
+ * 每分钟挂机银两速率：
+ * - idleFormulaMode === 'exp'（P1-1 定稿）：4 × n^0.7 × 1.018^(n-1)（350 关后缓坡 1.012 防溢出）
+ * - 否则保持旧版线性 stage × idlePerMinPerStage 以兼容旧配置单测
+ */
+export function idleRatePerMin(
+  stageIndex: number,
+  config: GameConfig,
+): number {
+  const stage = Math.max(0, Math.floor(stageIndex));
+  if (stage <= 0) return 0;
+  if (config.idleFormulaMode === 'exp') {
+    const capped = Math.min(stage, 350);
+    let rate = 4 * Math.pow(capped, 0.7) * Math.pow(1.018, capped - 1);
+    if (stage > 350) {
+      rate *= Math.pow(1.012, stage - 350);
+    }
+    return Math.max(1, Math.round(rate));
+  }
+  return Math.round(stage * config.idlePerMinPerStage * 1e6) / 1e6;
+}
+
+export function firstClearSilverReward(
+  stageId: number,
+  isBoss: boolean,
+  config: GameConfig,
+): number {
+  const id = Math.max(1, Math.floor(stageId));
+  if (config.idleFormulaMode === 'exp') {
+    const isElite = !isBoss && id % 5 === 0;
+    const rate = idleRatePerMin(id, config);
+    const mult = isBoss ? 2.5 : isElite ? 1.5 : 1.0;
+    return Math.round(rate * 30 * mult);
+  }
+  return 30 * id;
+}
+
 export function idleIncome(
   stageIndex: number,
   minutes: number,
@@ -498,6 +536,10 @@ export function idleIncome(
 ): number {
   const stage = Math.max(0, stageIndex);
   const mins = Math.max(0, minutes);
+  if (config.idleFormulaMode === 'exp') {
+    const raw = idleRatePerMin(stage, config) * mins;
+    return Math.round(raw * 1e6) / 1e6;
+  }
   const raw = stage * mins * config.idlePerMinPerStage;
   return Math.round(raw * 1e6) / 1e6;
 }
@@ -533,6 +575,70 @@ export function buildStageEnemies(
   config: GameConfig,
 ): BattleUnitInput[] {
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
+
+  // P1-1 无尽单调曲线：按 targetStageEnemyPower 标定 5 敌总战力，彻底消除倒挂 stageScale
+  if (config.endlessStages || typeof stage.targetPower === 'number') {
+    const targetPower = stage.targetPower ?? targetStageEnemyPower(stage.id);
+    const resolved = stage.enemies.map((enemySpec, idx) => {
+      const hero = heroMap.get(enemySpec.heroId);
+      if (!hero) {
+        throw new Error(`Unknown heroId "${enemySpec.heroId}" in stage ${stage.id}`);
+      }
+      const slotWeight = stage.isBoss ? (idx === 0 ? 1.32 : 0.92) : 1.0;
+      const spdScale = Math.min(2.6, 0.85 + 0.007 * Math.min(stage.id, 240));
+      const spd = Math.max(
+        35,
+        Math.round(
+          hero.base.spd *
+            spdScale *
+            (stage.affix === '疾风' ? 1.15 : stage.affix === '雷霆' ? 1.1 : 1.0),
+        ),
+      );
+      return { hero, idx, slotWeight, spd };
+    });
+
+    const w = config.powerWeights;
+    const totalSpdPower = resolved.reduce((acc, r) => acc + r.spd * w.spd, 0);
+    const rawNonSpdPower = resolved.reduce(
+      (acc, r) =>
+        acc +
+        r.slotWeight *
+          (r.hero.base.atk * w.atk + r.hero.base.hp * w.hp + r.hero.base.def * w.def),
+      0,
+    );
+    const targetNonSpd = Math.max(200, targetPower - totalSpdPower);
+    const scale = rawNonSpdPower > 0 ? targetNonSpd / rawNonSpdPower : 1;
+
+    return resolved.map(({ hero, idx, slotWeight, spd }) => {
+      const unitScale = scale * slotWeight;
+      const atkAffix =
+        stage.affix === '狂攻'
+          ? 1.12
+          : stage.affix === '雷霆'
+            ? 1.08
+            : stage.affix === '铁壁'
+              ? 0.92
+              : 1.0;
+      const hpAffix = stage.affix === '霸体' ? 1.12 : stage.affix === '狂攻' ? 0.92 : 1.0;
+      const defAffix = stage.affix === '铁壁' ? 1.15 : 1.0;
+      return {
+        id: `stage-${stage.id}-enemy-${idx}-${hero.id}`,
+        name: hero.name,
+        position: idx,
+        skill: hero.skill,
+        role: hero.role,
+        faction: hero.faction,
+        isBoss: stage.isBoss,
+        stats: {
+          atk: Math.max(1, Math.round(hero.base.atk * unitScale * atkAffix)),
+          hp: Math.max(1, Math.round(hero.base.hp * unitScale * hpAffix)),
+          def: Math.max(1, Math.round(hero.base.def * unitScale * defAffix)),
+          spd,
+        },
+      };
+    });
+  }
+
   const stageMult =
     Math.pow(config.stageGrowth, stage.id) *
     (stage.isBoss ? config.bossMult : 1) *

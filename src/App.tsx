@@ -28,6 +28,7 @@ import {
   claimDailyMilestone,
   claimDailyTask,
   claimPendingIdle,
+  claimQuickIdle,
   createNewGame,
   DEFAULT_CONFIG,
   DEFAULT_EQUIPMENT,
@@ -113,7 +114,11 @@ export default function App() {
     setRegistry((prev) => touchAccountActive(prev, account.id, now));
     setActiveAccount(account);
     setState(syncedState);
-    setSelectedStageId(Math.min(DEFAULT_STAGES.length, syncedState.maxStage + 1));
+    setSelectedStageId(
+      DEFAULT_CONFIG.endlessStages
+        ? syncedState.maxStage + 1
+        : Math.min(DEFAULT_STAGES.length, syncedState.maxStage + 1),
+    );
     setActiveTab('juyitang');
     setBattleState(null);
     setFormationModalSlot(null);
@@ -243,7 +248,11 @@ export default function App() {
 
   const handleCommitBattle = useCallback((nextState: PlayerState) => {
     setState(nextState);
-    setSelectedStageId(Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1));
+    setSelectedStageId(
+      DEFAULT_CONFIG.endlessStages
+        ? nextState.maxStage + 1
+        : Math.min(DEFAULT_STAGES.length, nextState.maxStage + 1),
+    );
   }, []);
 
   const handleManualCollectIdle = useCallback(() => {
@@ -253,6 +262,12 @@ export default function App() {
       DEFAULT_CONFIG,
     );
     if (claimed > 0) setState(nextState);
+  }, []);
+
+  const handleClaimQuickIdle = useCallback(() => {
+    const res = claimQuickIdle(stateRef.current, Date.now(), DEFAULT_CONFIG);
+    if (res.ok) setState(res.nextState);
+    return { ok: res.ok, silverGained: res.silverGained, error: res.error };
   }, []);
 
   const handleClaimOffline = useCallback(() => {
@@ -560,6 +575,7 @@ export default function App() {
           bondBonusPct={bondBonusPct}
           maxStage={state.maxStage}
           totalStages={DEFAULT_STAGES.length}
+          endlessStages={DEFAULT_CONFIG.endlessStages}
           accountName={activeAccount.name}
           accountFaction={activeAccount.faction}
           accountMode={activeAccount.mode ?? state.mode ?? 'normal'}
@@ -577,6 +593,7 @@ export default function App() {
               onSelectStage={setSelectedStageId}
               onChallenge={handleStartBattle}
               onManualCollectIdle={handleManualCollectIdle}
+              onClaimQuickIdle={handleClaimQuickIdle}
               onOpenFormation={(slotIdx = 0) => setFormationModalSlot(slotIdx)}
               onOpenDailyTasks={() => {
                 setState((prev) => syncStateEconomy(prev, Date.now(), Math.random));

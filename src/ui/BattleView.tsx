@@ -60,7 +60,7 @@ import UltCutin from './UltCutin.tsx';
 interface BattleViewProps {
   session: ChallengeStageResult;
   totalStages: number;
-  config?: Pick<GameConfig, 'starMax'>;
+  config?: Pick<GameConfig, 'starMax' | 'endlessStages'>;
   onCommitResult: (nextState: PlayerState) => void;
   onClose: () => void;
   onRetry: (stageId: number) => void;
@@ -1028,7 +1028,7 @@ export default function BattleView({
   const latestLog = visibleLogs[visibleLogs.length - 1] ?? null;
   const currentRound = latestLog?.round ?? 1;
   const won = session.result.winner === 'ally';
-  const hasNextStage = won && session.stage.id < totalStages;
+  const hasNextStage = won && (config.endlessStages === true || session.stage.id < totalStages);
 
   return (
     <>
