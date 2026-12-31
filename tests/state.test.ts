@@ -270,16 +270,17 @@ test('pullGacha deducts talismans (not silver), respects 5-slot wishlist, conver
   assert.ok(tenRes.items.some((it) => it.rarity === 'SR' && it.hero !== null));
 });
 
-test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, and leaves input state unmutated', () => {
+test('challengeStage advances maxStage on first clear, grants 0 silver/drops on repeat clear, and leaves input state unmutated', () => {
   const s0 = createNewGame(1000);
-  const now1 = 5000;
   const firstRun = challengeStage(s0, 1, mulberry32(101), config, heroes, stages);
 
   assert.equal(firstRun.result.winner, 'ally');
   assert.equal(firstRun.isFirstClear, true);
   assert.equal(firstRun.rewardSilver, 30);
+  assert.equal(firstRun.drop.talismans, 5);
   assert.equal(firstRun.nextState.maxStage, 1);
   assert.equal(firstRun.nextState.silver, INITIAL_SILVER + 30);
+  assert.equal(firstRun.nextState.talismans, s0.talismans + 5);
   // 挑战不再重置挂机计时锚点（回归：以前会被清零）
   assert.equal(firstRun.nextState.lastTickTs, s0.lastTickTs);
   // Original state must not be mutated
@@ -287,8 +288,7 @@ test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, a
   assert.equal(s0.silver, INITIAL_SILVER);
   assert.equal(s0.lastTickTs, 1000);
 
-  // Repeat stage 1 -> reward is 10 * 1 = 10, maxStage stays 1
-  const now2 = 9000;
+  // Repeat stage 1 -> P0-5 拍板：重复刷已通关关卡全 0 收益（0银两/0军令/0装备/0天书符）
   const repeatRun = challengeStage(
     firstRun.nextState,
     1,
@@ -299,9 +299,15 @@ test('challengeStage advances maxStage on first clear, grants 30x/10x rewards, a
   );
   assert.equal(repeatRun.result.winner, 'ally');
   assert.equal(repeatRun.isFirstClear, false);
-  assert.equal(repeatRun.rewardSilver, 10);
+  assert.equal(repeatRun.rewardSilver, 0);
+  assert.equal(repeatRun.drop.tokens, 0);
+  assert.equal(repeatRun.drop.talismans, 0);
+  assert.equal(repeatRun.drop.equip, null);
   assert.equal(repeatRun.nextState.maxStage, 1);
-  assert.equal(repeatRun.nextState.silver, INITIAL_SILVER + 40);
+  assert.equal(repeatRun.nextState.silver, firstRun.nextState.silver);
+  assert.equal(repeatRun.nextState.tokens, firstRun.nextState.tokens);
+  assert.equal(repeatRun.nextState.talismans, firstRun.nextState.talismans);
+  assert.equal(repeatRun.nextState.equipment.length, firstRun.nextState.equipment.length);
   assert.equal(repeatRun.nextState.lastTickTs, s0.lastTickTs);
 });
 

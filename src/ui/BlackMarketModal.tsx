@@ -188,8 +188,9 @@ export default function BlackMarketModal({
           </div>
           <div className="market-wallet">
             <span>🪙 {state.silver.toLocaleString()}</span>
+            <span>📜 {state.talismans ?? 0}</span>
             <span>🎖️ {state.tokens}</span>
-            <span>⚔️ 喽啰 {state.minions}</span>
+            <span>⚔️ {state.minions}</span>
           </div>
         </div>
 

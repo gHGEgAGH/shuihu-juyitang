@@ -10978,3 +10978,461 @@ button:disabled {
   border-color: rgba(166, 119, 32, 0.5);
   background: linear-gradient(160deg, #ddece6 0%, #cde0d9 100%);
 }
+
+
+/* =========================================================
+ * 第一期 P0 新增组件样式（双模式 / 倍速 / DPS / 批量升级 / 5格心愿单 / 图鉴领奖 / 导航红点）
+ * ========================================================= */
+
+.login-quick-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.mode-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-select-card {
+  text-align: left;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.mode-select-card.active {
+  border-color: var(--crimson);
+  background: var(--surface-elevated);
+  box-shadow: 0 2px 10px rgba(188, 60, 46, 0.14);
+}
+
+.mode-select-card.mode-select-sandbox.active {
+  border-color: var(--gold);
+  box-shadow: 0 2px 10px rgba(166, 119, 32, 0.22);
+}
+
+.mode-select-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 0.86rem;
+}
+
+.mode-tag {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--jade-bg);
+  color: var(--jade);
+  border: 1px solid var(--jade-border);
+}
+
+.mode-tag-sandbox {
+  background: rgba(224, 182, 90, 0.25);
+  color: var(--gold-bright);
+  border-color: var(--gold);
+}
+
+.mode-select-desc {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.account-sandbox-pill,
+.topbar-sandbox-badge {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #e0b65a 0%, #bf8f2f 100%);
+  color: #241703;
+  margin-right: 4px;
+}
+
+.talisman-chip {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--purple-bg);
+  color: var(--purple);
+  margin-left: 4px;
+}
+
+.stage-talisman-bonus {
+  color: var(--purple);
+}
+
+/* 底部导航红点 */
+.nav-icon {
+  position: relative;
+}
+
+.nav-red-dot {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* 战斗顶栏控制 pills + 非阻断技能快闪 + 暴击飘字 + DPS 统计 */
+.battle-ctrl-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 200, 114, 0.45);
+  background: rgba(18, 32, 28, 0.75);
+  color: #f6e7c1;
+}
+
+.ult-mini-banner {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(18, 32, 28, 0.88);
+  color: #ffe299;
+  border: 1px solid rgba(236, 200, 114, 0.65);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.ult-mini-banner-enemy {
+  background: rgba(46, 18, 18, 0.88);
+  color: #ffc2b8;
+  border-color: rgba(236, 112, 92, 0.65);
+}
+
+.float-crit {
+  color: #ffe26a;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-shadow: 0 1px 4px rgba(140, 20, 10, 0.9), 0 0 8px rgba(255, 200, 60, 0.7);
+}
+
+.near-miss-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(188, 60, 46, 0.12);
+  border: 1px solid rgba(188, 60, 46, 0.4);
+  font-size: 0.78rem;
+  color: var(--crimson-text);
+}
+
+.repeat-clear-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--ink-muted);
+}
+
+.settlement-drop-talisman {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--purple-bg);
+  color: var(--purple);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.btn-autopush-on {
+  border-color: var(--gold) !important;
+  color: var(--gold-bright) !important;
+}
+
+.dps-panel {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(18, 36, 31, 0.06);
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.dps-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.dps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dps-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.72rem;
+}
+
+.dps-name-col {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.dps-hero-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dps-mvp-tag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #fff;
+}
+
+.dps-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dps-bar-line {
+  position: relative;
+  height: 13px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.dps-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  opacity: 0.32;
+}
+
+.dps-bar-dmg {
+  background: var(--crimson);
+}
+
+.dps-bar-tank {
+  background: var(--jade);
+}
+
+.dps-bar-num {
+  position: relative;
+  z-index: 1;
+  padding-left: 5px;
+  font-size: 0.66rem;
+  color: var(--ink);
+}
+
+/* 好汉批量升级 / 一键穿装 / 免费重生 / 升阶词条 */
+.equip-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mini-action-btn {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+}
+
+.ascend-trait-banner {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(166, 119, 32, 0.12);
+  border: 1px solid rgba(166, 119, 32, 0.35);
+  font-size: 0.75rem;
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.batch-lv-row {
+  display: grid;
+  grid-template-columns: 1.35fr 0.8fr 0.95fr;
+  gap: 6px;
+}
+
+.batch-lv-btn {
+  padding: 8px 6px;
+  font-size: 0.8rem;
+}
+
+.reset-hero-confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+}
+
+/* 抽卡 5 格 100% 心愿单（夜色主题） */
+.gacha-wishlist {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(16, 26, 32, 0.72);
+  border: 1px solid rgba(227, 178, 71, 0.32);
+  color: #f4ebd4;
+}
+
+.gacha-wishlist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 6px;
+}
+
+.gacha-wishlist-title {
+  margin-left: 6px;
+  font-size: 0.86rem;
+  color: #ffe299;
+}
+
+.gacha-wishlist-sub {
+  font-size: 0.7rem;
+  color: rgba(244, 235, 212, 0.72);
+}
+
+.gacha-wishlist-slots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.gacha-wl-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 3px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(227, 178, 71, 0.28);
+  color: #f4ebd4;
+}
+
+.gacha-wl-slot.gacha-wl-main {
+  border-color: #f0c660;
+  background: rgba(227, 178, 71, 0.16);
+  box-shadow: 0 0 10px rgba(240, 198, 96, 0.25);
+}
+
+.gacha-wl-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(227, 178, 71, 0.28);
+  color: #ffe7a8;
+}
+
+.gacha-wl-main .gacha-wl-badge {
+  background: #e3b247;
+  color: #201404;
+}
+
+.gacha-wl-name {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* 图鉴收藏奖励与里程碑 */
+.codex-reward-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.codex-ms-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.codex-ms-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  font-size: 0.68rem;
+}
+
+.codex-ms-pill em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.codex-ms-pill.is-ready {
+  border-color: var(--gold);
+  background: rgba(224, 182, 90, 0.22);
+}
+
+.codex-ms-pill.is-ready em {
+  color: var(--crimson);
+}
+
+.codex-ms-pill.is-claimed {
+  opacity: 0.65;
+  border-color: var(--jade-border);
+}
+
+.codex-card-claimable {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 10px rgba(224, 182, 90, 0.35);
+}

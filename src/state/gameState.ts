@@ -1591,14 +1591,16 @@ export function challengeStage(
     };
   });
 
-  const allyUnits = buildAllyTeam(members, heroes, config);
+  const allyUnits = buildAllyTeam(members, heroes, config, codexStatBonus(state, heroes));
   const enemyUnits = buildStageEnemies(stage, heroes, config);
   const result = simulateBattle(allyUnits, enemyUnits, config, rng);
 
   const won = result.winner === 'ally';
   const isFirstClear = won && stageId === state.maxStage + 1;
+  const isFrontierAttempt = stageId === state.maxStage + 1 || state.maxStage >= stages.length;
   const mods = getModeModifiers(state.mode);
-  const baseSilver = won ? (isFirstClear ? 30 * stageId : 10 * stageId) : 0;
+  // P0-5 拍板铁律：重复刷已通关主线关，银两、军令、装备、天书符全部为 0 收益（仅作演武复盘）
+  const baseSilver = isFirstClear ? 30 * stageId : 0;
   const rewardSilver = Math.round(baseSilver * mods.rewardMult);
   const nextMaxStage = isFirstClear
     ? Math.min(stages.length, state.maxStage + 1)
@@ -1610,27 +1612,14 @@ export function challengeStage(
   let nextEquipment = state.equipment;
   let nextEquipUid = state.nextEquipUid;
 
-  if (won) {
+  if (isFirstClear) {
     const dropCfg = config.stageDrop;
-    if (isFirstClear) {
-      dropTokens = stage.isBoss
-        ? (dropCfg?.tokenFirstBoss ?? 3)
-        : (dropCfg?.tokenFirstNormal ?? 1);
-      dropTalismans = EARLY_STAGE_TALISMANS[stageId] ?? (stage.isBoss ? 5 : 0);
-    } else {
-      const tokenChance = stage.isBoss
-        ? (dropCfg?.tokenRepeatBossChance ?? 1.0)
-        : (dropCfg?.tokenRepeatNormalChance ?? 0.3);
-      if (tokenChance >= 1 || (tokenChance > 0 && dropRng() < tokenChance)) {
-        dropTokens = 1;
-      }
-    }
+    dropTokens = stage.isBoss
+      ? (dropCfg?.tokenFirstBoss ?? 3)
+      : (dropCfg?.tokenFirstNormal ?? 1);
+    dropTalismans = EARLY_STAGE_TALISMANS[stageId] ?? (stage.isBoss ? 5 : 0);
 
-    const equipChance = isFirstClear
-      ? (dropCfg?.equipFirstChance ?? 1.0)
-      : stage.isBoss
-        ? (dropCfg?.equipRepeatBossChance ?? 0.5)
-        : (dropCfg?.equipRepeatNormalChance ?? 0.25);
+    const equipChance = dropCfg?.equipFirstChance ?? 0.2;
     if (equipChance >= 1 || (equipChance > 0 && dropRng() < equipChance)) {
       const chapterKey = String(getStageChapterNumber(stageId));
       const weights =
@@ -1650,20 +1639,19 @@ export function challengeStage(
     }
   }
 
-  // 注意：挑战不再重置 lastTickTs，挂机计时不因手动战斗被清零
-  const nextState: PlayerState = bumpDailyProgress(
-    {
-      ...state,
-      silver: state.silver + rewardSilver,
-      talismans: (state.talismans ?? 0) + dropTalismans,
-      tokens: state.tokens + dropTokens,
-      maxStage: nextMaxStage,
-      equipment: nextEquipment,
-      nextEquipUid,
-    },
-    'battle',
-    1,
-  );
+  // 注意：挑战最新主线关无论胜负均计入日课（防卡关玩家完不成日课），复刷旧关不重置挂机锚点
+  const baseNextState: PlayerState = {
+    ...state,
+    silver: state.silver + rewardSilver,
+    talismans: (state.talismans ?? 0) + dropTalismans,
+    tokens: state.tokens + dropTokens,
+    maxStage: nextMaxStage,
+    equipment: nextEquipment,
+    nextEquipUid,
+  };
+  const nextState: PlayerState = isFrontierAttempt
+    ? bumpDailyProgress(baseNextState, 'battle', 1)
+    : baseNextState;
 
   return {
     result,
@@ -1719,8 +1707,197 @@ export function teamPower(
   }
 
   if (activeHeroes.length === 0) return 0;
-  const bonus = bondBonus(activeHeroes, config);
+  const bonus = bondBonus(activeHeroes, config) + codexStatBonus(state, heroes);
   return Math.round(rawSum * (1 + bonus));
+}
+
+export interface CodexMilestoneDef {
+  readonly id: string;
+  readonly needOwned: number;
+  readonly statBonus: number;
+  readonly silver: number;
+  readonly talismans: number;
+  readonly label: string;
+}
+
+export const CODEX_MILESTONES: readonly CodexMilestoneDef[] = [
+  { id: 'ms-10', needOwned: 10, statBonus: 0.03, silver: 1000, talismans: 3, label: '聚义十将' },
+  { id: 'ms-20', needOwned: 20, statBonus: 0.06, silver: 2500, talismans: 5, label: '群雄二十' },
+  { id: 'ms-30', needOwned: 30, statBonus: 0.1, silver: 5000, talismans: 8, label: '天罡过半' },
+  { id: 'ms-48', needOwned: 48, statBonus: 0.15, silver: 10000, talismans: 15, label: '百八全录' },
+] as const;
+
+export function countOwnedPlayableHeroes(
+  roster: PlayerState['roster'],
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): number {
+  const validSet = new Set(heroes.map((h) => h.id));
+  let count = 0;
+  for (const id of Object.keys(roster)) {
+    if (validSet.has(id)) count += 1;
+  }
+  return count;
+}
+
+/** 图鉴收藏全局属性加成：收集满 10 / 20 / 30 / 48 位好汉永久提升全队 +3% / +6% / +10% / +15% */
+export function codexStatBonus(
+  state: Pick<PlayerState, 'roster'>,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): number {
+  const owned = countOwnedPlayableHeroes(state.roster, heroes);
+  let best = 0;
+  for (const ms of CODEX_MILESTONES) {
+    if (owned >= ms.needOwned) best = ms.statBonus;
+  }
+  return best;
+}
+
+export interface ClaimCodexResult {
+  ok: boolean;
+  nextState: PlayerState;
+  silverGained: number;
+  talismansGained: number;
+  claimedCount: number;
+  error?: string;
+}
+
+export function claimCodexHeroReward(
+  state: PlayerState,
+  heroId: string,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): ClaimCodexResult {
+  const hero = heroes.find((h) => h.id === heroId);
+  if (!hero || !state.roster[heroId]) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: '尚未收录该好汉',
+    };
+  }
+  const claimed = state.codexClaimed ?? [];
+  if (claimed.includes(heroId)) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: '已领取该好汉收录奖励',
+    };
+  }
+  const mods = getModeModifiers(state.mode);
+  const silverGained = Math.round((hero.rarity === 'SSR' ? 800 : 300) * mods.rewardMult);
+  const talismansGained = 1;
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver + silverGained,
+    talismans: (state.talismans ?? 0) + talismansGained,
+    codexClaimed: [...claimed, heroId],
+  };
+  return { ok: true, nextState, silverGained, talismansGained, claimedCount: 1 };
+}
+
+export function claimCodexMilestone(
+  state: PlayerState,
+  milestoneId: string,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): ClaimCodexResult {
+  const ms = CODEX_MILESTONES.find((m) => m.id === milestoneId);
+  if (!ms) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: '里程碑不存在',
+    };
+  }
+  const claimed = state.codexClaimed ?? [];
+  if (claimed.includes(milestoneId)) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: '该里程碑奖励已领取',
+    };
+  }
+  const owned = countOwnedPlayableHeroes(state.roster, heroes);
+  if (owned < ms.needOwned) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: `需收录 ${ms.needOwned} 位好汉（当前 ${owned} 位）`,
+    };
+  }
+  const mods = getModeModifiers(state.mode);
+  const silverGained = Math.round(ms.silver * mods.rewardMult);
+  const nextState: PlayerState = {
+    ...state,
+    silver: state.silver + silverGained,
+    talismans: (state.talismans ?? 0) + ms.talismans,
+    codexClaimed: [...claimed, milestoneId],
+  };
+  return {
+    ok: true,
+    nextState,
+    silverGained,
+    talismansGained: ms.talismans,
+    claimedCount: 1,
+  };
+}
+
+export function claimAllCodexRewards(
+  state: PlayerState,
+  heroes: ReadonlyArray<HeroDef> = DEFAULT_HEROES,
+): ClaimCodexResult {
+  let cur = state;
+  let silverGained = 0;
+  let talismansGained = 0;
+  let claimedCount = 0;
+
+  for (const hero of heroes) {
+    if (cur.roster[hero.id] && !(cur.codexClaimed ?? []).includes(hero.id)) {
+      const r = claimCodexHeroReward(cur, hero.id, heroes);
+      if (r.ok) {
+        cur = r.nextState;
+        silverGained += r.silverGained;
+        talismansGained += r.talismansGained;
+        claimedCount += 1;
+      }
+    }
+  }
+  for (const ms of CODEX_MILESTONES) {
+    if (!(cur.codexClaimed ?? []).includes(ms.id)) {
+      const r = claimCodexMilestone(cur, ms.id, heroes);
+      if (r.ok) {
+        cur = r.nextState;
+        silverGained += r.silverGained;
+        talismansGained += r.talismansGained;
+        claimedCount += 1;
+      }
+    }
+  }
+
+  if (claimedCount === 0) {
+    return {
+      ok: false,
+      nextState: state,
+      silverGained: 0,
+      talismansGained: 0,
+      claimedCount: 0,
+      error: '暂无可领取的图鉴奖励',
+    };
+  }
+  return { ok: true, nextState: cur, silverGained, talismansGained, claimedCount };
 }
 
 export function getLineupBonds(
@@ -1909,9 +2086,10 @@ export function syncStateEconomy(
   econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
 ): PlayerState {
   const cur = state.economy;
+  const effStage = Math.max(1, state.maxStage);
   const nextEconomy = cur
-    ? syncEconomyClock(cur, now, heroes, equipmentDefs, rng, econConfig)
-    : createInitialEconomyState(now, heroes, equipmentDefs, rng, econConfig);
+    ? syncEconomyClock(cur, now, heroes, equipmentDefs, rng, econConfig, effStage)
+    : createInitialEconomyState(now, heroes, equipmentDefs, rng, econConfig, effStage);
   if (nextEconomy === cur) return state;
   return {
     ...state,
@@ -2046,7 +2224,7 @@ export function runConvoyChallenge(
         position: idx,
       };
     });
-  const allyUnits = buildAllyTeam(members, heroes, config);
+  const allyUnits = buildAllyTeam(members, heroes, config, codexStatBonus(synced, heroes));
   const outcome = simulateConvoyBattle(allyUnits, config, rng, econConfig);
 
   const mods = getModeModifiers(synced.mode);
@@ -2124,21 +2302,30 @@ export function buyBlackMarketOffer(
   }
 
   let nextTokens = synced.tokens;
+  let nextTalismans = synced.talismans ?? 0;
   let nextRoster = synced.roster;
   let nextEquipment = synced.equipment;
   let nextEquipUid = synced.nextEquipUid;
   let gainText = offer.title;
+  const mods = getModeModifiers(synced.mode);
 
   if (offer.kind === 'tokens') {
     const amt = offer.amount ?? 1;
     nextTokens += amt;
     gainText = `获得军令 ×${amt}`;
+  } else if (offer.kind === 'talismans') {
+    const amt = offer.amount ?? 1;
+    nextTalismans += amt;
+    gainText = `获得天书符 ×${amt}`;
   } else if (offer.kind === 'idle_boost') {
-    const mins = offer.amount ?? 60;
-    const bonusSilver = Math.max(
-      1,
-      Math.round(idleIncome(Math.max(1, synced.maxStage), mins, config)),
+    const mins = offer.amount ?? 240;
+    const rawIdle = Math.round(
+      idleIncome(Math.max(1, synced.maxStage), mins, config) * mods.idleMult,
     );
+    // 修复亏本坑：确保急行军令（4h 挂机）在任意关卡买入皆保底稳赚（>1.8× 成本）
+    const minProfitable =
+      offer.currency === 'silver' ? Math.round(offer.price * 1.8) : 400;
+    const bonusSilver = Math.max(minProfitable, rawIdle);
     nextSilver += bonusSilver;
     gainText = `急行军结算 +${bonusSilver.toLocaleString()} 两银子`;
   } else if (offer.kind === 'hero_shard' && offer.heroId) {
@@ -2154,17 +2341,18 @@ export function buyBlackMarketOffer(
       };
       gainText = `获得 ${hero?.name ?? offer.heroId} 碎片 ×${offer.amount ?? 1}`;
     } else {
+      // 修复买未拥有好汉白送双份漏洞：招募本体（duplicates: 0）
       nextRoster = {
         ...synced.roster,
         [offer.heroId]: {
           level: 1,
           star: 1,
-          duplicates: offer.amount ?? 1,
+          duplicates: 0,
           ascend: 0,
           equip: createEmptyEquipRefs(),
         },
       };
-      gainText = `招募新好汉 ${hero?.name ?? offer.heroId}（附碎片 ×${offer.amount ?? 1}）`;
+      gainText = `招募新好汉 ${hero?.name ?? offer.heroId} 加入名册`;
     }
   } else if (offer.kind === 'equip' && offer.equipDefId) {
     const def = equipmentDefs.find((d) => d.id === offer.equipDefId);
@@ -2186,6 +2374,7 @@ export function buyBlackMarketOffer(
   const nextState: PlayerState = {
     ...synced,
     silver: nextSilver,
+    talismans: nextTalismans,
     tokens: nextTokens,
     minions: nextMinions,
     roster: nextRoster,
@@ -2257,6 +2446,7 @@ export function refreshBlackMarket(
     equipmentDefs,
     rng,
     `r${econ.marketCycleId}-${nextUsed}-${nextFree}-${Math.floor(rng() * 1e5)}`,
+    Math.max(1, synced.maxStage),
   );
 
   const nextState: PlayerState = {
@@ -2420,8 +2610,15 @@ export function getNavRedDots(
   const claimedSet = new Set(state.codexClaimed ?? []);
   const heroSet = new Set(heroes.map((h) => h.id));
   let codex = 0;
+  let ownedCount = 0;
   for (const id of Object.keys(state.roster)) {
-    if (heroSet.has(id) && !claimedSet.has(id)) codex += 1;
+    if (heroSet.has(id)) {
+      ownedCount += 1;
+      if (!claimedSet.has(id)) codex += 1;
+    }
+  }
+  for (const ms of CODEX_MILESTONES) {
+    if (ownedCount >= ms.needOwned && !claimedSet.has(ms.id)) codex += 1;
   }
 
   return { juyitang, heroes: heroActionable, gacha, codex };

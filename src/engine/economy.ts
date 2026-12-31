@@ -57,7 +57,7 @@ export interface EconomyConfig {
 }
 
 export type MarketCurrency = 'silver' | 'minions';
-export type MarketOfferKind = 'tokens' | 'idle_boost' | 'hero_shard' | 'equip';
+export type MarketOfferKind = 'tokens' | 'idle_boost' | 'hero_shard' | 'equip' | 'talismans';
 
 export interface BlackMarketOffer {
   id: string;
@@ -151,29 +151,31 @@ export function equipSlotLabel(slot: string): string {
 }
 
 /**
- * 生成 6 格十字坡限时黑市货架（纯函数、可复现）：
+ * 生成 6 格十字坡限时黑市货架（纯函数、可复现；价格随 maxStage 动态微调）：
  * 1. 稀缺军令包（4–6 折，银两）
- * 2. 急行军令（立刻结算 1 小时当前关卡挂机银两，喽啰或银两）
- * 3. 天罡 SSR 好汉碎片（4–7 折，银两）
- * 4. 地煞 SR 好汉碎片（4–6 折，喽啰）
- * 5. 精/宝装备直购（4–7 折，银两）
- * 6. 宝/传高品质装备直购（5–7 折，银两）
+ * 2. 急行军令（立刻结算 4 小时挂机银两，保底稳赚，喽啰或银两）
+ * 3. 天书符折扣包（2–3 张天书符，银两）
+ * 4. 天罡 SSR 好汉碎片（4–7 折，银两）
+ * 5. 地煞 SR 好汉碎片（5–6 折，喽啰特惠）
+ * 6. 精/宝/传高品质装备直购（4–7 折，银两）
  */
 export function generateBlackMarketOffers(
   heroes: ReadonlyArray<HeroDef>,
   equipmentDefs: ReadonlyArray<EquipDef>,
   rng: () => number = Math.random,
   cycleTag: string = 'm',
+  maxStage: number = 1,
 ): BlackMarketOffer[] {
   const offers: BlackMarketOffer[] = [];
   const ssrHeroes = heroes.filter((h) => h.rarity === 'SSR');
   const srHeroes = heroes.filter((h) => h.rarity === 'SR');
-  const midEquips = equipmentDefs.filter((e) => e.quality === 3 || e.quality === 4);
-  const highEquips = equipmentDefs.filter((e) => e.quality === 4 || e.quality === 5);
+  const highEquips = equipmentDefs.filter((e) => e.quality >= 3);
+  const priceScale = 1 + Math.max(0, maxStage - 1) * 0.08;
+  const scaleSilver = (base: number) => Math.max(50, Math.round((base * priceScale) / 10) * 10);
 
   // 1) 军令包（3–5 枚）
   const tokenAmt = 3 + Math.floor(rng() * 3);
-  const tokenOrig = tokenAmt * 600;
+  const tokenOrig = scaleSilver(tokenAmt * 600);
   const tokenFold = 4 + Math.floor(rng() * 3); // 4~6 折
   offers.push({
     id: `${cycleTag}-tokens`,
@@ -189,32 +191,51 @@ export function generateBlackMarketOffers(
     badge: '紧俏',
   });
 
-  // 2) 急行军令（立刻结算 1 小时挂机收益）
+  // 2) 急行军令（立刻结算 4 小时挂机收益，保底稳赚不亏）
   const useMinions = rng() < 0.5;
+  const boostOrig = useMinions ? 8 : scaleSilver(400);
   offers.push({
     id: `${cycleTag}-boost`,
     kind: 'idle_boost',
-    title: '急行军令（1小时挂机）',
-    subtitle: '立刻获得当前关卡 60 分钟挂机银两',
+    title: '急行军令（4小时挂机）',
+    subtitle: '立刻获得 4 小时挂机银两（保底稳赚）',
     currency: useMinions ? 'minions' : 'silver',
-    originalPrice: useMinions ? 8 : 500,
-    price: useMinions ? 4 : 250,
+    originalPrice: boostOrig,
+    price: useMinions ? 4 : Math.round(boostOrig * 0.5),
     discountFold: 5,
     purchased: false,
-    amount: 60,
-    badge: '5折',
+    amount: 240,
+    badge: '稳赚',
   });
 
-  // 3) SSR 天罡碎片（银两折扣）
+  // 3) 天书符特惠包（2–3 符，银两限购调节阀）
+  const talismanAmt = 2 + Math.floor(rng() * 2);
+  const talismanOrig = scaleSilver(talismanAmt * 500);
+  const talismanFold = 5 + Math.floor(rng() * 2);
+  offers.push({
+    id: `${cycleTag}-talismans`,
+    kind: 'talismans',
+    title: `石碣天书符 ×${talismanAmt}`,
+    subtitle: '限时折价购符，石碣寻访专用',
+    currency: 'silver',
+    originalPrice: talismanOrig,
+    price: Math.round((talismanOrig * talismanFold) / 10),
+    discountFold: talismanFold,
+    purchased: false,
+    amount: talismanAmt,
+    badge: '天书',
+  });
+
+  // 4) SSR 天罡碎片（银两折扣，动态缩放）
   if (ssrHeroes.length > 0) {
     const hero = pickRandom(ssrHeroes, rng);
     const fold = 4 + Math.floor(rng() * 4); // 4~7 折
-    const orig = 2400;
+    const orig = scaleSilver(2400);
     offers.push({
       id: `${cycleTag}-ssr-${hero.id}`,
       kind: 'hero_shard',
       title: `${hero.name} 同名碎片 ×1`,
-      subtitle: `${hero.starName}·${hero.faction} SSR（未拥有直接招募）`,
+      subtitle: `${hero.starName}·${hero.faction} SSR（未拥有招募本体）`,
       currency: 'silver',
       originalPrice: orig,
       price: Math.round((orig * fold) / 10),
@@ -226,7 +247,7 @@ export function generateBlackMarketOffers(
     });
   }
 
-  // 4) SR 地煞碎片（喽啰特惠，给喽啰新出口）
+  // 5) SR 地煞碎片（喽啰特惠，给喽啰新出口）
   if (srHeroes.length > 0) {
     const hero = pickRandom(srHeroes, rng);
     const fold = 5 + Math.floor(rng() * 2); // 5~6 折
@@ -247,13 +268,14 @@ export function generateBlackMarketOffers(
     });
   }
 
-  // 5) 精/宝装备直购
-  if (midEquips.length > 0) {
-    const eq = pickRandom(midEquips, rng);
-    const orig = eq.quality === 4 ? 2600 : 1500;
-    const fold = 4 + Math.floor(rng() * 4); // 4~7 折
+  // 6) 精/宝/传高品质装备直购
+  if (highEquips.length > 0) {
+    const eq = pickRandom(highEquips, rng);
+    const baseOrig = eq.quality === 5 ? 5200 : eq.quality === 4 ? 2800 : 1500;
+    const orig = scaleSilver(baseOrig);
+    const fold = 5 + Math.floor(rng() * 3); // 5~7 折
     offers.push({
-      id: `${cycleTag}-eq1-${eq.id}`,
+      id: `${cycleTag}-eq2-${eq.id}`,
       kind: 'equip',
       title: `${eq.qualityName}·${eq.name}`,
       subtitle: `${equipSlotLabel(eq.slot)} · 直购免抽`,
@@ -263,27 +285,7 @@ export function generateBlackMarketOffers(
       discountFold: fold,
       purchased: false,
       equipDefId: eq.id,
-      badge: eq.qualityName,
-    });
-  }
-
-  // 6) 宝/传高品质装备直购
-  if (highEquips.length > 0) {
-    const eq = pickRandom(highEquips, rng);
-    const orig = eq.quality === 5 ? 5200 : 2800;
-    const fold = 5 + Math.floor(rng() * 3); // 5~7 折
-    offers.push({
-      id: `${cycleTag}-eq2-${eq.id}`,
-      kind: 'equip',
-      title: `${eq.qualityName}·${eq.name}`,
-      subtitle: `${equipSlotLabel(eq.slot)} · 稀世奇珍`,
-      currency: 'silver',
-      originalPrice: orig,
-      price: Math.round((orig * fold) / 10),
-      discountFold: fold,
-      purchased: false,
-      equipDefId: eq.id,
-      badge: eq.quality === 5 ? '传说' : '珍宝',
+      badge: eq.quality === 5 ? '传说' : eq.quality === 4 ? '珍宝' : '精品',
     });
   }
 
@@ -296,6 +298,7 @@ export function createInitialEconomyState(
   equipmentDefs: ReadonlyArray<EquipDef>,
   rng: () => number = Math.random,
   econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+  maxStage: number = 1,
 ): EconomyState {
   const cycleId = getMarketCycleId(now, econConfig.blackMarket.cycleHours);
   return {
@@ -306,7 +309,7 @@ export function createInitialEconomyState(
     convoyRunsUsed: 0,
     convoyBestDamage: 0,
     marketCycleId: cycleId,
-    marketOffers: generateBlackMarketOffers(heroes, equipmentDefs, rng, `c${cycleId}`),
+    marketOffers: generateBlackMarketOffers(heroes, equipmentDefs, rng, `c${cycleId}`, maxStage),
     marketRefreshUsed: 0,
     marketFreeRefresh: 0,
   };
@@ -324,6 +327,7 @@ export function syncEconomyClock(
   equipmentDefs: ReadonlyArray<EquipDef>,
   rng: () => number = Math.random,
   econConfig: EconomyConfig = DEFAULT_ECONOMY_CONFIG,
+  maxStage: number = 1,
 ): EconomyState {
   const nextDayKey = getDayKey(now);
   const nextCycleId = getMarketCycleId(now, econConfig.blackMarket.cycleHours);
@@ -352,6 +356,7 @@ export function syncEconomyClock(
             equipmentDefs,
             rng,
             `c${nextCycleId}`,
+            maxStage,
           ),
         }
       : {}),

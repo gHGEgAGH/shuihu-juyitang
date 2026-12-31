@@ -42,11 +42,11 @@
   "stageDrop": {
     "tokenFirstNormal": 1,
     "tokenFirstBoss": 3,
-    "tokenRepeatNormalChance": 0.3,
-    "tokenRepeatBossChance": 1.0,
+    "tokenRepeatNormalChance": 0,
+    "tokenRepeatBossChance": 0,
     "equipFirstChance": 0.2,
-    "equipRepeatNormalChance": 0.15,
-    "equipRepeatBossChance": 0.35,
+    "equipRepeatNormalChance": 0,
+    "equipRepeatBossChance": 0,
     "chapterWeights": {
       "1": {
         "1": 55,

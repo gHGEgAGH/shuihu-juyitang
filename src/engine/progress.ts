@@ -520,6 +520,7 @@ export function buildAllyTeam(
   members: ReadonlyArray<TeamMemberSpec>,
   heroes: ReadonlyArray<HeroDef>,
   config: GameConfig,
+  extraTeamBonus = 0,
 ): BattleUnitInput[] {
   const heroMap = new Map<string, HeroDef>(heroes.map((h) => [h.id, h]));
   const resolved = members.map((m, idx) => {
@@ -530,10 +531,11 @@ export function buildAllyTeam(
     return { spec: m, hero, idx };
   });
 
-  const bonus = bondBonus(
-    resolved.map((r) => r.hero),
-    config,
-  );
+  const bonus =
+    bondBonus(
+      resolved.map((r) => r.hero),
+      config,
+    ) + Math.max(0, extraTeamBonus);
 
   return resolved.map(({ spec, hero, idx }) => {
     const baseStats = heroFinalStats(

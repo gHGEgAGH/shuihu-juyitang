@@ -8,8 +8,10 @@ import { idleIncome, offlineSettle } from '../engine/progress.ts';
 import type { GameConfig, HeroDef, StageDef } from '../engine/types.ts';
 import type { PlayerState } from '../state/gameState.ts';
 import {
+  EARLY_STAGE_TALISMANS,
   getDailyRedDotCount,
   getLineupBonds,
+  getModeModifiers,
   pendingIdleAmount,
 } from '../state/gameState.ts';
 import { heroAuraVars, isHoloStar } from './heroAura.ts';
@@ -106,10 +108,14 @@ export default function JuyitangTab({
 
   const isFirstClear = stage.id === state.maxStage + 1;
   const isCleared = stage.id <= state.maxStage;
-  const previewReward = isFirstClear ? 30 * stage.id : 10 * stage.id;
+  const mods = getModeModifiers(state.mode);
+  const previewReward = isFirstClear ? Math.round(30 * stage.id * mods.rewardMult) : 0;
+  const previewTalismans = isFirstClear
+    ? (EARLY_STAGE_TALISMANS[stage.id] ?? (stage.isBoss ? 5 : 0))
+    : 0;
 
   const effectiveIdleStage = Math.max(1, state.maxStage);
-  const ratePerMin = idleIncome(effectiveIdleStage, 1, config);
+  const ratePerMin = idleIncome(effectiveIdleStage, 1, config) * mods.idleMult;
   const pendingIdle = offlineSettle(state.lastTickTs, now, effectiveIdleStage, config);
   const pendingSilver = Math.floor(pendingIdleAmount(state, now, config));
   const bondInfo = getLineupBonds(state, config, heroes);
@@ -200,10 +206,21 @@ export default function JuyitangTab({
         <h2 className="stage-title">{stage.name}</h2>
 
         <div className="stage-reward-line">
-          <span>
-            {isFirstClear ? '🏆 首通奖励' : '💰 复战奖励'}：
-            <strong>+{previewReward} 两银子</strong>
-          </span>
+          {isFirstClear ? (
+            <span>
+              🏆 首通奖励：<strong>+{previewReward.toLocaleString()} 两银子</strong>
+              {previewTalismans > 0 && (
+                <strong className="stage-talisman-bonus">
+                  {' '}
+                  · 📜 天书符 +{previewTalismans}
+                </strong>
+              )}
+            </span>
+          ) : (
+            <span className="muted-small">
+              ⚔️ 演武复盘：<strong>0 额外收益</strong>（仅作阵容与 DPS 测试）
+            </span>
+          )}
           {clampedStageId < maxUnlockedStage && (
             <button
               type="button"
@@ -242,7 +259,7 @@ export default function JuyitangTab({
           disabled={state.lineup.length === 0}
           onClick={() => onChallenge(stage.id)}
         >
-          ⚔️ {isCleared ? '再次挑战' : '出兵挑战'}
+          ⚔️ {isCleared ? '演武复盘（无额外收益）' : '出兵挑战'}
         </button>
       </div>
 

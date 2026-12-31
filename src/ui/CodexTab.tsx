@@ -1,13 +1,19 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import codexRaw from '../data/codex.json';
 import type { HeroDef } from '../engine/types.ts';
-import type { PlayerState } from '../state/gameState.ts';
+import {
+  CODEX_MILESTONES,
+  codexStatBonus,
+  type ClaimCodexResult,
+  type PlayerState,
+} from '../state/gameState.ts';
 import CodexDetailModal, {
   type CodexEntry,
   type CodexStatus,
 } from './CodexDetailModal.tsx';
 import { assetUrl } from './heroArt.ts';
 import { computeIdleFloatDelay } from './motion.ts';
+import { sfx } from './sfx.ts';
 
 type FilterMode = 'all' | 'tiangang' | 'disha' | 'owned';
 
@@ -17,7 +23,11 @@ const MAX_CODEX_AMBIENT_CARDS = 12;
 
 interface CodexTabProps {
   roster: PlayerState['roster'];
+  codexClaimed?: string[];
   heroes: ReadonlyArray<HeroDef>;
+  onClaimHeroReward: (heroId: string) => ClaimCodexResult;
+  onClaimMilestone: (milestoneId: string) => ClaimCodexResult;
+  onClaimAllRewards: () => ClaimCodexResult;
   onResetSave: () => void;
 }
 
@@ -47,12 +57,37 @@ function getStatusBadgeText(status: CodexStatus): string {
 
 export default function CodexTab({
   roster,
+  codexClaimed = [],
   heroes,
+  onClaimHeroReward,
+  onClaimMilestone,
+  onClaimAllRewards,
   onResetSave,
 }: CodexTabProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [selectedEntry, setSelectedEntry] = useState<CodexEntry | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [rewardToast, setRewardToast] = useState<string | null>(null);
+
+  const claimedSet = useMemo(() => new Set(codexClaimed), [codexClaimed]);
+  const statBonusPct = Math.round(codexStatBonus({ roster }, heroes) * 100);
+  const claimableHeroCount = useMemo(
+    () =>
+      heroes.filter((h) => Boolean(roster[h.id]) && !claimedSet.has(h.id)).length,
+    [heroes, roster, claimedSet],
+  );
+  const ownedPlayableCount = useMemo(
+    () => heroes.filter((h) => Boolean(roster[h.id])).length,
+    [heroes, roster],
+  );
+  const claimableMsCount = useMemo(
+    () =>
+      CODEX_MILESTONES.filter(
+        (m) => ownedPlayableCount >= m.needOwned && !claimedSet.has(m.id),
+      ).length,
+    [ownedPlayableCount, claimedSet],
+  );
+  const totalClaimable = claimableHeroCount + claimableMsCount;
 
   const heroMap = useMemo(
     () => new Map(heroes.map((h) => [h.id, h])),
@@ -132,9 +167,62 @@ export default function CodexTab({
         </div>
 
         <p className="codex-playable-note">
-          当前可玩招募 <strong>{counts.playable}</strong> 位好汉（36 天罡 + 12 地煞），其余{' '}
-          {counts.total - counts.playable} 位地煞星先录石碣名册待后续开放。
+          当前可玩招募 <strong>{counts.playable}</strong> 位好汉（36 天罡 + 12 地煞）；图鉴全局属性加成：
+          <strong>+{statBonusPct}%</strong>（收集 10/20/30/48 位激活 +3%/6%/10%/15%）。
         </p>
+
+        {/* 图鉴收藏里程碑 + 一键领奖 */}
+        <div className="codex-reward-strip">
+          <div className="codex-ms-row">
+            {CODEX_MILESTONES.map((ms) => {
+              const reached = ownedPlayableCount >= ms.needOwned;
+              const isClaimed = claimedSet.has(ms.id);
+              const canClaim = reached && !isClaimed;
+              return (
+                <button
+                  key={ms.id}
+                  type="button"
+                  className={`codex-ms-pill ${
+                    isClaimed ? 'is-claimed' : canClaim ? 'is-ready' : ''
+                  }`}
+                  disabled={!canClaim}
+                  onClick={() => {
+                    const r = onClaimMilestone(ms.id);
+                    if (r.ok) {
+                      sfx.coin();
+                      setRewardToast(
+                        `领取「${ms.label}」：+${r.silverGained.toLocaleString()} 两 · 📜+${r.talismansGained}`,
+                      );
+                    }
+                  }}
+                >
+                  <span>
+                    {ms.needOwned}将 +{Math.round(ms.statBonus * 100)}%
+                  </span>
+                  <em>{isClaimed ? '已领' : canClaim ? '领取' : `📜${ms.talismans}`}</em>
+                </button>
+              );
+            })}
+          </div>
+          {totalClaimable > 0 && (
+            <button
+              type="button"
+              className="btn-gold full-width codex-claim-all-btn"
+              onClick={() => {
+                const r = onClaimAllRewards();
+                if (r.ok) {
+                  sfx.coin();
+                  setRewardToast(
+                    `领取 ${r.claimedCount} 项图鉴奖励：+${r.silverGained.toLocaleString()} 两 · 📜天书符 +${r.talismansGained}`,
+                  );
+                }
+              }}
+            >
+              🎁 一键领取图鉴奖励（{totalClaimable} 项待领）
+            </button>
+          )}
+          {rewardToast && <div className="formation-toast">{rewardToast}</div>}
+        </div>
 
         <div className="codex-filter-bar" role="tablist" aria-label="图鉴筛选">
           <button
@@ -184,6 +272,10 @@ export default function CodexTab({
         <div className="codex-grid">
           {filteredEntries.map((entry) => {
             const status = getCodexStatus(entry, roster);
+            const canClaimCard =
+              status === 'owned' &&
+              Boolean(entry.heroId) &&
+              !claimedSet.has(entry.heroId!);
             const sealChar = entry.playable ? entry.name.slice(0, 1) : '？';
             const isAmbient = ambientCardIds.has(entry.id);
             const floatDelayMs = isAmbient ? computeIdleFloatDelay(entry.id, 3600) : 0;
@@ -194,9 +286,22 @@ export default function CodexTab({
                 key={entry.id}
                 type="button"
                 className={`codex-card codex-card-${status} ${
+                  canClaimCard ? 'codex-card-claimable' : ''
+                } ${
                   isAmbient && entry.rarity === 'SSR' ? 'card-art-ssr-glow' : ''
                 }`}
-                onClick={() => setSelectedEntry(entry)}
+                onClick={() => {
+                  if (canClaimCard && entry.heroId) {
+                    const r = onClaimHeroReward(entry.heroId);
+                    if (r.ok) {
+                      sfx.coin();
+                      setRewardToast(
+                        `收录 ${entry.name} 奖励：+${r.silverGained.toLocaleString()} 两 · 📜+${r.talismansGained}`,
+                      );
+                    }
+                  }
+                  setSelectedEntry(entry);
+                }}
               >
                 <div
                   className={`codex-card-art ${
@@ -233,7 +338,7 @@ export default function CodexTab({
                   <span
                     className={`codex-card-badge codex-card-badge-${status}`}
                   >
-                    {getStatusBadgeText(status)}
+                    {canClaimCard ? '🎁 可领' : getStatusBadgeText(status)}
                   </span>
                 </div>
 

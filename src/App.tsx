@@ -22,6 +22,9 @@ import {
   autoEquipBestForHero,
   buyBlackMarketOffer,
   challengeStage,
+  claimAllCodexRewards,
+  claimCodexHeroReward,
+  claimCodexMilestone,
   claimDailyMilestone,
   claimDailyTask,
   claimPendingIdle,
@@ -492,6 +495,24 @@ export default function App() {
     return res;
   }, []);
 
+  const handleClaimCodexHero = useCallback((heroId: string) => {
+    const res = claimCodexHeroReward(stateRef.current, heroId, DEFAULT_HEROES);
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleClaimCodexMilestone = useCallback((milestoneId: string) => {
+    const res = claimCodexMilestone(stateRef.current, milestoneId, DEFAULT_HEROES);
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
+  const handleClaimAllCodex = useCallback(() => {
+    const res = claimAllCodexRewards(stateRef.current, DEFAULT_HEROES);
+    if (res.ok) setState(res.nextState);
+    return res;
+  }, []);
+
   // 只重置当前登录寨主的存档（保留所选开局流派），绝不影响其他账号
   const handleResetSave = useCallback(() => {
     const cur = activeAccountRef.current;
@@ -607,7 +628,11 @@ export default function App() {
           {activeTab === 'codex' && (
             <CodexTab
               roster={state.roster}
+              codexClaimed={state.codexClaimed}
               heroes={DEFAULT_HEROES}
+              onClaimHeroReward={handleClaimCodexHero}
+              onClaimMilestone={handleClaimCodexMilestone}
+              onClaimAllRewards={handleClaimAllCodex}
               onResetSave={handleResetSave}
             />
           )}
