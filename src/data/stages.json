@@ -5,7 +5,7 @@
     "name": "祝家外哨",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.5782,
+    "stageScale": 0.3461,
     "enemies": [
       { "heroId": "hero-40", "level": 1 },
       { "heroId": "hero-41", "level": 1 },
@@ -20,7 +20,7 @@
     "name": "盘陀路伏兵",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.671,
+    "stageScale": 0.3563,
     "enemies": [
       { "heroId": "hero-40", "level": 1 },
       { "heroId": "hero-38", "level": 1 },
@@ -35,7 +35,7 @@
     "name": "独龙冈前营",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.5333,
+    "stageScale": 0.3354,
     "enemies": [
       { "heroId": "hero-40", "level": 2 },
       { "heroId": "hero-39", "level": 2 },
@@ -50,7 +50,7 @@
     "name": "祝彪巡哨",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.49,
+    "stageScale": 0.3225,
     "enemies": [
       { "heroId": "hero-40", "level": 2 },
       { "heroId": "hero-39", "level": 2 },
@@ -65,7 +65,7 @@
     "name": "李家庄接应阵",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.2528,
+    "stageScale": 0.3613,
     "enemies": [
       { "heroId": "hero-11", "level": 3 },
       { "heroId": "hero-38", "level": 3 },
@@ -80,7 +80,7 @@
     "name": "扈家庄援军",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.2549,
+    "stageScale": 0.3113,
     "enemies": [
       { "heroId": "hero-40", "level": 3 },
       { "heroId": "hero-17", "level": 3 },
@@ -95,7 +95,7 @@
     "name": "祝虎铁骑",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.0675,
+    "stageScale": 0.2967,
     "enemies": [
       { "heroId": "hero-18", "level": 4 },
       { "heroId": "hero-23", "level": 4 },
@@ -110,7 +110,7 @@
     "name": "祝龙枪阵",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 1.0578,
+    "stageScale": 0.294,
     "enemies": [
       { "heroId": "hero-18", "level": 4 },
       { "heroId": "hero-15", "level": 4 },
@@ -125,7 +125,7 @@
     "name": "栾廷玉中军",
     "bg": "山门擂台",
     "isBoss": false,
-    "stageScale": 0.9739,
+    "stageScale": 0.2816,
     "enemies": [
       { "heroId": "hero-08", "level": 5 },
       { "heroId": "hero-17", "level": 5 },
@@ -140,7 +140,7 @@
     "name": "祝家庄总寨",
     "bg": "山门擂台",
     "isBoss": true,
-    "stageScale": 0.6067,
+    "stageScale": 0.2536,
     "enemies": [
       { "heroId": "hero-08", "level": 5 },
       { "heroId": "hero-07", "level": 5 },
@@ -155,7 +155,7 @@
     "name": "高唐州演武庭院",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.9045,
+    "stageScale": 0.2734,
     "enemies": [
       { "heroId": "hero-24", "level": 6 },
       { "heroId": "hero-28", "level": 6 },
@@ -170,7 +170,7 @@
     "name": "柴府外围",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.8519,
+    "stageScale": 0.2838,
     "enemies": [
       { "heroId": "hero-12", "level": 6 },
       { "heroId": "hero-21", "level": 6 },
@@ -185,7 +185,7 @@
     "name": "殷天锡亲卫",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.8371,
+    "stageScale": 0.2733,
     "enemies": [
       { "heroId": "hero-24", "level": 7 },
       { "heroId": "hero-25", "level": 7 },
@@ -200,7 +200,7 @@
     "name": "州兵前锋",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.7467,
+    "stageScale": 0.267,
     "enemies": [
       { "heroId": "hero-18", "level": 7 },
       { "heroId": "hero-23", "level": 7 },
@@ -215,7 +215,7 @@
     "name": "薛元辉营寨",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.7356,
+    "stageScale": 0.2924,
     "enemies": [
       { "heroId": "hero-12", "level": 8 },
       { "heroId": "hero-19", "level": 8 },
@@ -230,7 +230,7 @@
     "name": "温文宝骑兵",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.7172,
+    "stageScale": 0.2681,
     "enemies": [
       { "heroId": "hero-08", "level": 8 },
       { "heroId": "hero-15", "level": 8 },
@@ -245,7 +245,7 @@
     "name": "神兵三百阵",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.6239,
+    "stageScale": 0.2645,
     "enemies": [
       { "heroId": "hero-13", "level": 9 },
       { "heroId": "hero-21", "level": 9 },
@@ -260,7 +260,7 @@
     "name": "黑雾法阵",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.6259,
+    "stageScale": 0.2842,
     "enemies": [
       { "heroId": "hero-11", "level": 9 },
       { "heroId": "hero-03", "level": 9 },
@@ -275,7 +275,7 @@
     "name": "高廉仪仗队",
     "bg": "演武庭院",
     "isBoss": false,
-    "stageScale": 0.6019,
+    "stageScale": 0.2655,
     "enemies": [
       { "heroId": "hero-05", "level": 10 },
       { "heroId": "hero-04", "level": 10 },
@@ -290,7 +290,7 @@
     "name": "高唐州府",
     "bg": "演武庭院",
     "isBoss": true,
-    "stageScale": 0.3841,
+    "stageScale": 0.2437,
     "enemies": [
       { "heroId": "hero-05", "level": 10 },
       { "heroId": "hero-03", "level": 10 },
@@ -305,7 +305,7 @@
     "name": "曾头市北口",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.5782,
+    "stageScale": 0.2627,
     "enemies": [
       { "heroId": "hero-18", "level": 11 },
       { "heroId": "hero-15", "level": 11 },
@@ -320,7 +320,7 @@
     "name": "法华寺前哨",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.5794,
+    "stageScale": 0.2699,
     "enemies": [
       { "heroId": "hero-24", "level": 11 },
       { "heroId": "hero-14", "level": 11 },
@@ -335,7 +335,7 @@
     "name": "曾涂枪营",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.4818,
+    "stageScale": 0.2591,
     "enemies": [
       { "heroId": "hero-08", "level": 12 },
       { "heroId": "hero-06", "level": 12 },
@@ -350,7 +350,7 @@
     "name": "曾密骑阵",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.5752,
+    "stageScale": 0.2714,
     "enemies": [
       { "heroId": "hero-05", "level": 12 },
       { "heroId": "hero-07", "level": 12 },
@@ -365,7 +365,7 @@
     "name": "曾索伏兵",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.4898,
+    "stageScale": 0.2998,
     "enemies": [
       { "heroId": "hero-13", "level": 13 },
       { "heroId": "hero-22", "level": 13 },
@@ -380,7 +380,7 @@
     "name": "曾魁刀盾营",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.4306,
+    "stageScale": 0.2681,
     "enemies": [
       { "heroId": "hero-12", "level": 13 },
       { "heroId": "hero-18", "level": 13 },
@@ -395,7 +395,7 @@
     "name": "曾昇箭阵",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.4412,
+    "stageScale": 0.2757,
     "enemies": [
       { "heroId": "hero-08", "level": 14 },
       { "heroId": "hero-09", "level": 14 },
@@ -410,7 +410,7 @@
     "name": "苏定铁骑",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.4619,
+    "stageScale": 0.269,
     "enemies": [
       { "heroId": "hero-05", "level": 14 },
       { "heroId": "hero-06", "level": 14 },
@@ -425,7 +425,7 @@
     "name": "史文恭亲军",
     "bg": "月夜石台",
     "isBoss": false,
-    "stageScale": 0.3857,
+    "stageScale": 0.2661,
     "enemies": [
       { "heroId": "hero-05", "level": 15 },
       { "heroId": "hero-02", "level": 15 },
@@ -440,7 +440,7 @@
     "name": "曾头市大营",
     "bg": "月夜石台",
     "isBoss": true,
-    "stageScale": 0.2735,
+    "stageScale": 0.2492,
     "enemies": [
       { "heroId": "hero-05", "level": 15 },
       { "heroId": "hero-02", "level": 15 },

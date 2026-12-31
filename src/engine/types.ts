@@ -1,5 +1,7 @@
 export type Faction = '聚义' | '马军' | '水军' | '智谋' | '步战';
 
+export type AccountMode = 'normal' | 'sandbox';
+
 export type Rarity = 'SSR' | 'SR' | 'R';
 
 export type HeroRarity = 'SSR' | 'SR';
@@ -57,10 +59,16 @@ export interface BondConfig {
 }
 
 export interface GachaConfig {
+  currency?: 'silver' | 'talismans';
   cost: number;
   rates: Record<Rarity, number>;
   tenPullGuaranteeSR: boolean;
+  softPityStart?: number;
+  softPityStep?: number;
   hardPity: number;
+  wishlistSize?: number;
+  wishlistMainWeight?: number;
+  wishlistSubWeight?: number;
 }
 
 export interface StarUpCostEntry {
@@ -122,20 +130,25 @@ export interface StageDropConfig {
 
 export interface GameConfig {
   powerWeights: Stats;
+  levelGrowthMode?: 'linear' | 'exp';
   levelGrowth: number;
   levelCap: number;
   ascendMax: number;
+  ascendBonusMode?: 'linear' | 'exp';
   ascendBonus: number;
   ascendLevelStep: number;
+  ascendThresholds?: number[];
   ascendCost: Record<string, AscendCostEntry>;
   equipEnhanceMax?: number;
   equipEnhanceStepBonus?: number;
   equipEnhanceBaseCost?: number;
+  equipEnhanceExpBase?: number;
   equipGachaCost?: number;
   equipGacha: EquipGachaConfig;
   stageDrop?: StageDropConfig;
   starMult: number;
   starMax: number;
+  holoStarThreshold?: number;
   rarityMult: Record<Rarity, number>;
   factions: Faction[];
   bonds: BondConfig[];
@@ -147,6 +160,10 @@ export interface GameConfig {
   starUpCost: Record<string, StarUpCostEntry>;
   maxRounds: number;
   rageMax: number;
+  defMitigationCoeff?: number;
+  damageScale?: number;
+  baseCritRate?: number;
+  baseCritMult?: number;
 }
 
 export interface StageEnemyDef {
@@ -172,6 +189,10 @@ export interface BattleUnitInput {
   skill: Skill;
   position?: number;
   initialRage?: number;
+  ascend?: number;
+  role?: string;
+  faction?: Faction;
+  isBoss?: boolean;
 }
 
 export type BattleActionType =
@@ -179,7 +200,8 @@ export type BattleActionType =
   | 'skill'
   | 'stun_skip'
   | 'poison_tick'
-  | 'counter';
+  | 'counter'
+  | 'passive';
 
 export interface BattleLogEntry {
   round: number;
@@ -191,6 +213,8 @@ export interface BattleLogEntry {
   skillType?: SkillType;
   targets: string[];
   damage?: number;
+  targetDamages?: Record<string, number>;
+  isCrit?: boolean;
   healed?: number;
   shielded?: number;
   stunnedTargets?: string[];
@@ -235,6 +259,7 @@ export interface StarUpResult {
 export interface GachaState {
   pityCount: number;
   totalPulls: number;
+  wishlist?: string[];
 }
 
 export interface GachaPullItem {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Faction, GameConfig, HeroDef } from '../engine/types.ts';
+import type { AccountMode, Faction, GameConfig, HeroDef } from '../engine/types.ts';
 import {
   exportAccountCode,
   getAccountSummary,
@@ -22,6 +22,7 @@ interface LoginScreenProps {
   onCreateAccount: (input: {
     name: string;
     faction: Faction;
+    mode?: AccountMode;
     pin?: string;
   }) => { ok: boolean; error?: string };
   onRenameAccount: (accountId: string, newName: string) => { ok: boolean; error?: string };
@@ -57,6 +58,7 @@ export default function LoginScreen({
   );
   const [lordName, setLordName] = useState<string>('');
   const [selectedFaction, setSelectedFaction] = useState<Faction>('步战');
+  const [selectedMode, setSelectedMode] = useState<AccountMode>('normal');
   const [pin, setPin] = useState<string>('');
   const [pinPromptAcc, setPinPromptAcc] = useState<AccountProfile | null>(null);
   const [pinInput, setPinInput] = useState<string>('');
@@ -127,8 +129,9 @@ export default function LoginScreen({
 
   const handleSubmitCreate = () => {
     const res = onCreateAccount({
-      name: lordName.trim() || '梁山新寨主',
+      name: lordName.trim() || (selectedMode === 'sandbox' ? '畅玩体验主' : '梁山新寨主'),
       faction: selectedFaction,
+      mode: selectedMode,
       pin: pin.trim() || undefined,
     });
     if (!res.ok) {
@@ -140,11 +143,13 @@ export default function LoginScreen({
     setShowCreate(false);
   };
 
-  const handleQuickGuest = () => {
+  const handleQuickGuest = (mode: AccountMode = 'normal') => {
     const idx = registry.accounts.length + 1;
+    const baseName = mode === 'sandbox' ? '畅玩体验客' : '江湖少侠';
     const res = onCreateAccount({
-      name: idx === 1 ? '江湖少侠' : `江湖少侠${idx}`,
-      faction: '步战',
+      name: idx === 1 ? baseName : `${baseName}${idx}`,
+      faction: selectedFaction,
+      mode,
     });
     if (!res.ok && res.error) setToast(res.error);
   };
@@ -331,6 +336,9 @@ export default function LoginScreen({
                           <span className="account-faction-badge">
                             {s.account.faction}
                           </span>
+                          {s.mode === 'sandbox' && (
+                            <span className="account-sandbox-pill">体验服×5</span>
+                          )}
                           <strong className="account-name">{s.account.name}</strong>
                           {s.account.pinHash && (
                             <span className="account-lock-icon" title="已设口令锁">
@@ -367,6 +375,9 @@ export default function LoginScreen({
                         </span>
                         <span>
                           银两 <strong>{s.silver.toLocaleString()}</strong>
+                        </span>
+                        <span>
+                          天书符 <strong>{s.talismans}</strong>
                         </span>
                       </div>
 
@@ -437,20 +448,61 @@ export default function LoginScreen({
             </section>
           )}
 
-          {/* 新立山头（选开局阵营流派） */}
+          {/* 新立山头（选模式 + 开局阵营流派） */}
           {showCreate && (
             <section className="paper-card login-section login-create-card">
               <div className="card-title-row">
-                <h3>🚩 新立山头 · 自选开局流派</h3>
-                {summaries.length === 0 && (
+                <h3>🚩 新立山头 · 模式与流派</h3>
+                <div className="login-quick-btns">
                   <button
                     type="button"
                     className="btn-secondary login-mini-btn"
-                    onClick={handleQuickGuest}
+                    onClick={() => handleQuickGuest('normal')}
                   >
-                    ⚡ 游客一键入伙
+                    ⚡ 游客开荒
                   </button>
-                )}
+                  <button
+                    type="button"
+                    className="btn-gold login-mini-btn"
+                    onClick={() => handleQuickGuest('sandbox')}
+                  >
+                    🚀 畅玩体验服
+                  </button>
+                </div>
+              </div>
+
+              <div className="login-field">
+                <span className="login-label">选择游戏模式（双模式存档独立隔离）</span>
+                <div className="mode-select-grid">
+                  <button
+                    type="button"
+                    className={`mode-select-card ${selectedMode === 'normal' ? 'active' : ''}`}
+                    onClick={() => setSelectedMode('normal')}
+                  >
+                    <div className="mode-select-head">
+                      <strong>⚔️ 正常开荒服</strong>
+                      <span className="mode-tag">推荐长玩</span>
+                    </div>
+                    <div className="mode-select-desc">
+                      初始 1,200 两 + 10 天书符，前 5 关送 20 符，标准数值成长节奏
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-select-card mode-select-sandbox ${
+                      selectedMode === 'sandbox' ? 'active' : ''
+                    }`}
+                    onClick={() => setSelectedMode('sandbox')}
+                  >
+                    <div className="mode-select-head">
+                      <strong>🚀 畅玩体验服</strong>
+                      <span className="mode-tag mode-tag-sandbox">收益 ×5</span>
+                    </div>
+                    <div className="mode-select-desc">
+                      初始 100,000 两 + 100 天书符 + 30 军令，10 分钟爽玩全系统
+                    </div>
+                  </button>
+                </div>
               </div>
 
               <div className="login-field">
@@ -479,7 +531,7 @@ export default function LoginScreen({
               </div>
 
               <div className="login-field">
-                <span className="login-label">选择开局阵营（初始 5 将 + 20% 羁绊）</span>
+                <span className="login-label">选择开局分寨（1 天罡主 C + 2 地煞挂件，前 5 关送 30 抽）</span>
                 <div className="faction-preset-grid">
                   {STARTER_FACTION_PRESETS.map((p) => {
                     const active = selectedFaction === p.faction;
@@ -523,10 +575,12 @@ export default function LoginScreen({
 
               <button
                 type="button"
-                className="btn-primary full-width login-submit-btn"
+                className={`${selectedMode === 'sandbox' ? 'btn-gold' : 'btn-primary'} full-width login-submit-btn`}
                 onClick={handleSubmitCreate}
               >
-                🚩 立寨登堂，开启「{selectedFaction}」霸业
+                {selectedMode === 'sandbox'
+                  ? `🚀 开启「${selectedFaction}」畅玩体验服（×5 收益）`
+                  : `🚩 立寨登堂，开启「${selectedFaction}」开荒霸业`}
               </button>
             </section>
           )}

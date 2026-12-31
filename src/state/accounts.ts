@@ -1,4 +1,4 @@
-import type { Faction, GameConfig, HeroDef } from '../engine/types.ts';
+import type { AccountMode, Faction, GameConfig, HeroDef } from '../engine/types.ts';
 import {
   createNewGame,
   DEFAULT_CONFIG,
@@ -23,59 +23,65 @@ export interface StarterFactionPreset {
   readonly faction: Faction;
   readonly title: string;
   readonly tagline: string;
-  readonly heroIds: readonly [string, string, string, string, string];
-  readonly heroNames: readonly [string, string, string, string, string];
-  /** 初始等级（水军/智谋因基础坦度或含地煞 SR，给予开荒等级补偿，确保 5 流派首关皆可顺畅通关） */
+  readonly heroIds: readonly [string, string, string];
+  readonly heroNames: readonly [string, string, string];
+  readonly coreHeroId: string;
+  /** 初始等级（3B 定稿统一为 Lv.1） */
   readonly starterLevel: number;
   readonly accent: string;
 }
 
 /**
- * 五大分寨开局流派（均按前排 1–2 + 后排 3–5 排好默认站位，激活 5 同阵营 +20% 羁绊）
+ * 五大分寨开局流派（P0-1 3B 定稿：1 位本阵营核心天罡 SSR + 2 位地煞 SR 挂件，留 2 空位供前 5 分钟抽卡补满凑羁绊）
  */
 export const STARTER_FACTION_PRESETS: readonly StarterFactionPreset[] = [
   {
     faction: '步战',
-    title: '步战肉搏',
-    tagline: '坦度、群伤、爆发与切后排俱全（经典开局）',
-    heroIds: ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36'],
-    heroNames: ['鲁智深', '武松', '李逵', '石秀', '燕青'],
+    title: '步战单核',
+    tagline: '武松核心斩杀，宣赞嘲讽护盾 + 扈三娘控场眩晕',
+    heroIds: ['hero-14', 'hero-40', 'hero-44'],
+    heroNames: ['武松(SSR)', '宣赞(SR)', '扈三娘(SR)'],
+    coreHeroId: 'hero-14',
     starterLevel: 1,
     accent: '#c64a39',
   },
   {
     faction: '马军',
-    title: '五虎速攻',
-    tagline: '双坦稳守前排，高速连击与横排群攻碾压',
-    heroIds: ['hero-05', 'hero-08', 'hero-06', 'hero-07', 'hero-15'],
-    heroNames: ['关胜', '呼延灼', '林冲', '秦明', '董平'],
+    title: '马军突袭',
+    tagline: '林冲高攻单核，配同阵营宣赞+黄信起步即享羁绊',
+    heroIds: ['hero-06', 'hero-40', 'hero-38'],
+    heroNames: ['林冲(SSR)', '宣赞(SR)', '黄信(SR)'],
+    coreHeroId: 'hero-06',
     starterLevel: 1,
     accent: '#d4a24c',
   },
   {
     faction: '水军',
     title: '水军控场',
-    tagline: '减速群伤配全体治疗与回怒续航（初始 Lv.2 开荒扶持）',
-    heroIds: ['hero-26', 'hero-27', 'hero-28', 'hero-30', 'hero-31'],
-    heroNames: ['李俊', '阮小二', '张横', '张顺', '阮小七'],
-    starterLevel: 2,
+    tagline: '李俊群体减速核心，配宣赞抗伤与神医安道全保驾',
+    heroIds: ['hero-26', 'hero-40', 'hero-47'],
+    heroNames: ['李俊(SSR)', '宣赞(SR)', '安道全(SR)'],
+    coreHeroId: 'hero-26',
+    starterLevel: 1,
     accent: '#4aa3b8',
   },
   {
     faction: '智谋',
-    title: '智谋法伤',
-    tagline: '群体眩晕控场、雷法轰炸配神医强奶（初始 Lv.6 开荒扶持）',
-    heroIds: ['hero-04', 'hero-03', 'hero-20', 'hero-37', 'hero-47'],
-    heroNames: ['公孙胜', '吴用', '戴宗', '朱武', '安道全'],
-    starterLevel: 6,
+    title: '智谋雷法',
+    tagline: '公孙胜雷法群攻单核，同阵营朱武加攻+安道全强奶',
+    heroIds: ['hero-04', 'hero-37', 'hero-47'],
+    heroNames: ['公孙胜(SSR)', '朱武(SR)', '安道全(SR)'],
+    coreHeroId: 'hero-04',
+    starterLevel: 1,
     accent: '#9b7ed8',
   },
   {
     faction: '聚义',
     title: '聚义中军',
-    tagline: '全队加攻、回怒与全体护盾，铁桶阵稳步推进',
-    heroIds: ['hero-12', 'hero-11', 'hero-02', 'hero-01', 'hero-10'],
-    heroNames: ['朱仝', '李应', '卢俊义', '宋江', '柴进'],
+    tagline: '卢俊义最高攻破防主 C，配宣赞前排 + 朱武全队增伤',
+    heroIds: ['hero-02', 'hero-40', 'hero-37'],
+    heroNames: ['卢俊义(SSR)', '宣赞(SR)', '朱武(SR)'],
+    coreHeroId: 'hero-02',
     starterLevel: 1,
     accent: '#59b583',
   },
@@ -106,6 +112,7 @@ export interface AccountProfile {
   id: string;
   name: string;
   faction: Faction;
+  mode?: AccountMode;
   createdAt: number;
   lastActiveAt: number;
   pinHash?: string;
@@ -119,10 +126,12 @@ export interface AccountRegistry {
 
 export interface AccountSummary {
   account: AccountProfile;
+  mode: AccountMode;
   power: number;
   maxStage: number;
   heroCount: number;
   silver: number;
+  talismans: number;
   offlineMinutes: number;
   estimatedPendingIdle: number;
 }
@@ -183,6 +192,7 @@ function isValidAccountProfile(val: unknown): val is AccountProfile {
     return false;
   }
   if (v.pinHash !== undefined && typeof v.pinHash !== 'string') return false;
+  if (v.mode !== undefined && v.mode !== 'normal' && v.mode !== 'sandbox') return false;
   return true;
 }
 
@@ -196,7 +206,9 @@ export function loadAccountRegistry(storage?: StorageLike): AccountRegistry | nu
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const v = parsed as Record<string, unknown>;
     if (v.version !== 1 || !Array.isArray(v.accounts)) return null;
-    const accounts = v.accounts.filter(isValidAccountProfile);
+    const accounts = v.accounts
+      .filter(isValidAccountProfile)
+      .map((a) => ({ ...a, mode: (a.mode === 'sandbox' ? 'sandbox' : 'normal') as AccountMode }));
     const lastAccountId =
       typeof v.lastAccountId === 'string' &&
       accounts.some((a) => a.id === v.lastAccountId)
@@ -243,6 +255,7 @@ export function ensureAccountRegistry(
       id: 'acc-legacy',
       name: '梁山大寨主',
       faction: '步战',
+      mode: legacy.mode === 'sandbox' ? 'sandbox' : 'normal',
       createdAt: legacy.lastTickTs || now,
       lastActiveAt: legacy.lastTickTs || now,
     };
@@ -267,7 +280,7 @@ export function ensureAccountRegistry(
 
 export function createAccount(
   registry: AccountRegistry,
-  input: { name: string; faction: Faction; pin?: string },
+  input: { name: string; faction: Faction; mode?: AccountMode; pin?: string },
   now: number = Date.now(),
   storage?: StorageLike,
 ): {
@@ -289,15 +302,20 @@ export function createAccount(
     return { ok: false, registry, error: '口令锁需为 4 位数字（可留空）' };
   }
 
+  const mode: AccountMode = input.mode === 'sandbox' ? 'sandbox' : 'normal';
   const id = `acc-${now.toString(36)}-${Math.floor(Math.random() * 1e6)
     .toString(36)
     .padStart(4, '0')}`;
   const preset = getStarterPreset(input.faction);
-  const initialState = createNewGame(now, preset.heroIds, preset.starterLevel);
+  const initialState = createNewGame(now, preset.heroIds, preset.starterLevel, {
+    mode,
+    faction: preset.faction,
+  });
   const account: AccountProfile = {
     id,
     name: trimmedName,
     faction: preset.faction,
+    mode,
     createdAt: now,
     lastActiveAt: now,
     ...(pinTrimmed ? { pinHash: hashPin(pinTrimmed) } : {}),
@@ -325,9 +343,15 @@ export function loadAccountState(
   storage?: StorageLike,
 ): PlayerState {
   const loaded = loadByKey(accountSaveKey(account.id), storage);
-  if (loaded) return loaded;
+  if (loaded) {
+    const mode: AccountMode = account.mode === 'sandbox' || loaded.mode === 'sandbox' ? 'sandbox' : 'normal';
+    return loaded.mode === mode ? loaded : { ...loaded, mode };
+  }
   const preset = getStarterPreset(account.faction);
-  const fresh = createNewGame(now, preset.heroIds, preset.starterLevel);
+  const fresh = createNewGame(now, preset.heroIds, preset.starterLevel, {
+    mode: account.mode ?? 'normal',
+    faction: preset.faction,
+  });
   saveByKey(accountSaveKey(account.id), fresh, storage);
   return fresh;
 }
@@ -405,7 +429,10 @@ export function resetAccountSave(
   storage?: StorageLike,
 ): PlayerState {
   const preset = getStarterPreset(account.faction);
-  const fresh = createNewGame(now, preset.heroIds, preset.starterLevel);
+  const fresh = createNewGame(now, preset.heroIds, preset.starterLevel, {
+    mode: account.mode ?? 'normal',
+    faction: preset.faction,
+  });
   saveByKey(accountSaveKey(account.id), fresh, storage);
   resetByKey(accountGachaRecentKey(account.id), storage);
   return fresh;
@@ -425,12 +452,15 @@ export function getAccountSummary(
   const power = teamPower(state, config, heroes);
   const offlineMinutes = Math.max(0, Math.floor((now - state.lastTickTs) / 60_000));
   const estimatedPendingIdle = Math.floor(pendingIdleAmount(state, now, config));
+  const mode: AccountMode = account.mode === 'sandbox' || state.mode === 'sandbox' ? 'sandbox' : 'normal';
   return {
     account,
+    mode,
     power,
     maxStage: state.maxStage,
     heroCount: Object.keys(state.roster).length,
     silver: state.silver,
+    talismans: state.talismans ?? 0,
     offlineMinutes,
     estimatedPendingIdle,
   };
@@ -462,6 +492,7 @@ export function exportAccountCode(account: AccountProfile, state: PlayerState): 
     v: 1,
     name: account.name,
     faction: account.faction,
+    mode: account.mode ?? state.mode ?? 'normal',
     state,
   };
   return `${SAVE_CODE_PREFIX}${encodeBase64Utf8(JSON.stringify(payload))}`;
@@ -498,6 +529,9 @@ export function importAccountCode(
       typeof parsed.faction === 'string' && VALID_FACTIONS.has(parsed.faction)
         ? (parsed.faction as Faction)
         : '步战';
+    const mode: AccountMode =
+      parsed.mode === 'sandbox' || state.mode === 'sandbox' ? 'sandbox' : 'normal';
+    const normalizedState: PlayerState = { ...state, mode };
     const id = `acc-imp-${now.toString(36)}-${Math.floor(Math.random() * 1e6)
       .toString(36)
       .padStart(4, '0')}`;
@@ -505,10 +539,11 @@ export function importAccountCode(
       id,
       name: rawName,
       faction,
+      mode,
       createdAt: now,
       lastActiveAt: now,
     };
-    saveByKey(accountSaveKey(id), state, storage);
+    saveByKey(accountSaveKey(id), normalizedState, storage);
     const nextRegistry: AccountRegistry = {
       version: 1,
       lastAccountId: id,
@@ -519,7 +554,7 @@ export function importAccountCode(
       ok: true,
       registry: nextRegistry,
       account,
-      state,
+      state: normalizedState,
     };
   } catch {
     return { ok: false, registry, error: '存档码解析失败，请确认是否复制完整' };

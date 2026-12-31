@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AccountMode } from '../engine/types.ts';
 import { heroArtUrl } from './heroArt.ts';
 import { prefersReducedMotion, useAnimatedNumber } from './motion.ts';
 
 interface TopBarProps {
   silver: number;
+  talismans: number;
   power: number;
   bondBonusPct: number;
   maxStage: number;
   totalStages: number;
   accountName?: string;
   accountFaction?: string;
+  accountMode?: AccountMode;
   onSwitchAccount?: () => void;
 }
 
@@ -30,12 +33,14 @@ const SILVER_DELTA_MS = 860;
 
 export default function TopBar({
   silver,
+  talismans,
   power,
   bondBonusPct,
   maxStage,
   totalStages,
   accountName,
   accountFaction,
+  accountMode = 'normal',
   onSwitchAccount,
 }: TopBarProps) {
   const currentStage = Math.min(totalStages, maxStage + 1);
@@ -143,6 +148,9 @@ export default function TopBar({
                 onClick={onSwitchAccount}
                 title="返回寨主名录切换账号"
               >
+                {accountMode === 'sandbox' && (
+                  <span className="topbar-sandbox-badge">体验服</span>
+                )}
                 <span className="account-switch-name">
                   {accountFaction ? `${accountFaction}·` : ''}
                   {accountName}
@@ -182,7 +190,9 @@ export default function TopBar({
         </div>
 
         <div className="metric-box metric-silver">
-          <span className="metric-label">🪙 银两</span>
+          <span className="metric-label">
+            🪙 银两 <em className="talisman-chip">📜{talismans}</em>
+          </span>
           <strong className={`silver-number ${silverTrendClass}`}>
             {displaySilver.toLocaleString()}
           </strong>

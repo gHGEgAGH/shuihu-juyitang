@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyTaskId } from './engine/economy.ts';
-import type { EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
+import type { AccountMode, EquipSlot, Faction, OfflineSettleResult } from './engine/types.ts';
 import {
   accountGachaRecentKey,
   createAccount,
@@ -127,7 +127,7 @@ export default function App() {
   }, []);
 
   const handleCreateAccount = useCallback(
-    (input: { name: string; faction: Faction; pin?: string }) => {
+    (input: { name: string; faction: Faction; mode?: AccountMode; pin?: string }) => {
       const now = Date.now();
       const res = createAccount(registry, input, now);
       if (!res.ok || !res.account || !res.state) {
@@ -480,12 +480,14 @@ export default function App() {
       <div className="app-frame">
         <TopBar
           silver={state.silver}
+          talismans={state.talismans ?? 0}
           power={power}
           bondBonusPct={bondBonusPct}
           maxStage={state.maxStage}
           totalStages={DEFAULT_STAGES.length}
           accountName={activeAccount.name}
           accountFaction={activeAccount.faction}
+          accountMode={activeAccount.mode ?? state.mode ?? 'normal'}
           onSwitchAccount={handleSwitchAccount}
         />
 

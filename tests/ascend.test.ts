@@ -13,7 +13,7 @@ import {
 
 const config = configRaw as GameConfig;
 const heroes = heroesRaw as HeroDef[];
-const HERO_ID = 'hero-13';
+const HERO_ID = 'hero-14';
 
 function withHero(
   overrides: Partial<{ level: number; ascend: number }>,

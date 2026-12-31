@@ -45,6 +45,7 @@ import {
   starUpCost,
 } from '../engine/progress.ts';
 import type {
+  AccountMode,
   AscendCostEntry,
   BattleResult,
   BattleUnitInput,
@@ -78,15 +79,57 @@ export {
 };
 
 export const STARTER_HERO_IDS = [
-  'hero-13', // 鲁智深
-  'hero-14', // 武松
-  'hero-22', // 李逵
-  'hero-33', // 石秀
-  'hero-36', // 燕青
+  'hero-14', // 武松（天罡核心主C）
+  'hero-40', // 宣赞（前排护盾嘲讽）
+  'hero-44', // 扈三娘（控制眩晕）
 ] as const;
 
-/** 测试期初始银两（原 500）：方便直接体验抽卡/升星/推图 */
-export const INITIAL_SILVER = 100000;
+/** 正式开荒服初始资源（P0-1 3B 定稿） */
+export const INITIAL_SILVER = 1200;
+export const INITIAL_TALISMANS = 10;
+/** 畅玩体验服初始资源与收益倍率（P0-1 1C 方案甲） */
+export const SANDBOX_INITIAL_SILVER = 100000;
+export const SANDBOX_INITIAL_TALISMANS = 100;
+export const SANDBOX_INITIAL_TOKENS = 30;
+export const SANDBOX_REWARD_MULT = 5;
+
+export interface ModeModifiers {
+  readonly mode: AccountMode;
+  readonly rewardMult: number;
+  readonly idleMult: number;
+  readonly initialSilver: number;
+  readonly initialTalismans: number;
+  readonly initialTokens: number;
+}
+
+export function getModeModifiers(mode: AccountMode = 'normal'): ModeModifiers {
+  if (mode === 'sandbox') {
+    return {
+      mode: 'sandbox',
+      rewardMult: SANDBOX_REWARD_MULT,
+      idleMult: SANDBOX_REWARD_MULT,
+      initialSilver: SANDBOX_INITIAL_SILVER,
+      initialTalismans: SANDBOX_INITIAL_TALISMANS,
+      initialTokens: SANDBOX_INITIAL_TOKENS,
+    };
+  }
+  return {
+    mode: 'normal',
+    rewardMult: 1,
+    idleMult: 1,
+    initialSilver: INITIAL_SILVER,
+    initialTalismans: INITIAL_TALISMANS,
+    initialTokens: 0,
+  };
+}
+
+/** 前 5 关首通加送天书符（合计 20 符 + 初始 10 符 = 开局前 5 分钟 30 抽），每 10 关 Boss 另赠天书符 */
+export const EARLY_STAGE_TALISMANS: Readonly<Record<number, number>> = {
+  1: 5,
+  3: 5,
+  5: 10,
+};
+
 export const MAX_LINEUP_SIZE = 5;
 export const MINION_COST_RANDOM_SR = 10;
 export const MINION_COST_PICK = 40;
@@ -102,6 +145,8 @@ export interface RosterHero {
 export interface PlayerState {
   version: 1;
   silver: number;
+  /** 天书符（P0-4 独立抽卡货币；老存档迁移默认 0） */
+  talismans: number;
   /** 军令（升阶消耗，关卡掉落） */
   tokens: number;
   /** 已通关关卡数，0 表示已解锁第 1 关 */
@@ -120,6 +165,14 @@ export interface PlayerState {
   pendingIdle: number;
   /** 喽啰累计数（抽到 R 档喽啰自动累计，可用于聚义换将兑换好汉同名碎片） */
   minions: number;
+  /** 账号模式（normal=正常开荒服，sandbox=畅玩体验服） */
+  mode?: AccountMode;
+  /** 开局所选分寨阵营（用于首十连保底本阵营 SSR） */
+  starterFaction?: Faction;
+  /** 是否已完成新手首十连保底 */
+  firstTenDone?: boolean;
+  /** 已领取图鉴奖励的好汉 heroId 或里程碑 ID */
+  codexClaimed?: string[];
   /** 经济与活动状态（日课、智取生辰纲、限时黑市；老存档缺省时按需初始化） */
   economy?: EconomyState;
 }
@@ -162,6 +215,7 @@ export interface GachaEquipResult {
 
 export interface ChallengeStageDrop {
   tokens: number;
+  talismans: number;
   equip: EquipInstance | null;
 }
 
@@ -264,13 +318,21 @@ export interface FactionBondDetail {
   bonus: number;
 }
 
+export interface CreateNewGameOptions {
+  mode?: AccountMode;
+  faction?: Faction;
+}
+
 export function createNewGame(
   now: number = Date.now(),
   starterHeroIds: ReadonlyArray<string> = STARTER_HERO_IDS,
   starterLevel: number = 1,
+  options?: CreateNewGameOptions,
 ): PlayerState {
   const ids = starterHeroIds.length > 0 ? starterHeroIds.slice(0, MAX_LINEUP_SIZE) : [...STARTER_HERO_IDS];
   const initLv = Math.max(1, Math.min(10, Math.floor(starterLevel)));
+  const mode: AccountMode = options?.mode === 'sandbox' ? 'sandbox' : 'normal';
+  const mods = getModeModifiers(mode);
   const roster: Record<string, RosterHero> = {};
   for (const id of ids) {
     roster[id] = {
@@ -283,8 +345,9 @@ export function createNewGame(
   }
   return {
     version: 1,
-    silver: INITIAL_SILVER,
-    tokens: 0,
+    silver: mods.initialSilver,
+    talismans: mods.initialTalismans,
+    tokens: mods.initialTokens,
     maxStage: 0,
     lineup: [...ids],
     roster,
@@ -293,10 +356,15 @@ export function createNewGame(
     gacha: {
       pityCount: 0,
       totalPulls: 0,
+      wishlist: [],
     },
     lastTickTs: now,
     pendingIdle: 0,
     minions: 0,
+    mode,
+    ...(options?.faction ? { starterFaction: options.faction } : {}),
+    firstTenDone: false,
+    codexClaimed: [],
   };
 }
 
@@ -1244,12 +1312,15 @@ export function challengeStage(
 
   const won = result.winner === 'ally';
   const isFirstClear = won && stageId === state.maxStage + 1;
-  const rewardSilver = won ? (isFirstClear ? 30 * stageId : 10 * stageId) : 0;
+  const mods = getModeModifiers(state.mode);
+  const baseSilver = won ? (isFirstClear ? 30 * stageId : 10 * stageId) : 0;
+  const rewardSilver = Math.round(baseSilver * mods.rewardMult);
   const nextMaxStage = isFirstClear
     ? Math.min(stages.length, state.maxStage + 1)
     : state.maxStage;
 
   let dropTokens = 0;
+  let dropTalismans = 0;
   let dropEquip: EquipInstance | null = null;
   let nextEquipment = state.equipment;
   let nextEquipUid = state.nextEquipUid;
@@ -1260,6 +1331,7 @@ export function challengeStage(
       dropTokens = stage.isBoss
         ? (dropCfg?.tokenFirstBoss ?? 3)
         : (dropCfg?.tokenFirstNormal ?? 1);
+      dropTalismans = EARLY_STAGE_TALISMANS[stageId] ?? (stage.isBoss ? 5 : 0);
     } else {
       const tokenChance = stage.isBoss
         ? (dropCfg?.tokenRepeatBossChance ?? 1.0)
@@ -1298,6 +1370,7 @@ export function challengeStage(
     {
       ...state,
       silver: state.silver + rewardSilver,
+      talismans: (state.talismans ?? 0) + dropTalismans,
       tokens: state.tokens + dropTokens,
       maxStage: nextMaxStage,
       equipment: nextEquipment,
@@ -1314,6 +1387,7 @@ export function challengeStage(
     isFirstClear,
     drop: {
       tokens: dropTokens,
+      talismans: dropTalismans,
       equip: dropEquip,
     },
     stage,
@@ -1395,7 +1469,7 @@ export function getLineupBonds(
   };
 }
 
-/** 把 lastTickTs → now 的挂机时间折算成银两（按 offlineCapHours 封顶，0 表示不封顶） */
+/** 把 lastTickTs → now 的挂机时间折算成银两（按 offlineCapHours 封顶，0 表示不封顶；体验服享 ×5 倍率） */
 function accrueIdleSilver(
   state: PlayerState,
   now: number,
@@ -1406,7 +1480,8 @@ function accrueIdleSilver(
   const capMinutes = unlimited ? Infinity : config.offlineCapHours * 60;
   const effectiveMinutes = Math.min(elapsedMinutes, capMinutes);
   const capped = !unlimited && elapsedMinutes > capMinutes;
-  const silver = idleIncome(Math.max(1, state.maxStage), effectiveMinutes, config);
+  const mods = getModeModifiers(state.mode);
+  const silver = idleIncome(Math.max(1, state.maxStage), effectiveMinutes, config) * mods.idleMult;
   return { minutes: elapsedMinutes, effectiveMinutes, capped, silver };
 }
 
@@ -1475,7 +1550,10 @@ export function settleOffline(
     rng,
     equipmentDefs,
   );
-  const total = outcome.idleSilver + outcome.battleSilver;
+  const mods = getModeModifiers(state.mode);
+  const scaledIdle = outcome.idleSilver * mods.idleMult;
+  const scaledBattle = Math.round(outcome.battleSilver * mods.rewardMult);
+  const total = scaledIdle + scaledBattle;
   const nextState: PlayerState = {
     ...state,
     maxStage: outcome.maxStage,
@@ -1489,9 +1567,9 @@ export function settleOffline(
       effectiveMinutes: outcome.effectiveMinutes,
       capped: outcome.capped,
       silver: Math.floor(total),
-      idleSilver: Math.floor(outcome.idleSilver),
-      battleSilver: outcome.battleSilver,
-      push: outcome.push,
+      idleSilver: Math.floor(scaledIdle),
+      battleSilver: scaledBattle,
+      push: outcome.push ? { ...outcome.push, battleSilver: scaledBattle } : null,
     },
   };
 }
@@ -1586,9 +1664,11 @@ export function claimDailyTask(
       error: `尚未完成（${prog}/${taskDef.target}）`,
     };
   }
+  const mods = getModeModifiers(synced.mode);
+  const scaledSilver = Math.round(taskDef.reward.silver * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
-    silver: synced.silver + taskDef.reward.silver,
+    silver: synced.silver + scaledSilver,
     tokens: synced.tokens + taskDef.reward.tokens,
     minions: synced.minions + taskDef.reward.minions,
     economy: {
@@ -1596,7 +1676,7 @@ export function claimDailyTask(
       dailyClaimed: [...econ.dailyClaimed, taskId],
     },
   };
-  return { ok: true, nextState, reward: taskDef.reward };
+  return { ok: true, nextState, reward: { ...taskDef.reward, silver: scaledSilver } };
 }
 
 export function claimDailyMilestone(
@@ -1621,9 +1701,11 @@ export function claimDailyMilestone(
       error: `需先完成并领取 ${def.needClaimed} 项日课`,
     };
   }
+  const mods = getModeModifiers(synced.mode);
+  const scaledSilver = Math.round(def.reward.silver * mods.rewardMult);
   const nextState: PlayerState = {
     ...synced,
-    silver: synced.silver + def.reward.silver,
+    silver: synced.silver + scaledSilver,
     tokens: synced.tokens + def.reward.tokens,
     minions: synced.minions + def.reward.minions,
     economy: {
@@ -1631,7 +1713,7 @@ export function claimDailyMilestone(
       milestonesClaimed: [...econ.milestonesClaimed, milestoneId],
     },
   };
-  return { ok: true, nextState, reward: def.reward };
+  return { ok: true, nextState, reward: { ...def.reward, silver: scaledSilver } };
 }
 
 export interface ConvoyChallengeResult {
@@ -1682,13 +1764,17 @@ export function runConvoyChallenge(
   const allyUnits = buildAllyTeam(members, heroes, config);
   const outcome = simulateConvoyBattle(allyUnits, config, rng, econConfig);
 
+  const mods = getModeModifiers(synced.mode);
+  const scaledSilver = Math.round(outcome.rewardSilver * mods.rewardMult);
+  const finalOutcome = { ...outcome, rewardSilver: scaledSilver };
+
   const isFirstToday = econ.convoyRunsUsed === 0;
   const isNewRecord = outcome.totalDamage > econ.convoyBestDamage;
 
   const updated: PlayerState = bumpDailyProgress(
     {
       ...synced,
-      silver: synced.silver + outcome.rewardSilver,
+      silver: synced.silver + scaledSilver,
       tokens: synced.tokens + outcome.rewardTokens,
       economy: {
         ...econ,
@@ -1704,7 +1790,7 @@ export function runConvoyChallenge(
   return {
     ok: true,
     nextState: updated,
-    outcome,
+    outcome: finalOutcome,
     grantedFreeRefresh: isFirstToday,
     isNewRecord,
   };

@@ -54,15 +54,16 @@ function createMemoryStorage(): StorageLike & { store: Map<string, string> } {
   };
 }
 
-test('createNewGame initializes INITIAL_SILVER silver, 5 starter heroes, stage 0, and gacha counters', () => {
+test('createNewGame initializes INITIAL_SILVER silver, 10 talismans, 3 starter heroes (3B), stage 0, and gacha counters', () => {
   const now = 1_700_000_000_000;
   const state = createNewGame(now);
 
   assert.equal(state.version, 1);
   assert.equal(state.silver, INITIAL_SILVER);
+  assert.equal(state.talismans, 10);
   assert.equal(state.maxStage, 0);
-  assert.deepEqual(state.lineup, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
-  assert.equal(Object.keys(state.roster).length, 5);
+  assert.deepEqual(state.lineup, ['hero-14', 'hero-40', 'hero-44']);
+  assert.equal(Object.keys(state.roster).length, 3);
   for (const id of STARTER_HERO_IDS) {
     assert.deepEqual(state.roster[id], {
       level: 1,
@@ -72,8 +73,9 @@ test('createNewGame initializes INITIAL_SILVER silver, 5 starter heroes, stage 0
       equip: { weapon: null, armor: null, mount: null },
     });
   }
-  assert.deepEqual(state.gacha, { pityCount: 0, totalPulls: 0 });
+  assert.deepEqual(state.gacha, { pityCount: 0, totalPulls: 0, wishlist: [] });
   assert.equal(state.lastTickTs, now);
+  assert.equal(state.mode, 'normal');
 });
 
 test('levelUpHero deducts 20*curLevel silver, enforces levelCap, and rejects invalid calls without deducting silver', () => {
@@ -155,7 +157,7 @@ test('starUpHero promotes hero using engine starUp and rejects missing duplicate
 });
 
 test('toggleLineup supports removing, adding, unowned rejection, and 5-hero cap', () => {
-  const s0 = createNewGame(1000);
+  const s0 = createNewGame(1000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   // Add an extra owned hero hero-01 not in lineup
   const withSixth = {
     ...s0,
@@ -403,7 +405,7 @@ test('settleOffline auto-pushes stages with real battles and parks all gains int
 });
 
 test('teamPower sums member powers and applies faction bondBonus', () => {
-  const s0 = createNewGame(1000);
+  const s0 = createNewGame(1000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   // Starter lineup is 5 步战 heroes -> bondBonus = +20% (0.2)
   const heroMap = new Map(heroes.map((h) => [h.id, h]));
   const rawSum = s0.lineup.reduce((acc, id) => {
@@ -462,20 +464,34 @@ test('storage save/load round-trips PlayerState, validates version/JSON, handles
 });
 
 
-test('load() migrates legacy saves without pendingIdle to 0 and rejects invalid pendingIdle', () => {
+test('load() migrates legacy saves without pendingIdle/talismans/mode/wishlist/codexClaimed cleanly', () => {
   const mem = createMemoryStorage();
   const s0 = createNewGame(1_700_000_000_000);
   const legacy: Record<string, unknown> = { ...s0 };
   delete legacy.pendingIdle;
+  delete legacy.talismans;
+  delete legacy.mode;
+  delete legacy.firstTenDone;
+  delete legacy.codexClaimed;
+  legacy.gacha = { pityCount: 5, totalPulls: 12 };
   mem.setItem(SAVE_KEY, JSON.stringify(legacy));
 
   const loaded = load(mem);
   assert.ok(loaded);
   assert.equal(loaded!.pendingIdle, 0);
+  assert.equal(loaded!.talismans, 0);
+  assert.equal(loaded!.mode, 'normal');
+  assert.equal(loaded!.firstTenDone, false);
+  assert.deepEqual(loaded!.codexClaimed, []);
+  assert.deepEqual(loaded!.gacha.wishlist, []);
   assert.equal(loaded!.silver, s0.silver);
 
   mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, pendingIdle: -5 }));
   assert.equal(load(mem), null);
   mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, pendingIdle: 'oops' }));
+  assert.equal(load(mem), null);
+  mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, talismans: -3 }));
+  assert.equal(load(mem), null);
+  mem.setItem(SAVE_KEY, JSON.stringify({ ...s0, mode: 'cheater' }));
   assert.equal(load(mem), null);
 });

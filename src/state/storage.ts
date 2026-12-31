@@ -1,7 +1,10 @@
 import { createEmptyEquipRefs, EQUIP_ENHANCE_MAX } from '../engine/equipment.ts';
-import type { EquipInstance, HeroEquipRefs } from '../engine/types.ts';
+import type { AccountMode, EquipInstance, Faction, HeroEquipRefs } from '../engine/types.ts';
 import type { PlayerState, RosterHero } from './gameState.ts';
 import { DEFAULT_CONFIG, MAX_LINEUP_SIZE } from './gameState.ts';
+
+const VALID_MODES: ReadonlySet<string> = new Set(['normal', 'sandbox']);
+const VALID_FACTIONS: ReadonlySet<string> = new Set(['聚义', '马军', '水军', '智谋', '步战']);
 
 export const SAVE_KEY = 'shuihu-save-v1';
 
@@ -100,6 +103,13 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   if (typeof v.silver !== 'number' || !Number.isFinite(v.silver) || v.silver < 0) {
     return false;
   }
+  // talismans 为后加字段：老存档缺省视为 0，存在时必须是非负有限数
+  if (
+    v.talismans !== undefined &&
+    (typeof v.talismans !== 'number' || !Number.isFinite(v.talismans) || v.talismans < 0)
+  ) {
+    return false;
+  }
   // tokens 为后加字段：老存档缺省视为 0，存在时必须是非负有限数
   if (
     v.tokens !== undefined &&
@@ -158,6 +168,12 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   ) {
     return false;
   }
+  if (
+    gacha.wishlist !== undefined &&
+    (!Array.isArray(gacha.wishlist) || !gacha.wishlist.every((id) => typeof id === 'string'))
+  ) {
+    return false;
+  }
   if (typeof v.lastTickTs !== 'number' || !Number.isFinite(v.lastTickTs)) {
     return false;
   }
@@ -183,6 +199,24 @@ function isValidPlayerState(value: unknown): value is Record<string, unknown> {
   if (
     v.economy !== undefined &&
     (typeof v.economy !== 'object' || v.economy === null || Array.isArray(v.economy))
+  ) {
+    return false;
+  }
+  if (v.mode !== undefined && (typeof v.mode !== 'string' || !VALID_MODES.has(v.mode))) {
+    return false;
+  }
+  if (
+    v.starterFaction !== undefined &&
+    (typeof v.starterFaction !== 'string' || !VALID_FACTIONS.has(v.starterFaction))
+  ) {
+    return false;
+  }
+  if (v.firstTenDone !== undefined && typeof v.firstTenDone !== 'boolean') {
+    return false;
+  }
+  if (
+    v.codexClaimed !== undefined &&
+    (!Array.isArray(v.codexClaimed) || !v.codexClaimed.every((id) => typeof id === 'string'))
   ) {
     return false;
   }
@@ -216,16 +250,34 @@ export function parsePlayerStateJson(raw: string): PlayerState | null {
     }
 
     const base = parsed as unknown as PlayerState;
+    const rawGacha = parsed.gacha as { pityCount: number; totalPulls: number; wishlist?: string[] };
+    const mode: AccountMode = parsed.mode === 'sandbox' ? 'sandbox' : 'normal';
+    const starterFaction =
+      typeof parsed.starterFaction === 'string' && VALID_FACTIONS.has(parsed.starterFaction)
+        ? (parsed.starterFaction as Faction)
+        : undefined;
     return {
       ...base,
+      talismans: typeof parsed.talismans === 'number' ? parsed.talismans : 0,
       tokens: typeof parsed.tokens === 'number' ? parsed.tokens : 0,
       roster: migratedRoster,
       equipment: Array.isArray(parsed.equipment)
         ? (parsed.equipment as EquipInstance[])
         : [],
       nextEquipUid: typeof parsed.nextEquipUid === 'number' ? parsed.nextEquipUid : 1,
+      gacha: {
+        pityCount: rawGacha.pityCount,
+        totalPulls: rawGacha.totalPulls,
+        wishlist: Array.isArray(rawGacha.wishlist) ? [...rawGacha.wishlist] : [],
+      },
       pendingIdle: typeof parsed.pendingIdle === 'number' ? parsed.pendingIdle : 0,
       minions: typeof parsed.minions === 'number' ? parsed.minions : 0,
+      mode,
+      ...(starterFaction ? { starterFaction } : {}),
+      firstTenDone: typeof parsed.firstTenDone === 'boolean' ? parsed.firstTenDone : false,
+      codexClaimed: Array.isArray(parsed.codexClaimed)
+        ? [...(parsed.codexClaimed as string[])]
+        : [],
     };
   } catch {
     return null;

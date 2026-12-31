@@ -34,7 +34,7 @@ function createMemoryStorage(): StorageLike & { store: Map<string, string> } {
 }
 
 test('createNewGame initializes minions to 0 and pullGacha increments minions only on R pulls', () => {
-  const s0 = createNewGame(1_700_000_000_000);
+  const s0 = { ...createNewGame(1_700_000_000_000), silver: 5000 };
   assert.equal(s0.minions, 0);
 
   // Single R pull (roll 0.99 -> R, heroId === null) -> minions +1

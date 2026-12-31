@@ -78,7 +78,7 @@ test('autoArrangeLineup places tanks in front (0-1), core DPS in slot 2, and pro
 });
 
 test('swapLineupSlots swaps two positions immutably and rejects invalid indices', () => {
-  const base = createNewGame(1_700_000_000_000);
+  const base = createNewGame(1_700_000_000_000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   const snapshot = structuredClone(base);
 
   const res = swapLineupSlots(base, 0, 4);
@@ -101,7 +101,7 @@ test('swapLineupSlots swaps two positions immutably and rejects invalid indices'
 });
 
 test('setLineupOrder and autoArrangeLineupState validate permutation and reorder cleanly', () => {
-  const base = createNewGame(1_700_000_000_000);
+  const base = createNewGame(1_700_000_000_000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   // 反转初始阵容
   const reversed: PlayerState = {
     ...base,
@@ -127,7 +127,7 @@ test('setLineupOrder and autoArrangeLineupState validate permutation and reorder
 });
 
 test('replaceLineupHero swaps level and ascend together, and optionally swaps equipment', () => {
-  const base = createNewGame(1_700_000_000_000);
+  const base = createNewGame(1_700_000_000_000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   const state: PlayerState = {
     ...base,
     equipment: [

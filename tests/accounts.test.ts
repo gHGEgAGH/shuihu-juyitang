@@ -56,34 +56,77 @@ function makeSeededRng(seed: number): () => number {
   };
 }
 
-test('all 5 starter faction presets have 5 matching-faction heroes, +20% bond, and can clear Stage 1', () => {
+test('all 5 starter faction presets follow 3B (1 SSR core + 2 SR supports, Lv.1) and can clear Stage 1', () => {
   assert.equal(STARTER_FACTION_PRESETS.length, 5);
   for (const preset of STARTER_FACTION_PRESETS) {
-    assert.equal(preset.heroIds.length, 5);
-    const state = createNewGame(1_700_000_000_000, preset.heroIds, preset.starterLevel);
-    for (const id of preset.heroIds) {
-      const def = heroMap.get(id);
-      assert.ok(def, `missing hero ${id} in ${preset.faction}`);
-      assert.equal(def.faction, preset.faction, `${def.name} should belong to ${preset.faction}`);
-    }
-    const bonds = getLineupBonds(state, config, heroes);
-    assert.equal(bonds.totalBonus, 0.2, `${preset.faction} should activate +20% 5-hero bond`);
+    assert.equal(preset.heroIds.length, 3);
+    assert.equal(preset.starterLevel, 1);
+    const state = createNewGame(1_700_000_000_000, preset.heroIds, preset.starterLevel, {
+      mode: 'normal',
+      faction: preset.faction,
+    });
+    const coreDef = heroMap.get(preset.coreHeroId);
+    assert.ok(coreDef, `missing core hero ${preset.coreHeroId}`);
+    assert.equal(coreDef.rarity, 'SSR');
+    assert.equal(coreDef.faction, preset.faction);
+    const srCount = preset.heroIds.filter((id) => heroMap.get(id)?.rarity === 'SR').length;
+    assert.equal(srCount, 2, `${preset.faction} should include 2 SR teammates`);
 
-    // 确认每个开局流派在 Lv.1 都能打通第 1 关（至少 20 次中能赢，不会开局卡死）
+    // 确认每个 3B 开局流派在 Lv.1 都能顺畅打通第 1 关
     let wins = 0;
     const rng = makeSeededRng(20261226);
     for (let i = 0; i < 20; i++) {
       const res = challengeStage(state, 1, rng, config, heroes, stages);
       if (res.result.winner === 'ally') wins += 1;
     }
-    assert.ok(wins >= 5, `${preset.faction} starter team should be able to clear Stage 1 (got ${wins}/20)`);
+    assert.ok(wins >= 15, `${preset.faction} 3B starter team should reliably clear Stage 1 (got ${wins}/20)`);
   }
+});
+
+test('dual-mode accounts isolate normal vs sandbox (100k silver, 100 talismans, 30 tokens, 5x rewards)', () => {
+  const mem = createMemoryStorage();
+  const t0 = 1_700_000_000_000;
+  let reg = ensureAccountRegistry(t0, mem);
+
+  const norm = createAccount(reg, { name: '正统开荒', faction: '步战', mode: 'normal' }, t0, mem);
+  assert.equal(norm.ok, true);
+  assert.equal(norm.account?.mode, 'normal');
+  assert.equal(norm.state?.silver, 1200);
+  assert.equal(norm.state?.talismans, 10);
+  assert.equal(norm.state?.tokens, 0);
+  reg = norm.registry;
+
+  const sb = createAccount(reg, { name: '畅玩体验', faction: '马军', mode: 'sandbox' }, t0, mem);
+  assert.equal(sb.ok, true);
+  assert.equal(sb.account?.mode, 'sandbox');
+  assert.equal(sb.state?.silver, 100000);
+  assert.equal(sb.state?.talismans, 100);
+  assert.equal(sb.state?.tokens, 30);
+  assert.equal(sb.state?.mode, 'sandbox');
+
+  // 体验服首通奖励享 5 倍银两倍率，且第 1 关首通加送 5 天书符
+  const rng = makeSeededRng(77);
+  const normClear = challengeStage(norm.state!, 1, rng, config, heroes, stages);
+  const sbClear = challengeStage(sb.state!, 1, makeSeededRng(77), config, heroes, stages);
+  assert.equal(normClear.result.winner, 'ally');
+  assert.equal(sbClear.result.winner, 'ally');
+  assert.equal(sbClear.rewardSilver, normClear.rewardSilver * 5);
+  assert.equal(normClear.drop.talismans, 5);
+  assert.equal(normClear.nextState.talismans, 15);
+  assert.equal(sbClear.nextState.talismans, 105);
+
+  // 导出与导入完整保留 mode 字段
+  const code = exportAccountCode(sb.account!, sbClear.nextState);
+  const imp = importAccountCode(code, sb.registry, t0 + 5000, mem);
+  assert.equal(imp.ok, true);
+  assert.equal(imp.account?.mode, 'sandbox');
+  assert.equal(imp.state?.mode, 'sandbox');
 });
 
 test('ensureAccountRegistry migrates legacy shuihu-save-v1 losslessly into default account', () => {
   const mem = createMemoryStorage();
   const legacy = createNewGame(1_700_000_000_000);
-  const leveled = levelUpHero(legacy, 'hero-13', config).nextState;
+  const leveled = levelUpHero(legacy, 'hero-14', config).nextState;
   const progressed = { ...leveled, maxStage: 7, silver: 54321 };
   save(progressed, mem);
 
@@ -95,7 +138,7 @@ test('ensureAccountRegistry migrates legacy shuihu-save-v1 losslessly into defau
   const migratedState = loadAccountState(reg.accounts[0], 1_700_000_060_000, mem);
   assert.equal(migratedState.maxStage, 7);
   assert.equal(migratedState.silver, 54321);
-  assert.equal(migratedState.roster['hero-13'].level, 2);
+  assert.equal(migratedState.roster['hero-14'].level, 2);
 });
 
 test('multi-account states are fully isolated and offline auto-push settles independently per account', () => {
@@ -124,7 +167,7 @@ test('multi-account states are fully isolated and offline auto-push settles inde
   saveAccountState(accB.id, stateB, mem);
 
   const stateAInitial = loadAccountState(accA, t0, mem);
-  assert.deepEqual(stateAInitial.lineup, ['hero-05', 'hero-08', 'hero-06', 'hero-07', 'hero-15']);
+  assert.deepEqual(stateAInitial.lineup, ['hero-06', 'hero-40', 'hero-38']);
   assert.equal(stateAInitial.roster['hero-26'], undefined);
 
   // 2 小时后：查看账号 A 门户离线预览 + 登录触发离线自动闯关结算
@@ -148,7 +191,7 @@ test('multi-account states are fully isolated and offline auto-push settles inde
   // 重置账号 B 不影响账号 A，改名与删除正常工作
   saveAccountState(accA.id, settledA.nextState, mem);
   const resetB = resetAccountSave(accB, t2h, mem);
-  assert.equal(resetB.roster['hero-26'].level, 2);
+  assert.equal(resetB.roster['hero-26'].level, 1);
   assert.ok(loadAccountState(accA, t2h, mem).maxStage >= 1);
 
   const renamed = renameAccount(reg, accA.id, '豹子头林冲', mem);

@@ -54,7 +54,7 @@ function createMemoryStorage(): StorageLike {
 test('daily tasks track actions automatically, grant rewards + milestones, and reset on next day', () => {
   const t0 = new Date(2026, 11, 26, 10, 0, 0).getTime();
   const rng = makeSeededRng(20261226);
-  let state = syncStateEconomy(createNewGame(t0), t0, rng);
+  let state = syncStateEconomy({ ...createNewGame(t0), silver: 10000 }, t0, rng);
 
   // 1) 抽卡 1 次 → gacha 任务完成 (1/1)
   state = pullGacha(state, 1, rng).nextState;
@@ -71,9 +71,9 @@ test('daily tasks track actions automatically, grant rewards + milestones, and r
   assert.equal(claimDailyTask(state, 'gacha', t0).ok, false);
 
   // 2) 升级 3 次 → levelup 完成
-  state = levelUpHero(state, 'hero-13').nextState;
-  state = levelUpHero(state, 'hero-13').nextState;
-  state = levelUpHero(state, 'hero-13').nextState;
+  state = levelUpHero(state, 'hero-14').nextState;
+  state = levelUpHero(state, 'hero-14').nextState;
+  state = levelUpHero(state, 'hero-14').nextState;
   state = claimDailyTask(state, 'levelup', t0).nextState;
 
   // 3) 抽装备 1 次 → equip 完成，此时已领 3 项，可开「三课圆满」里程碑
@@ -99,7 +99,7 @@ test('daily tasks track actions automatically, grant rewards + milestones, and r
 test('runConvoyChallenge computes 10-round damage, awards tier silver/tokens, enforces daily limit, and grants free market refresh on first run', () => {
   const t0 = new Date(2026, 11, 26, 12, 0, 0).getTime();
   const rng = makeSeededRng(108);
-  let state = syncStateEconomy(createNewGame(t0), t0, rng);
+  let state = syncStateEconomy({ ...createNewGame(t0), silver: 10000 }, t0, rng);
 
   const run1 = runConvoyChallenge(state, t0, rng, DEFAULT_CONFIG, DEFAULT_HEROES, DEFAULT_EQUIPMENT);
   assert.equal(run1.ok, true);
@@ -130,7 +130,7 @@ test('runConvoyChallenge computes 10-round damage, awards tier silver/tokens, en
 test('black market supports limited-time offers, 4h auto refresh, free/paid manual refresh cap, and single-purchase limits', () => {
   const t0 = new Date(2026, 11, 26, 8, 0, 0).getTime();
   const rng = makeSeededRng(777);
-  let state = syncStateEconomy({ ...createNewGame(t0), minions: 20 }, t0, rng);
+  let state = syncStateEconomy({ ...createNewGame(t0), silver: 10000, minions: 20 }, t0, rng);
   assert.equal(state.economy?.marketOffers.length, 6);
 
   // 购买军令包
@@ -178,7 +178,7 @@ test('black market supports limited-time offers, 4h auto refresh, free/paid manu
 test('smeltEquipment converts unequipped gear to silver, rejects equipped gear, and persists economy through storage', () => {
   const t0 = new Date(2026, 11, 26, 14, 0, 0).getTime();
   const rng = makeSeededRng(42);
-  let state = syncStateEconomy(createNewGame(t0), t0, rng);
+  let state = syncStateEconomy({ ...createNewGame(t0), silver: 10000 }, t0, rng);
   state = {
     ...state,
     equipment: [
@@ -187,8 +187,8 @@ test('smeltEquipment converts unequipped gear to silver, rejects equipped gear, 
     ],
     nextEquipUid: 3,
   };
-  // 把 uid=1 穿给鲁智深
-  state = equipItem(state, 'hero-13', 1).nextState;
+  // 把 uid=1 穿给武松
+  state = equipItem(state, 'hero-14', 1).nextState;
 
   // 尝试熔炼已穿戴装备应拒绝
   const bad = smeltEquipment(state, [1], t0);

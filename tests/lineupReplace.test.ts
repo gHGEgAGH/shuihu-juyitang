@@ -32,7 +32,7 @@ function createMemoryStorage(): StorageLike {
 }
 
 function makeFullStateWithBench(): PlayerState {
-  const base = createNewGame(1_700_000_000_000);
+  const base = createNewGame(1_700_000_000_000, ['hero-13', 'hero-14', 'hero-22', 'hero-33', 'hero-36']);
   return {
     ...base,
     roster: {

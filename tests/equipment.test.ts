@@ -25,8 +25,8 @@ import { load, SAVE_KEY, type StorageLike } from '../src/state/storage.ts';
 const config = configRaw as GameConfig;
 const heroes = heroesRaw as HeroDef[];
 const equips = equipmentRaw as EquipDef[];
-const A = 'hero-13';
-const B = 'hero-14';
+const A = 'hero-14';
+const B = 'hero-40';
 
 function lcg(seed: number) {
   let s = seed >>> 0;
