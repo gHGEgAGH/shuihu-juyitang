@@ -12304,3 +12304,31 @@ button:disabled {
   color: #7c2d12;
   text-align: center;
 }
+
+/* =========================================================
+ * P2 补完2: 生辰纲全屏 BattleView 双入口按钮与回放条
+ * ========================================================= */
+.convoy-action-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.convoy-stage-btn {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.convoy-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.convoy-replay-link {
+  color: #b45309;
+  font-weight: 700;
+}

@@ -394,6 +394,17 @@ export interface ExchangeMinionsResult {
   error?: string;
 }
 
+export interface ConvoySessionMeta {
+  totalDamage: number;
+  tierName: string;
+  chestTier: ChestTier;
+  chestCount: number;
+  isNewRecord: boolean;
+  grantedFreeRefresh: boolean;
+  runsLeft: number;
+  isReplay?: boolean;
+}
+
 export interface ChallengeStageResult {
   result: BattleResult;
   nextState: PlayerState;
@@ -403,6 +414,7 @@ export interface ChallengeStageResult {
   stage: StageDef;
   allyUnits: BattleUnitInput[];
   enemyUnits: BattleUnitInput[];
+  convoyMeta?: ConvoySessionMeta;
 }
 
 export interface CollectIdleResult {
@@ -3116,6 +3128,55 @@ export function runConvoyChallenge(
     outcome: finalOutcome,
     grantedFreeRefresh: isFirstToday,
     isNewRecord,
+  };
+}
+
+/** 将智取生辰纲单次战果包装成标准 BattleView 会话（支持全屏立绘播报与无消耗回放） */
+export function buildConvoyBattleSession(
+  res: ConvoyChallengeResult,
+  options?: { isReplay?: boolean; econConfig?: EconomyConfig },
+): ChallengeStageResult | null {
+  if (!res.ok || !res.outcome) return null;
+  const out = res.outcome;
+  const econCfg = options?.econConfig ?? DEFAULT_ECONOMY_CONFIG;
+  const used = res.nextState.economy?.convoyRunsUsed ?? 0;
+  const runsLeft = Math.max(0, econCfg.convoy.dailyLimit - used);
+
+  const stage: StageDef = {
+    id: 1,
+    chapter: '智取生辰纲',
+    name: '黄泥冈十回合劫镖',
+    bg: '山门擂台',
+    isBoss: true,
+    enemies: out.enemyUnits.map((u, idx) => ({
+      heroId: idx === 0 ? 'hero-17' : u.id,
+      level: 100,
+    })),
+  };
+
+  return {
+    result: out.battleResult,
+    nextState: res.nextState,
+    rewardSilver: out.rewardSilver,
+    isFirstClear: true,
+    drop: {
+      tokens: out.rewardTokens,
+      talismans: out.rewardTalismans,
+      equip: null,
+    },
+    stage,
+    allyUnits: out.allyUnits,
+    enemyUnits: out.enemyUnits,
+    convoyMeta: {
+      totalDamage: out.totalDamage,
+      tierName: out.tier.name,
+      chestTier: out.chestTier,
+      chestCount: out.chestCount,
+      isNewRecord: Boolean(res.isNewRecord),
+      grantedFreeRefresh: Boolean(res.grantedFreeRefresh),
+      runsLeft,
+      isReplay: Boolean(options?.isReplay),
+    },
   };
 }
 

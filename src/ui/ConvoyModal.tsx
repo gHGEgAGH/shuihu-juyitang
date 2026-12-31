@@ -8,6 +8,8 @@ import type { ConvoyChallengeResult, PlayerState } from '../state/gameState.ts';
 interface ConvoyModalProps {
   state: PlayerState;
   onRunConvoy: () => ConvoyChallengeResult;
+  onStartConvoyBattle?: () => { ok: boolean; error?: string };
+  onReplayConvoyBattle?: (res: ConvoyChallengeResult) => void;
   onOpenFormation: () => void;
   onClose: () => void;
 }
@@ -23,10 +25,13 @@ const CHEST_LABELS: Readonly<Record<string, string>> = {
 export default function ConvoyModal({
   state,
   onRunConvoy,
+  onStartConvoyBattle,
+  onReplayConvoyBattle,
   onOpenFormation,
   onClose,
 }: ConvoyModalProps) {
   const [lastOutcome, setLastOutcome] = useState<{
+    result: ConvoyChallengeResult;
     outcome: ConvoyBattleOutcome;
     grantedFreeRefresh: boolean;
     isNewRecord: boolean;
@@ -61,6 +66,7 @@ export default function ConvoyModal({
       return;
     }
     setLastOutcome({
+      result: res,
       outcome: res.outcome,
       grantedFreeRefresh: Boolean(res.grantedFreeRefresh),
       isNewRecord: Boolean(res.isNewRecord),
@@ -185,13 +191,24 @@ export default function ConvoyModal({
               )}
             </div>
             <div className="convoy-log-preview">
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => setShowFullLog((v) => !v)}
-              >
-                {showFullLog ? '收起战报明细 ▲' : '展开 10 回合快放明细 ▼'}
-              </button>
+              <div className="convoy-log-toolbar">
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => setShowFullLog((v) => !v)}
+                >
+                  {showFullLog ? '收起战报明细 ▲' : '展开 10 回合快放明细 ▼'}
+                </button>
+                {onReplayConvoyBattle && (
+                  <button
+                    type="button"
+                    className="link-btn convoy-replay-link"
+                    onClick={() => onReplayConvoyBattle(lastOutcome.result)}
+                  >
+                    🎬 全屏回放本次战报
+                  </button>
+                )}
+              </div>
               {lastOutcome.outcome.log
                 .filter((l) => l.actorSide === 'ally' && l.damage && l.damage > 0)
                 .slice(showFullLog ? 0 : -4)
@@ -204,16 +221,31 @@ export default function ConvoyModal({
           </div>
         )}
 
-        <button
-          type="button"
-          className="btn-primary full-width convoy-go-btn"
-          disabled={left <= 0 || state.lineup.length === 0}
-          onClick={handleChallenge}
-        >
-          {left > 0
-            ? `⚔️ 立即劫镖（剩余 ${left} 次）`
-            : '今日生辰纲次数已用尽，明日再来'}
-        </button>
+        <div className="convoy-action-row">
+          <button
+            type="button"
+            className="btn-primary convoy-go-btn"
+            disabled={left <= 0 || state.lineup.length === 0}
+            onClick={handleChallenge}
+          >
+            {left > 0
+              ? `⚡ 极速劫镖（剩 ${left} 次）`
+              : '今日次数已用尽'}
+          </button>
+          {onStartConvoyBattle && (
+            <button
+              type="button"
+              className="btn-secondary convoy-stage-btn"
+              disabled={left <= 0 || state.lineup.length === 0}
+              onClick={() => {
+                const res = onStartConvoyBattle();
+                if (!res.ok && res.error) setToast(res.error);
+              }}
+            >
+              🎬 全屏舞台播报
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

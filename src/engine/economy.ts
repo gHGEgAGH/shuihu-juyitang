@@ -5,6 +5,7 @@ import type { ChestTier } from './chests.ts';
 import { idleRatePerMin } from './progress.ts';
 import type {
   BattleLogEntry,
+  BattleResult,
   BattleUnitInput,
   EquipDef,
   GameConfig,
@@ -109,6 +110,9 @@ export interface ConvoyBattleOutcome {
   chestTier: ChestTier;
   chestCount: number;
   log: BattleLogEntry[];
+  battleResult: BattleResult;
+  allyUnits: BattleUnitInput[];
+  enemyUnits: BattleUnitInput[];
 }
 
 /**
@@ -444,16 +448,20 @@ export function simulateConvoyBattle(
   const cartHp = Math.max(50000, Math.round(hpPool * 1.6));
   const convoyEnemies: BattleUnitInput[] = [
     {
-      id: 'convoy-0',
-      name: '押镖前锋·杨志部',
+      id: 'convoy-0-hero-17',
+      name: '杨志',
       position: 0,
+      role: '坦克',
+      faction: '马军',
+      isBoss: true,
       stats: { atk: 45, hp: hpPool, def: 45, spd: 70 },
-      skill: { name: '护镖铁盾', type: '护盾', target: 'self', power: 0.6 },
+      skill: { name: '青面护镖盾', type: '护盾', target: 'self', power: 0.6 },
     },
     {
       id: 'convoy-1',
       name: '禁军护卫',
       position: 1,
+      role: '坦克',
       stats: { atk: 42, hp: hpPool, def: 42, spd: 68 },
       skill: { name: '列阵防守', type: '单体', target: 'enemy_single', power: 1.0 },
     },
@@ -461,6 +469,7 @@ export function simulateConvoyBattle(
       id: 'convoy-2',
       name: '生辰金银车',
       position: 2,
+      isBoss: true,
       stats: { atk: 20, hp: cartHp, def: 30, spd: 50 },
       skill: { name: '金玉满堂', type: '加攻', target: 'self', power: 0.05 },
     },
@@ -504,5 +513,8 @@ export function simulateConvoyBattle(
     chestTier: tier.chestTier ?? 'wood',
     chestCount: tier.chestCount ?? 1,
     log: battle.log,
+    battleResult: battle,
+    allyUnits: [...allyUnits],
+    enemyUnits: convoyEnemies,
   };
 }

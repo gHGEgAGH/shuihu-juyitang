@@ -17,12 +17,13 @@ import {
   type AccountProfile,
   type AccountRegistry,
 } from './state/accounts.ts';
-import type { ChallengeStageResult, PlayerState } from './state/gameState.ts';
+import type { ChallengeStageResult, ConvoyChallengeResult, PlayerState } from './state/gameState.ts';
 import {
   ascendHero,
   autoArrangeLineupState,
   autoClimbTower,
   autoEquipBestForHero,
+  buildConvoyBattleSession,
   buyBlackMarketOffer,
   buyTokenExchangeOffer,
   challengeStage,
@@ -102,7 +103,7 @@ export default function App() {
   const [selectedStageId, setSelectedStageId] = useState<number>(1);
   const [battleState, setBattleState] = useState<{
     id: number;
-    mode: 'stage' | 'tower';
+    mode: 'stage' | 'tower' | 'convoy';
     session: ChallengeStageResult;
   } | null>(null);
   const [formationModalSlot, setFormationModalSlot] = useState<number | null>(null);
@@ -356,7 +357,7 @@ export default function App() {
     const withEncounter = checkEncounterTrigger(nextState, Date.now(), Math.random).nextState;
     setState(withEncounter);
     setSelectedStageId((prev) =>
-      battleState?.mode === 'tower'
+      battleState?.mode === 'tower' || battleState?.mode === 'convoy'
         ? prev
         : DEFAULT_CONFIG.endlessStages
           ? withEncounter.maxStage + 1
@@ -583,6 +584,30 @@ export default function App() {
     return res;
   }, []);
 
+  const handleStartConvoyBattle = useCallback(() => {
+    const res = runConvoyChallenge(
+      stateRef.current,
+      Date.now(),
+      Math.random,
+      DEFAULT_CONFIG,
+      DEFAULT_HEROES,
+      DEFAULT_EQUIPMENT,
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    const session = buildConvoyBattleSession(res);
+    if (!session) return { ok: false, error: '无法构建生辰纲战报' };
+    battleSeqRef.current += 1;
+    setBattleState({ id: battleSeqRef.current, mode: 'convoy', session });
+    return { ok: true };
+  }, []);
+
+  const handleReplayConvoyBattle = useCallback((res: ConvoyChallengeResult) => {
+    const session = buildConvoyBattleSession(res, { isReplay: true });
+    if (!session) return;
+    battleSeqRef.current += 1;
+    setBattleState({ id: battleSeqRef.current, mode: 'convoy', session });
+  }, []);
+
   const handleBuyMarketOffer = useCallback((offerId: string) => {
     const res = buyBlackMarketOffer(
       stateRef.current,
@@ -786,17 +811,21 @@ export default function App() {
               battleState.mode === 'tower' ? TOWER_MAX_FLOOR : DEFAULT_STAGES.length
             }
             config={
-              battleState.mode === 'tower'
+              battleState.mode === 'tower' || battleState.mode === 'convoy'
                 ? { ...DEFAULT_CONFIG, endlessStages: false }
                 : DEFAULT_CONFIG
             }
             onCommitResult={handleCommitBattle}
             onClose={() => setBattleState(null)}
-            onRetry={(id) =>
-              battleState.mode === 'tower'
-                ? handleStartTowerBattle(id)
-                : handleStartBattle(id)
-            }
+            onRetry={(id) => {
+              if (battleState.mode === 'tower') {
+                handleStartTowerBattle(id);
+              } else if (battleState.mode === 'convoy') {
+                handleStartConvoyBattle();
+              } else {
+                handleStartBattle(id);
+              }
+            }}
             onNextStage={(nextId) => {
               if (battleState.mode === 'tower') {
                 handleStartTowerBattle(nextId);
@@ -900,6 +929,8 @@ export default function App() {
           <ConvoyModal
             state={state}
             onRunConvoy={handleRunConvoy}
+            onStartConvoyBattle={handleStartConvoyBattle}
+            onReplayConvoyBattle={handleReplayConvoyBattle}
             onOpenFormation={() => setFormationModalSlot(0)}
             onClose={() => setActiveEconModal(null)}
           />

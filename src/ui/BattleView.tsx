@@ -611,6 +611,14 @@ function BattleSceneBand({
   );
 }
 
+const CONVOY_CHEST_LABELS: Readonly<Record<string, string>> = {
+  wood: '木匣',
+  iron: '铁箱',
+  silver: '银箱',
+  gold: '金箱',
+  jade: '玉匣',
+};
+
 function SettlementPanel({
   session,
   won,
@@ -630,8 +638,10 @@ function SettlementPanel({
   onRetry: (stageId: number) => void;
   onClose: () => void;
 }) {
+  const convoy = session.convoyMeta;
+  const isSuccess = Boolean(convoy) || won;
   const displayReward = useAnimatedNumber(
-    won ? session.rewardSilver : 0,
+    isSuccess ? session.rewardSilver : 0,
     REWARD_ROLL_MS,
     { startFrom: 0 },
   );
@@ -658,38 +668,70 @@ function SettlementPanel({
   const enemyRemPct = Math.max(1, Math.round(session.result.enemyHpRatio * 100));
 
   useEffect(() => {
-    if (!autoPush || !won || !hasNextStage) return;
+    if (convoy || !autoPush || !won || !hasNextStage) return;
     const timer = window.setTimeout(() => {
       onNextStage(session.stage.id + 1);
     }, AUTO_PUSH_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [autoPush, won, hasNextStage, onNextStage, session.stage.id]);
+  }, [convoy, autoPush, won, hasNextStage, onNextStage, session.stage.id]);
 
   return (
     <div
       className={`settlement-card settlement-enter ${
-        won ? 'settlement-win' : 'settlement-lose'
+        isSuccess ? 'settlement-win' : 'settlement-lose'
       }`}
     >
       <div className="settlement-header">
         <span
           className={`settlement-icon ${
-            won ? 'settlement-icon-win' : 'settlement-icon-lose'
+            isSuccess ? 'settlement-icon-win' : 'settlement-icon-lose'
           }`}
         >
-          {won ? '🎉' : '💀'}
+          {convoy ? '💰' : won ? '🎉' : '💀'}
         </span>
         <div>
-          <h3 className="settlement-title">{won ? '大获全胜！' : '惜败撤军'}</h3>
+          <h3 className="settlement-title">
+            {convoy
+              ? `劫镖大捷 · ${convoy.tierName}`
+              : won
+                ? '大获全胜！'
+                : '惜败撤军'}
+          </h3>
           <p className="muted-small">
-            共战 {session.result.rounds} 回合
-            {session.result.timedOut ? '（回合耗尽，按剩余血量比判定）' : ''}
+            {convoy
+              ? `10 回合总伤害 ${convoy.totalDamage.toLocaleString()}${
+                  convoy.isNewRecord ? '（新纪录！）' : ''
+                }${convoy.isReplay ? ' · 回放模式' : ''}`
+              : `共战 ${session.result.rounds} 回合${
+                  session.result.timedOut ? '（回合耗尽，按剩余血量比判定）' : ''
+                }`}
           </p>
         </div>
       </div>
 
       <div className="settlement-rewards">
-        {won ? (
+        {convoy ? (
+          <>
+            <span className="first-clear-badge">💰 {convoy.tierName}</span>
+            <span className="reward-silver">
+              获得银两：<strong>+{displayReward.toLocaleString()} 两</strong>
+            </span>
+            <div className="settlement-drops">
+              {dropTokens > 0 && (
+                <span className="settlement-drop-token">🎖️ 军令 +{dropTokens}</span>
+              )}
+              {dropTalismans > 0 && (
+                <span className="settlement-drop-talisman">📜 天书符 +{dropTalismans}</span>
+              )}
+              <span className="settlement-drop-token">
+                🎁 {CONVOY_CHEST_LABELS[convoy.chestTier] ?? '宝箱'}×{convoy.chestCount}
+              </span>
+              {convoy.grantedFreeRefresh && (
+                <span className="settlement-drop-talisman">🕯️ 赠黑市免费刷新×1</span>
+              )}
+            </div>
+          </>
+        ) : won ? (
           <>
             {session.isFirstClear ? (
               <span className="first-clear-badge">🏆 首通奖励</span>
@@ -776,37 +818,56 @@ function SettlementPanel({
       </div>
 
       <div className="settlement-actions">
-        {hasNextStage ? (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => onNextStage(session.stage.id + 1)}
-          >
-            {autoPush
-              ? `⚡ 自动连推第 ${session.stage.id + 1} 关…`
-              : `⚔️ 继续第 ${session.stage.id + 1} 关`}
-          </button>
+        {convoy ? (
+          <>
+            {!convoy.isReplay && convoy.runsLeft > 0 && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => onRetry(1)}
+              >
+                ⚔️ 再劫一趟（剩 {convoy.runsLeft} 次）
+              </button>
+            )}
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              返回生辰纲
+            </button>
+          </>
         ) : (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => onRetry(session.stage.id)}
-          >
-            🔄 再次挑战
-          </button>
+          <>
+            {hasNextStage ? (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => onNextStage(session.stage.id + 1)}
+              >
+                {autoPush
+                  ? `⚡ 自动连推第 ${session.stage.id + 1} 关…`
+                  : `⚔️ 继续第 ${session.stage.id + 1} 关`}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => onRetry(session.stage.id)}
+              >
+                🔄 再次挑战
+              </button>
+            )}
+            {hasNextStage && (
+              <button
+                type="button"
+                className={`btn-secondary ${autoPush ? 'btn-autopush-on' : ''}`}
+                onClick={onToggleAutoPush}
+              >
+                {autoPush ? '⏹ 取消连推' : '⚡ 自动连推'}
+              </button>
+            )}
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              返回聚义堂
+            </button>
+          </>
         )}
-        {hasNextStage && (
-          <button
-            type="button"
-            className={`btn-secondary ${autoPush ? 'btn-autopush-on' : ''}`}
-            onClick={onToggleAutoPush}
-          >
-            {autoPush ? '⏹ 取消连推' : '⚡ 自动连推'}
-          </button>
-        )}
-        <button type="button" className="btn-secondary" onClick={onClose}>
-          返回聚义堂
-        </button>
       </div>
     </div>
   );
@@ -1001,12 +1062,14 @@ export default function BattleView({
   useEffect(() => {
     if (finished && !committedRef.current) {
       committedRef.current = true;
-      if (session.result.winner === 'ally') {
+      if (session.convoyMeta || session.result.winner === 'ally') {
         sfx.victory(prefs.muted);
       } else {
         sfx.defeat(prefs.muted);
       }
-      onCommitResult(session.nextState);
+      if (!session.convoyMeta?.isReplay) {
+        onCommitResult(session.nextState);
+      }
     }
   }, [finished, onCommitResult, session, prefs.muted]);
 
@@ -1101,7 +1164,9 @@ export default function BattleView({
                 </div>
             </div>
             <h2 className="battle-stage-name">
-              第 {session.stage.id} 关 · {session.stage.name}
+              {session.convoyMeta
+                ? `💰 ${session.stage.chapter} · ${session.stage.name}`
+                : `第 ${session.stage.id} 关 · ${session.stage.name}`}
             </h2>
           </header>
 
